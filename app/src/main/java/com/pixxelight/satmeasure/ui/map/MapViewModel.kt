@@ -4,27 +4,38 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.model.PointData
-import com.pixxelight.satmeasure.data.repository.DatabaseRepository
+import com.pixxelight.satmeasure.data.remote.PlotRepository
+import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
 import com.pixxelight.satmeasure.domain.geo.MathHelpers
+import com.pixxelight.satmeasure.domain.model.EntitlementState
 import com.pixxelight.satmeasure.domain.model.GeoPoint
+import com.pixxelight.satmeasure.domain.model.QuotaDecision
 import com.pixxelight.satmeasure.ui.components.dialogs.PdfExportOptions
 import com.pixxelight.satmeasure.ui.map.models.CalcMode
 import com.pixxelight.satmeasure.ui.map.models.ShapeType
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import javax.inject.Inject
 
 data class SearchedPlace(
     val name: String,
     val location: GeoPoint
 )
 
+enum class PendingMapAction {
+    SAVE_CLOUD,
+    EXPORT_PDF
+}
+
 data class MapUiState(
     val currentUserLocation: GeoPoint? = null,
     val cameraTargetBounds: List<GeoPoint>? = null,
     val searchedPlace: SearchedPlace? = null,
+    val pendingActionAfterSignIn: PendingMapAction? = null,
     val isCalcExpanded: Boolean = false,
     val activeMode: CalcMode? = null,
     val completedMode: CalcMode? = null,
@@ -57,6 +68,7 @@ sealed class MapAction {
     data class SetCurrentUserLocation(val location: GeoPoint?) : MapAction()
     data class SetCameraTargetBounds(val bounds: List<GeoPoint>?) : MapAction()
     data class SetSearchedPlace(val place: SearchedPlace?) : MapAction()
+    data class SetPendingActionAfterSignIn(val pendingAction: PendingMapAction?) : MapAction()
     data class SetCalcExpanded(val expanded: Boolean) : MapAction()
     data class SetActiveMode(val mode: CalcMode?) : MapAction()
     data class SetCompletedMode(val mode: CalcMode?) : MapAction()
@@ -96,7 +108,12 @@ sealed class MapAction {
     object ExitReadOnly : MapAction()
 }
 
-class MapViewModel : ViewModel() {
+@HiltViewModel
+class MapViewModel @Inject constructor(
+    private val plotRepository: PlotRepository,
+    private val entitlementManager: EntitlementManager
+) : ViewModel() {
+
     companion object {
         private const val MAX_UNSIMPLIFIED_DRAW_POINTS = 500
     }
@@ -104,10 +121,7 @@ class MapViewModel : ViewModel() {
     private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
-    private val dbRepo = DatabaseRepository()
-
-    private val _savedMeasurements = MutableStateFlow<List<MeasurementRecord>>(emptyList())
-    val savedMeasurements: StateFlow<List<MeasurementRecord>> = _savedMeasurements.asStateFlow()
+    val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
 
     fun getCurrentPoints(): List<GeoPoint> {
         val state = _uiState.value
@@ -119,18 +133,18 @@ class MapViewModel : ViewModel() {
         }
     }
 
-    fun loadMeasurements(userId: String) {
-        viewModelScope.launch {
-            val result = dbRepo.getMeasurements(userId)
-            if (result.isSuccess) {
-                _savedMeasurements.value = result.getOrNull() ?: emptyList()
-            }
-        }
+    fun evaluateCloudSaveQuota(): QuotaDecision {
+        val isUpdatingExisting = !_uiState.value.loadedMeasurementId.isNullOrBlank()
+        return entitlementManager.evaluateCloudSave(isUpdatingExistingPlot = isUpdatingExisting)
+    }
+
+    fun evaluatePdfExportQuota(): QuotaDecision {
+        return entitlementManager.evaluatePdfExport()
     }
 
     fun loadSharedMeasurement(ownerId: String, plotId: String) {
         viewModelScope.launch {
-            val result = dbRepo.getSharedMeasurement(ownerId, plotId)
+            val result = plotRepository.getSharedPlot(ownerId, plotId)
             if (result.isSuccess) {
                 result.getOrNull()?.let { record ->
                     loadRecordIntoMap(record, isEditable = false)
@@ -175,25 +189,12 @@ class MapViewModel : ViewModel() {
         }
     }
 
-    fun deleteMeasurement(userId: String, recordId: String) {
-        viewModelScope.launch {
-            dbRepo.deleteMeasurement(userId, recordId)
-            loadMeasurements(userId)
-        }
-    }
-
-    fun deleteAllMeasurements(userId: String) {
-        viewModelScope.launch {
-            dbRepo.deleteAllMeasurements(userId)
-            loadMeasurements(userId)
-        }
-    }
-
     fun saveMeasurement(
         name: String,
         userId: String,
         areaSqMeters: Double,
         perimeterMeters: Double,
+        mapStyleId: String = "satellite_streets",
         onResult: (Boolean, String) -> Unit
     ) {
         viewModelScope.launch {
@@ -207,17 +208,18 @@ class MapViewModel : ViewModel() {
             val center = pointDataList.firstOrNull()
 
             val record = MeasurementRecord(
-                name = name,
+                id = _uiState.value.loadedMeasurementId ?: "",
                 userId = userId,
+                name = name,
                 timestamp = System.currentTimeMillis(),
                 areaSqMeters = areaSqMeters,
                 perimeterMeters = perimeterMeters,
                 centerPoint = center,
                 points = pointDataList,
-                id = _uiState.value.loadedMeasurementId ?: ""
+                mapStyleId = mapStyleId
             )
 
-            val result = dbRepo.saveMeasurement(userId, record)
+            val result = plotRepository.savePlot(userId, record)
             if (result.isSuccess) {
                 _uiState.update {
                     it.copy(
@@ -245,6 +247,10 @@ class MapViewModel : ViewModel() {
 
             is MapAction.SetSearchedPlace -> _uiState.update {
                 it.copy(searchedPlace = action.place)
+            }
+
+            is MapAction.SetPendingActionAfterSignIn -> _uiState.update {
+                it.copy(pendingActionAfterSignIn = action.pendingAction)
             }
 
             is MapAction.SetCalcExpanded -> _uiState.update {

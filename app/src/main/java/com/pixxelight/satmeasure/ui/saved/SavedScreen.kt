@@ -1,4 +1,4 @@
-package com.pixxelight.satmeasure.ui.screens
+package com.pixxelight.satmeasure.ui.saved
 
 import android.content.Intent
 import androidx.compose.foundation.background
@@ -15,6 +15,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
@@ -32,11 +33,11 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -48,7 +49,9 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
@@ -64,16 +67,12 @@ fun SavedScreen(
     onNavigateBack: () -> Unit,
     onNavigateToMap: () -> Unit,
     authViewModel: AuthViewModel,
-    mapViewModel: MapViewModel
+    mapViewModel: MapViewModel,
+    savedViewModel: SavedViewModel = hiltViewModel()
 ) {
     val authState by authViewModel.uiState.collectAsState()
-    val savedMeasurements by mapViewModel.savedMeasurements.collectAsState()
-
-    LaunchedEffect(authState.currentUser) {
-        authState.currentUser?.uid?.let { uid ->
-            mapViewModel.loadMeasurements(uid)
-        }
-    }
+    val savedMeasurements by savedViewModel.savedPlots.collectAsState()
+    val entitlement by savedViewModel.entitlementState.collectAsState()
 
     val context = LocalContext.current
     var topMenuExpanded by remember { mutableStateOf(false) }
@@ -83,10 +82,45 @@ fun SavedScreen(
             Column {
                 TopAppBar(
                     title = {
-                        Text(
-                            stringResource(id = R.string.title_saved_measurements),
-                            fontWeight = FontWeight.Bold
-                        )
+                        Row(
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(8.dp)
+                        ) {
+                            Text(
+                                stringResource(id = R.string.title_saved_measurements),
+                                fontWeight = FontWeight.Bold
+                            )
+                            if (entitlement.isSignedIn) {
+                                Surface(
+                                    shape = CircleShape,
+                                    color = if (entitlement.isPro) {
+                                        MaterialTheme.colorScheme.primaryContainer
+                                    } else {
+                                        MaterialTheme.colorScheme.surfaceVariant
+                                    }
+                                ) {
+                                    Text(
+                                        text = if (entitlement.isPro) {
+                                            stringResource(id = R.string.badge_pro_unlimited)
+                                        } else {
+                                            stringResource(
+                                                id = R.string.badge_free_slots,
+                                                savedMeasurements.size,
+                                                entitlement.freeCloudSaveLimit
+                                            )
+                                        },
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.SemiBold,
+                                        color = if (entitlement.isPro) {
+                                            MaterialTheme.colorScheme.onPrimaryContainer
+                                        } else {
+                                            MaterialTheme.colorScheme.onSurfaceVariant
+                                        },
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                                    )
+                                }
+                            }
+                        }
                     },
                     navigationIcon = {
                         IconButton(onClick = {
@@ -124,11 +158,7 @@ fun SavedScreen(
                                     onClick = {
                                         HapticHelper.trigger(context, HapticHelper.Type.HEAVY)
                                         topMenuExpanded = false
-                                        authState.currentUser?.uid?.let {
-                                            mapViewModel.deleteAllMeasurements(
-                                                it
-                                            )
-                                        }
+                                        savedViewModel.deleteAllPlots()
                                     }
                                 )
                             }
@@ -164,7 +194,7 @@ fun SavedScreen(
                         dimensionResource(id = R.dimen.spacing_md_minus)
                     )
                 ) {
-                    items(savedMeasurements.reversed()) { record ->
+                    items(savedMeasurements, key = { it.id }) { record ->
                         MeasurementCard(
                             record = record,
                             onOpen = {
@@ -179,21 +209,18 @@ fun SavedScreen(
                                 authState.currentUser?.uid?.let { uid ->
                                     val shareUrl =
                                         "https://satmeasure.web.app/share?plotId=${record.id}&ownerId=$uid"
-                                    val sendIntent: Intent = Intent().apply {
+                                    val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND
                                         putExtra(
                                             Intent.EXTRA_TEXT, shareMessageTemplate.format(shareUrl)
                                         )
                                         type = "text/plain"
                                     }
-                                    val shareIntent = Intent.createChooser(sendIntent, null)
-                                    context.startActivity(shareIntent)
+                                    context.startActivity(Intent.createChooser(sendIntent, null))
                                 }
                             },
                             onDelete = {
-                                authState.currentUser?.uid?.let {
-                                    mapViewModel.deleteMeasurement(it, record.id)
-                                }
+                                savedViewModel.deletePlot(record.id)
                             }
                         )
                     }
@@ -204,7 +231,7 @@ fun SavedScreen(
 }
 
 @Composable
-fun MeasurementCard(
+private fun MeasurementCard(
     record: MeasurementRecord,
     onOpen: () -> Unit,
     onEdit: () -> Unit,
@@ -239,10 +266,13 @@ fun MeasurementCard(
                 )
 
                 Row {
-                    IconButton(onClick = {
-                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                        onShare()
-                    }, modifier = Modifier.size(dimensionResource(id = R.dimen.spacing_xl))) {
+                    IconButton(
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            onShare()
+                        },
+                        modifier = Modifier.size(dimensionResource(id = R.dimen.spacing_xl))
+                    ) {
                         Icon(
                             Icons.Default.Share,
                             contentDescription = stringResource(id = R.string.menu_share),
@@ -251,10 +281,13 @@ fun MeasurementCard(
                     }
 
                     Box {
-                        IconButton(onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            cardMenuExpanded = true
-                        }, modifier = Modifier.size(dimensionResource(id = R.dimen.spacing_xl))) {
+                        IconButton(
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                cardMenuExpanded = true
+                            },
+                            modifier = Modifier.size(dimensionResource(id = R.dimen.spacing_xl))
+                        ) {
                             Icon(
                                 Icons.Default.MoreVert,
                                 contentDescription = stringResource(id = R.string.cd_menu),

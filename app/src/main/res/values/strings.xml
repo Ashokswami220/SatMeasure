@@ -207,4 +207,22 @@
     <string name="msg_no_places_found">No places found.</string>
     <string name="label_coordinates">Coordinates</string>
     <string name="cd_clear_search_pin">Clear searched location</string>
+    <string name="dialog_title_sign_in_required">Sign in with Google</string>
+    <string name="dialog_text_sign_in_for_save">Sign in quickly with Google to save your plot to the cloud and access it across devices.</string>
+    <string name="dialog_text_sign_in_for_pdf">Sign in quickly with Google to export your measurement report as a PDF.</string>
+    <string name="action_continue_with_google">Continue with Google</string>
+    <string name="dialog_title_cloud_limit_reached">Free Cloud Limit Reached</string>
+    <string name="dialog_text_cloud_limit_reached">You have %1$d saved plots (Free plan includes %2$d). Delete an old plot to free a slot, watch a short ad to save this plot, or upgrade to Pro for unlimited cloud saves.</string>
+    <string name="dialog_title_pdf_limit_reached">Monthly Free PDF Limit Reached</string>
+    <string name="dialog_text_pdf_limit_reached">You have exported %1$d of %2$d free PDFs this month. Watch a short ad to export another PDF, or upgrade to Pro for unlimited clean PDFs with your business details.</string>
+    <string name="action_watch_ad_unlock_once">Watch Ad to Unlock Once</string>
+    <string name="action_upgrade_pro">Upgrade to Pro</string>
+    <string name="msg_paywall_coming_soon">Pro plans coming in the next update!</string>
+    <string name="msg_ad_unlock_preview">Unlocked once (Rewarded Ads arrive in Phase 3)</string>
+    <string name="badge_pro_unlimited">PRO · Unlimited</string>
+    <string name="badge_free_slots">%1$d/%2$d Free</string>
+    <string name="title_pro_active">Pro Plan Active</string>
+    <string name="desc_pro_active">Unlimited cloud saves, ad-free &amp; clean PDFs unlocked</string>
+    <string name="dialog_text_delete_account_sub_note">Note: Deleting your account removes your saved plots and profile, but does not automatically cancel an active Google Play subscription. Please cancel any active subscription in Play Store first.</string>
+    <string name="action_manage_play_subscriptions">Manage Play Subscriptions</string>
 </resources>

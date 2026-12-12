@@ -1,13 +1,13 @@
 package com.pixxelight.satmeasure.ui.search
 
-import android.app.Application
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.places.PlacePrediction
 import com.pixxelight.satmeasure.data.places.PlacesRepository
 import com.pixxelight.satmeasure.data.places.SearchHistoryItem
 import com.pixxelight.satmeasure.data.places.SearchHistoryStore
 import com.pixxelight.satmeasure.domain.model.GeoPoint
+import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -15,6 +15,8 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
+import java.util.Locale
+import javax.inject.Inject
 import kotlin.time.Duration.Companion.milliseconds
 
 data class SearchUiState(
@@ -27,10 +29,11 @@ data class SearchUiState(
     val isResolvingPlace: Boolean = false
 )
 
-class SearchViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val placesRepository = PlacesRepository(application.applicationContext)
-    private val historyStore = SearchHistoryStore(application.applicationContext)
+@HiltViewModel
+class SearchViewModel @Inject constructor(
+    private val placesRepository: PlacesRepository,
+    private val historyStore: SearchHistoryStore
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(SearchUiState())
     val uiState: StateFlow<SearchUiState> = _uiState.asStateFlow()
@@ -105,9 +108,6 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
         }
     }
 
-    /**
-     * Reuses stored coordinates from local history with ZERO Places API calls.
-     */
     fun onHistoryItemSelected(
         item: SearchHistoryItem,
         onPlaceResolved: (name: String, lat: Double, lng: Double) -> Unit
@@ -129,7 +129,7 @@ class SearchViewModel(application: Application) : AndroidViewModel(application) 
         coordinatesSubtitle: String,
         onPlaceResolved: (name: String, lat: Double, lng: Double) -> Unit
     ) {
-        val label = String.format(java.util.Locale.US, "%.5f, %.5f", lat, lng)
+        val label = String.format(Locale.US, "%.5f, %.5f", lat, lng)
         viewModelScope.launch {
             historyStore.addEntry(
                 name = label,

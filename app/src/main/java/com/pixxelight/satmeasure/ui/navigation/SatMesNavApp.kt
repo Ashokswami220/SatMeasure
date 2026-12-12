@@ -20,7 +20,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import androidx.navigation.compose.NavHost
 import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
@@ -31,13 +31,13 @@ import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.map.MapAction
 import com.pixxelight.satmeasure.ui.map.MapViewModel
 import com.pixxelight.satmeasure.ui.map.SearchedPlace
+import com.pixxelight.satmeasure.ui.saved.SavedScreen
 import com.pixxelight.satmeasure.ui.screens.AboutUsScreen
 import com.pixxelight.satmeasure.ui.screens.HowToCoordinatesScreen
 import com.pixxelight.satmeasure.ui.screens.MainScreen
-import com.pixxelight.satmeasure.ui.screens.SavedScreen
-import com.pixxelight.satmeasure.ui.screens.SettingsScreen
 import com.pixxelight.satmeasure.ui.screens.TutorialScreen
 import com.pixxelight.satmeasure.ui.search.SearchScreen
+import com.pixxelight.satmeasure.ui.settings.SettingsScreen
 
 const val ANIM_DURATION = 400
 val ANIM_EASING = FastOutSlowInEasing
@@ -61,8 +61,8 @@ fun SatMesNavApp(
     val navController = rememberNavController()
     val context = LocalContext.current
     val activity = (context as? Activity)
-    val mapViewModel: MapViewModel = viewModel(context as androidx.activity.ComponentActivity)
-    val authViewModel: AuthViewModel = viewModel(context)
+    val mapViewModel: MapViewModel = hiltViewModel()
+    val authViewModel: AuthViewModel = hiltViewModel()
 
     LaunchedEffect(initialPlotId, initialOwnerId) {
         if (initialPlotId != null && initialOwnerId != null) {
@@ -159,7 +159,6 @@ fun SatMesNavApp(
             composable(route = SatMesRoutes.SETTINGS) {
                 SettingsScreen(
                     onBackClick = { navController.popBackStack() },
-                    mapViewModel = mapViewModel,
                     authViewModel = authViewModel
                 )
             }

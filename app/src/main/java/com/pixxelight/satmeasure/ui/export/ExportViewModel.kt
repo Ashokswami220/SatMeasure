@@ -1,14 +1,18 @@
 package com.pixxelight.satmeasure.ui.export
 
-import android.app.Application
+import android.content.Context
 import android.net.Uri
-import androidx.lifecycle.AndroidViewModel
+import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.maps.GoogleMap
+import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.model.PointData
 import com.pixxelight.satmeasure.data.pdf.PdfExporter
+import com.pixxelight.satmeasure.data.remote.UserRepository
 import com.pixxelight.satmeasure.domain.model.GeoPoint
 import com.pixxelight.satmeasure.ui.components.dialogs.PdfExportOptions
+import dagger.hilt.android.lifecycle.HiltViewModel
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -17,15 +21,20 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.File
+import javax.inject.Inject
 
 data class ExportUiState(
     val isExporting: Boolean = false,
     val pendingPdfFile: File? = null
 )
 
-class ExportViewModel(application: Application) : AndroidViewModel(application) {
-
-    private val pdfExporter = PdfExporter()
+@HiltViewModel
+class ExportViewModel @Inject constructor(
+    @param:ApplicationContext private val appContext: Context,
+    private val pdfExporter: PdfExporter,
+    private val userRepository: UserRepository,
+    private val authRepository: AuthRepository
+) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExportUiState())
     val uiState: StateFlow<ExportUiState> = _uiState.asStateFlow()
@@ -45,7 +54,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
             try {
                 val pointDataList = points.map { PointData(it.latitude, it.longitude) }
                 val file = pdfExporter.generatePdf(
-                    context = getApplication(),
+                    context = appContext,
                     options = options,
                     areaMeters = areaMeters,
                     perimeterMeters = perimeterMeters,
@@ -73,7 +82,7 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
         }
         viewModelScope.launch(Dispatchers.IO) {
             val ok = try {
-                getApplication<Application>().contentResolver.openOutputStream(uri)?.use { out ->
+                appContext.contentResolver.openOutputStream(uri)?.use { out ->
                     sourceFile.inputStream().use { input ->
                         input.copyTo(out)
                     }
@@ -81,6 +90,11 @@ class ExportViewModel(application: Application) : AndroidViewModel(application) 
                 true
             } catch (_: Exception) {
                 false
+            }
+            if (ok) {
+                authRepository.currentUser?.uid?.let { uid ->
+                    userRepository.incrementMonthlyPdfCount(uid)
+                }
             }
             withContext(Dispatchers.Main) {
                 onResult(ok)

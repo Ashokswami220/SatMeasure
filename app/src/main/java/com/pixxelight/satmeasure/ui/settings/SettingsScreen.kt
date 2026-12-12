@@ -1,0 +1,263 @@
+package com.pixxelight.satmeasure.ui.settings
+
+import android.content.res.Configuration
+import android.widget.Toast
+import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.verticalScroll
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Scaffold
+import androidx.compose.material3.Text
+import androidx.compose.material3.TopAppBar
+import androidx.compose.material3.TopAppBarDefaults
+import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalConfiguration
+import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.pixxelight.satmeasure.BuildConfig
+import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.settings.ThemeMode
+import com.pixxelight.satmeasure.ui.auth.AuthViewModel
+import com.pixxelight.satmeasure.ui.components.dialogs.DeleteAccountWarningDialog
+import com.pixxelight.satmeasure.ui.components.dialogs.DeleteDataWarningDialog
+import com.pixxelight.satmeasure.ui.settings.components.AccountCard
+import com.pixxelight.satmeasure.ui.settings.components.AppLanguageCard
+import com.pixxelight.satmeasure.ui.settings.components.AppearanceCard
+import com.pixxelight.satmeasure.ui.settings.components.DebugProPreviewCard
+import com.pixxelight.satmeasure.ui.settings.components.HapticFeedbackCard
+import com.pixxelight.satmeasure.ui.settings.components.RemoveAdsCard
+import com.pixxelight.satmeasure.utils.HapticHelper
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+fun SettingsScreen(
+    onBackClick: () -> Unit,
+    authViewModel: AuthViewModel,
+    settingsViewModel: SettingsViewModel = hiltViewModel()
+) {
+    val context = LocalContext.current
+    val uiState by settingsViewModel.uiState.collectAsState()
+    val authState by authViewModel.uiState.collectAsState()
+
+    val isSystemDark = isSystemInDarkTheme()
+    val isDarkTheme = when (uiState.themeMode) {
+        ThemeMode.LIGHT -> false
+        ThemeMode.DARK -> true
+        ThemeMode.SYSTEM -> isSystemDark
+    }
+
+    val (showDeleteDataDialog, setShowDeleteDataDialog) = remember { mutableStateOf(false) }
+    val (showDeleteAccountDialog, setShowDeleteAccountDialog) = remember { mutableStateOf(false) }
+
+    val configuration = LocalConfiguration.current
+    val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+
+    val msgPaywallComingSoon = stringResource(id = R.string.msg_paywall_coming_soon)
+    val msgNoUserSignedIn = stringResource(id = R.string.error_no_user_signed_in)
+
+    Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
+        topBar = {
+            if (!isLandscape) {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(id = R.string.title_settings),
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onBackground
+                        )
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = MaterialTheme.colorScheme.background
+                    ),
+                    navigationIcon = {
+                        IconButton(onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            onBackClick()
+                        }) {
+                            Icon(
+                                Icons.AutoMirrored.Rounded.ArrowBackIos,
+                                contentDescription = stringResource(id = R.string.cd_back)
+                            )
+                        }
+                    }
+                )
+            }
+        }
+    ) { paddingValues ->
+        Box(
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(paddingValues)
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .fillMaxHeight()
+                    .verticalScroll(rememberScrollState()),
+                horizontalAlignment = Alignment.CenterHorizontally
+            ) {
+                Column(
+                    modifier = if (isLandscape) Modifier.fillMaxWidth(0.5f) else Modifier.fillMaxWidth()
+                ) {
+                    Spacer(
+                        modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_sm_minus))
+                    )
+
+                    AppLanguageCard(
+                        isDarkTheme = isDarkTheme,
+                        modifier = Modifier.padding(
+                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
+                        )
+                    )
+
+                    HapticFeedbackCard(
+                        isDarkTheme = isDarkTheme,
+                        hapticsEnabled = uiState.hapticsEnabled,
+                        onHapticsChange = settingsViewModel::setHaptics,
+                        modifier = Modifier.padding(
+                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
+                        )
+                    )
+
+                    RemoveAdsCard(
+                        isDarkTheme = isDarkTheme,
+                        isPro = uiState.entitlement.isPro,
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                            Toast.makeText(context, msgPaywallComingSoon, Toast.LENGTH_SHORT).show()
+                        },
+                        modifier = Modifier.padding(
+                            vertical = dimensionResource(id = R.dimen.text_sm)
+                        )
+                    )
+
+                    if (BuildConfig.DEBUG) {
+                        DebugProPreviewCard(
+                            entitlement = uiState.entitlement,
+                            onToggleDebugPro = settingsViewModel::setDebugForcePro,
+                            modifier = Modifier.padding(
+                                vertical = dimensionResource(id = R.dimen.spacing_xs)
+                            )
+                        )
+                    }
+
+                    AppearanceCard(
+                        dynamicColor = uiState.dynamicColor,
+                        themeMode = uiState.themeMode,
+                        isDarkTheme = isDarkTheme,
+                        onDynamicColorChange = settingsViewModel::setDynamicColor,
+                        onThemeModeChange = settingsViewModel::setThemeMode,
+                        modifier = Modifier.padding(
+                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
+                        )
+                    )
+
+                    AccountCard(
+                        onDeleteDataClick = {
+                            if (authState.currentUser == null) {
+                                Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
+                            } else {
+                                setShowDeleteDataDialog(true)
+                            }
+                        },
+                        onDeleteAccountClick = {
+                            if (authState.currentUser == null) {
+                                Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
+                            } else {
+                                setShowDeleteAccountDialog(true)
+                            }
+                        },
+                        modifier = Modifier.padding(
+                            vertical = dimensionResource(id = R.dimen.spacing_xs)
+                        )
+                    )
+                }
+            }
+
+            if (isLandscape) {
+                Row(
+                    modifier = Modifier
+                        .padding(
+                            horizontal = dimensionResource(id = R.dimen.spacing_xs),
+                            vertical = dimensionResource(id = R.dimen.corner_sm)
+                        )
+                        .align(Alignment.TopStart),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    IconButton(onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        onBackClick()
+                    }) {
+                        Icon(
+                            Icons.AutoMirrored.Rounded.ArrowBackIos,
+                            contentDescription = stringResource(id = R.string.cd_back)
+                        )
+                    }
+                    Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.corner_sm)))
+                    Text(
+                        text = stringResource(id = R.string.title_settings),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onBackground
+                    )
+                }
+            }
+        }
+    }
+
+    val msgDataDeletedSuccessfully = stringResource(id = R.string.msg_data_deleted_successfully)
+    if (showDeleteDataDialog) {
+        DeleteDataWarningDialog(
+            onDismiss = { setShowDeleteDataDialog(false) },
+            onConfirm = {
+                setShowDeleteDataDialog(false)
+                settingsViewModel.deleteAllUserData { ok ->
+                    if (ok) {
+                        Toast.makeText(context, msgDataDeletedSuccessfully, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+        )
+    }
+
+    if (showDeleteAccountDialog) {
+        DeleteAccountWarningDialog(
+            onDismiss = { setShowDeleteAccountDialog(false) },
+            onConfirm = {
+                setShowDeleteAccountDialog(false)
+                authViewModel.deleteAccount { success, message ->
+                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
+                    if (success) {
+                        onBackClick()
+                    }
+                }
+            }
+        )
+    }
+}

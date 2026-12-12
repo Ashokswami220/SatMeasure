@@ -57,7 +57,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.CameraPosition
@@ -108,7 +108,7 @@ fun SatMapComponent(
     currentMapType: MapType,
     useDarkTheme: Boolean,
     bottomPadding: Dp = dimensionResource(id = R.dimen.dimen_0),
-    viewModel: MapViewModel = viewModel(),
+    viewModel: MapViewModel = hiltViewModel(),
     onGoogleMapReady: (GoogleMap?) -> Unit = {},
     onMapInteract: () -> Unit = {},
     onMeasurementsUpdated: (area: Double, perimeter: Double) -> Unit = { _, _ -> },
