@@ -40,29 +40,35 @@ import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import com.google.maps.android.compose.MapType
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.ui.map.models.MapStyleOption
-import com.mapbox.maps.Style
 
 @Composable
 fun getAvailableMapStyles() = listOf(
     MapStyleOption(
-        "satellite_streets", stringResource(id = R.string.satellite_streets),
-        Style.SATELLITE_STREETS,
-        Style.SATELLITE_STREETS, R.drawable.satellite_map
+        id = "satellite_streets",
+        name = stringResource(id = R.string.satellite_streets),
+        mapType = MapType.HYBRID,
+        imageRes = R.drawable.satellite_map
     ),
     MapStyleOption(
-        "standard", stringResource(id = R.string.standard_navigation), Style.STANDARD,
-        Style.STANDARD, R.drawable.standard_map
+        id = "standard",
+        name = stringResource(id = R.string.standard_navigation),
+        mapType = MapType.NORMAL,
+        imageRes = R.drawable.standard_map
     ),
     MapStyleOption(
-        "outdoors", stringResource(id = R.string.terrain_outdoors), Style.OUTDOORS, Style.OUTDOORS,
-        R.drawable.terrain_map
+        id = "outdoors",
+        name = stringResource(id = R.string.terrain_outdoors),
+        mapType = MapType.TERRAIN,
+        imageRes = R.drawable.terrain_map
     ),
     MapStyleOption(
-        "satellite", stringResource(id = R.string.pure_satellite), Style.STANDARD_SATELLITE,
-        Style.SATELLITE,
-        R.drawable.satellite_map
+        id = "satellite",
+        name = stringResource(id = R.string.pure_satellite),
+        mapType = MapType.SATELLITE,
+        imageRes = R.drawable.satellite_map
     )
 )
 

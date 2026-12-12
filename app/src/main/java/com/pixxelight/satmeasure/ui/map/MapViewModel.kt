@@ -5,8 +5,11 @@ import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.model.PointData
 import com.pixxelight.satmeasure.data.repository.DatabaseRepository
+import com.pixxelight.satmeasure.domain.geo.MathHelpers
+import com.pixxelight.satmeasure.domain.model.GeoPoint
+import com.pixxelight.satmeasure.ui.components.dialogs.PdfExportOptions
 import com.pixxelight.satmeasure.ui.map.models.CalcMode
-import com.mapbox.geojson.Point
+import com.pixxelight.satmeasure.ui.map.models.ShapeType
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
@@ -14,22 +17,23 @@ import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
 data class MapUiState(
-    val currentUserLocation: Point? = null,
-    val cameraTargetBounds: List<Point>? = null,
+    val currentUserLocation: GeoPoint? = null,
+    val cameraTargetBounds: List<GeoPoint>? = null,
     val isCalcExpanded: Boolean = false,
     val activeMode: CalcMode? = null,
     val completedMode: CalcMode? = null,
+    val selectedShape: ShapeType = ShapeType.HEXAGON,
 
-    val pinPoints: List<Point> = emptyList(),
-    val redoPinPoints: List<Point> = emptyList(),
+    val pinPoints: List<GeoPoint> = emptyList(),
+    val redoPinPoints: List<GeoPoint> = emptyList(),
 
-    val drawPoints: List<Point> = emptyList(),
-    val drawPointsHistory: List<List<Point>> = emptyList(),
-    val redoDrawPointsHistory: List<List<Point>> = emptyList(),
+    val drawPoints: List<GeoPoint> = emptyList(),
+    val drawPointsHistory: List<List<GeoPoint>> = emptyList(),
+    val redoDrawPointsHistory: List<List<GeoPoint>> = emptyList(),
 
-    val shapePoints: List<Point> = emptyList(),
-    val shapePointsHistory: List<List<Point>> = emptyList(),
-    val redoShapePointsHistory: List<List<Point>> = emptyList(),
+    val shapePoints: List<GeoPoint> = emptyList(),
+    val shapePointsHistory: List<List<GeoPoint>> = emptyList(),
+    val redoShapePointsHistory: List<List<GeoPoint>> = emptyList(),
 
     val isDrawing: Boolean = false,
     val isShapeDropped: Boolean = false,
@@ -40,42 +44,42 @@ data class MapUiState(
     val loadedMeasurementName: String? = null,
     val loadedMeasurementId: String? = null,
     val isReadOnly: Boolean = false,
-    val pdfExportOptions: com.pixxelight.satmeasure.ui.components.dialogs.PdfExportOptions = com.pixxelight.satmeasure.ui.components.dialogs.PdfExportOptions()
+    val pdfExportOptions: PdfExportOptions = PdfExportOptions()
 )
 
 sealed class MapAction {
-    data class SetCurrentUserLocation(val location: Point?) : MapAction()
-    data class SetCameraTargetBounds(val bounds: List<Point>?) : MapAction()
+    data class SetCurrentUserLocation(val location: GeoPoint?) : MapAction()
+    data class SetCameraTargetBounds(val bounds: List<GeoPoint>?) : MapAction()
     data class SetCalcExpanded(val expanded: Boolean) : MapAction()
     data class SetActiveMode(val mode: CalcMode?) : MapAction()
     data class SetCompletedMode(val mode: CalcMode?) : MapAction()
+    data class SetSelectedShape(val shape: ShapeType) : MapAction()
     data class SetIsDrawing(val isDrawing: Boolean) : MapAction()
     data class SetShapeDropped(val isDropped: Boolean) : MapAction()
     data class SetShowDiscardDialog(val show: Boolean) : MapAction()
     data class SetShowClearDialog(val show: Boolean) : MapAction()
-    data class SetPdfExportOptions(
-        val options: com.pixxelight.satmeasure.ui.components.dialogs.PdfExportOptions
-    ) : MapAction()
+    data class SetPdfExportOptions(val options: PdfExportOptions) : MapAction()
 
     // Pin Actions
-    data class AddPinPoint(val point: Point) : MapAction()
-    data class UpdatePinPoint(val index: Int, val point: Point) : MapAction()
+    data class AddPinPoint(val point: GeoPoint) : MapAction()
+    data class UpdatePinPoint(val index: Int, val point: GeoPoint) : MapAction()
     object RemoveLastPinPoint : MapAction()
     object UndoPin : MapAction()
     object RedoPin : MapAction()
     object ClearPins : MapAction()
 
     // Draw Actions
-    data class AddDrawPoint(val point: Point) : MapAction()
-    data class SetDrawPoints(val points: List<Point>) : MapAction()
-    data class CommitDrawPath(val newPath: List<Point>) : MapAction()
+    data class AddDrawPoint(val point: GeoPoint) : MapAction()
+    data class SetDrawPoints(val points: List<GeoPoint>) : MapAction()
+    data class CommitDrawPath(val newPath: List<GeoPoint>) : MapAction()
+    object SimplifyDrawPathIfNeeded : MapAction()
     object UndoDraw : MapAction()
     object RedoDraw : MapAction()
     object ClearDraw : MapAction()
 
     // Shape Actions
-    data class SetShapePoints(val points: List<Point>) : MapAction()
-    data class CommitShapePath(val newPath: List<Point>) : MapAction()
+    data class SetShapePoints(val points: List<GeoPoint>) : MapAction()
+    data class CommitShapePath(val newPath: List<GeoPoint>) : MapAction()
     object UndoShape : MapAction()
     object RedoShape : MapAction()
     object ClearShape : MapAction()
@@ -86,6 +90,10 @@ sealed class MapAction {
 }
 
 class MapViewModel : ViewModel() {
+    companion object {
+        private const val MAX_UNSIMPLIFIED_DRAW_POINTS = 500
+    }
+
     private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
@@ -93,6 +101,16 @@ class MapViewModel : ViewModel() {
 
     private val _savedMeasurements = MutableStateFlow<List<MeasurementRecord>>(emptyList())
     val savedMeasurements: StateFlow<List<MeasurementRecord>> = _savedMeasurements.asStateFlow()
+
+    fun getCurrentPoints(): List<GeoPoint> {
+        val state = _uiState.value
+        return when (state.completedMode ?: state.activeMode) {
+            CalcMode.PINS -> state.pinPoints
+            CalcMode.DRAW -> state.drawPoints
+            CalcMode.SHAPES -> state.shapePoints
+            else -> emptyList()
+        }
+    }
 
     fun loadMeasurements(userId: String) {
         viewModelScope.launch {
@@ -107,17 +125,15 @@ class MapViewModel : ViewModel() {
         viewModelScope.launch {
             val result = dbRepo.getSharedMeasurement(ownerId, plotId)
             if (result.isSuccess) {
-                result.getOrNull()
-                    ?.let { record ->
-                        loadRecordIntoMap(record, isEditable = false)
-                    }
+                result.getOrNull()?.let { record ->
+                    loadRecordIntoMap(record, isEditable = false)
+                }
             }
         }
     }
 
     fun loadRecordIntoMap(record: MeasurementRecord, isEditable: Boolean = false) {
-        // Convert stored points back to Mapbox Point objects
-        val points = record.points.map { Point.fromLngLat(it.lng, it.lat) }
+        val points = record.points.map { GeoPoint(it.lat, it.lng) }
 
         if (isEditable) {
             _uiState.update {
@@ -147,7 +163,6 @@ class MapViewModel : ViewModel() {
             }
         }
 
-        // Center camera if there are points
         if (points.isNotEmpty()) {
             onAction(MapAction.SetCameraTargetBounds(points))
         }
@@ -156,14 +171,14 @@ class MapViewModel : ViewModel() {
     fun deleteMeasurement(userId: String, recordId: String) {
         viewModelScope.launch {
             dbRepo.deleteMeasurement(userId, recordId)
-            loadMeasurements(userId) // reload
+            loadMeasurements(userId)
         }
     }
 
     fun deleteAllMeasurements(userId: String) {
         viewModelScope.launch {
             dbRepo.deleteAllMeasurements(userId)
-            loadMeasurements(userId) // reload
+            loadMeasurements(userId)
         }
     }
 
@@ -175,19 +190,13 @@ class MapViewModel : ViewModel() {
         onResult: (Boolean, String) -> Unit
     ) {
         viewModelScope.launch {
-            val currentPoints = when (_uiState.value.completedMode ?: _uiState.value.activeMode) {
-                CalcMode.PINS -> _uiState.value.pinPoints
-                CalcMode.DRAW -> _uiState.value.drawPoints
-                CalcMode.SHAPES -> _uiState.value.shapePoints
-                else -> emptyList()
-            }
-
+            val currentPoints = getCurrentPoints()
             if (currentPoints.isEmpty()) {
                 onResult(false, "No points to save")
                 return@launch
             }
 
-            val pointDataList = currentPoints.map { PointData(it.latitude(), it.longitude()) }
+            val pointDataList = currentPoints.map { PointData(it.latitude, it.longitude) }
             val center = pointDataList.firstOrNull()
 
             val record = MeasurementRecord(
@@ -203,10 +212,11 @@ class MapViewModel : ViewModel() {
 
             val result = dbRepo.saveMeasurement(userId, record)
             if (result.isSuccess) {
-                // Clear the loaded name/id so next time it's empty
                 _uiState.update {
                     it.copy(
-                        loadedMeasurementName = null, loadedMeasurementId = null, isReadOnly = false
+                        loadedMeasurementName = null,
+                        loadedMeasurementId = null,
+                        isReadOnly = false
                     )
                 }
                 onResult(true, "Saved successfully!")
@@ -219,53 +229,41 @@ class MapViewModel : ViewModel() {
     fun onAction(action: MapAction) {
         when (action) {
             is MapAction.SetCurrentUserLocation -> _uiState.update {
-                it.copy(
-                    currentUserLocation = action.location
-                )
+                it.copy(currentUserLocation = action.location)
             }
 
             is MapAction.SetCameraTargetBounds -> _uiState.update {
-                it.copy(
-                    cameraTargetBounds = action.bounds
-                )
+                it.copy(cameraTargetBounds = action.bounds)
             }
 
             is MapAction.SetCalcExpanded -> _uiState.update {
-                it.copy(
-                    isCalcExpanded = action.expanded
-                )
+                it.copy(isCalcExpanded = action.expanded)
             }
 
             is MapAction.SetActiveMode -> _uiState.update { it.copy(activeMode = action.mode) }
             is MapAction.SetCompletedMode -> _uiState.update {
-                it.copy(
-                    completedMode = action.mode
-                )
+                it.copy(completedMode = action.mode)
+            }
+
+            is MapAction.SetSelectedShape -> _uiState.update {
+                it.copy(selectedShape = action.shape)
             }
 
             is MapAction.SetIsDrawing -> _uiState.update { it.copy(isDrawing = action.isDrawing) }
             is MapAction.SetShapeDropped -> _uiState.update {
-                it.copy(
-                    isShapeDropped = action.isDropped
-                )
+                it.copy(isShapeDropped = action.isDropped)
             }
 
             is MapAction.SetShowDiscardDialog -> _uiState.update {
-                it.copy(
-                    showDiscardDialog = action.show
-                )
+                it.copy(showDiscardDialog = action.show)
             }
 
             is MapAction.SetShowClearDialog -> _uiState.update {
-                it.copy(
-                    showClearDialog = action.show
-                )
+                it.copy(showClearDialog = action.show)
             }
 
             is MapAction.SetPdfExportOptions -> _uiState.update {
-                it.copy(
-                    pdfExportOptions = action.options
-                )
+                it.copy(pdfExportOptions = action.options)
             }
 
             // PIN LOGIC
@@ -284,26 +282,27 @@ class MapViewModel : ViewModel() {
 
             is MapAction.RemoveLastPinPoint -> _uiState.update { state ->
                 if (state.pinPoints.isNotEmpty()) {
-                    val newPins = state.pinPoints.dropLast(1)
-                    state.copy(pinPoints = newPins)
+                    state.copy(pinPoints = state.pinPoints.dropLast(1))
                 } else state
             }
 
             is MapAction.UndoPin -> _uiState.update { state ->
                 if (state.pinPoints.isNotEmpty()) {
                     val last = state.pinPoints.last()
-                    val newPins = state.pinPoints.dropLast(1)
-                    val newRedo = state.redoPinPoints + last
-                    state.copy(pinPoints = newPins, redoPinPoints = newRedo)
+                    state.copy(
+                        pinPoints = state.pinPoints.dropLast(1),
+                        redoPinPoints = state.redoPinPoints + last
+                    )
                 } else state
             }
 
             is MapAction.RedoPin -> _uiState.update { state ->
                 if (state.redoPinPoints.isNotEmpty()) {
                     val next = state.redoPinPoints.last()
-                    val newRedo = state.redoPinPoints.dropLast(1)
-                    val newPins = state.pinPoints + next
-                    state.copy(pinPoints = newPins, redoPinPoints = newRedo)
+                    state.copy(
+                        pinPoints = state.pinPoints + next,
+                        redoPinPoints = state.redoPinPoints.dropLast(1)
+                    )
                 } else state
             }
 
@@ -313,32 +312,35 @@ class MapViewModel : ViewModel() {
 
             // DRAW LOGIC
             is MapAction.AddDrawPoint -> _uiState.update { state ->
-                val newDraw = state.drawPoints + action.point
-                state.copy(drawPoints = newDraw)
+                state.copy(drawPoints = state.drawPoints + action.point)
             }
 
             is MapAction.SetDrawPoints -> _uiState.update { state ->
-                state.copy(
-                    drawPoints = action.points
-                )
+                state.copy(drawPoints = action.points)
             }
 
             is MapAction.CommitDrawPath -> _uiState.update { state ->
                 val newHistory = state.drawPointsHistory + listOf(state.drawPoints)
                 state.copy(
-                    drawPoints = action.newPath, drawPointsHistory = newHistory,
+                    drawPoints = action.newPath,
+                    drawPointsHistory = newHistory,
                     redoDrawPointsHistory = emptyList()
                 )
+            }
+
+            is MapAction.SimplifyDrawPathIfNeeded -> _uiState.update { state ->
+                if (state.drawPoints.size > MAX_UNSIMPLIFIED_DRAW_POINTS) {
+                    state.copy(drawPoints = MathHelpers.simplifyPath(state.drawPoints, 1.5))
+                } else state
             }
 
             is MapAction.UndoDraw -> _uiState.update { state ->
                 if (state.drawPointsHistory.isNotEmpty()) {
                     val last = state.drawPointsHistory.last()
-                    val newHistory = state.drawPointsHistory.dropLast(1)
-                    val newRedo = state.redoDrawPointsHistory + listOf(state.drawPoints)
                     state.copy(
-                        drawPoints = last, drawPointsHistory = newHistory,
-                        redoDrawPointsHistory = newRedo
+                        drawPoints = last,
+                        drawPointsHistory = state.drawPointsHistory.dropLast(1),
+                        redoDrawPointsHistory = state.redoDrawPointsHistory + listOf(state.drawPoints)
                     )
                 } else state
             }
@@ -346,18 +348,18 @@ class MapViewModel : ViewModel() {
             is MapAction.RedoDraw -> _uiState.update { state ->
                 if (state.redoDrawPointsHistory.isNotEmpty()) {
                     val next = state.redoDrawPointsHistory.last()
-                    val newRedo = state.redoDrawPointsHistory.dropLast(1)
-                    val newHistory = state.drawPointsHistory + listOf(state.drawPoints)
                     state.copy(
-                        drawPoints = next, drawPointsHistory = newHistory,
-                        redoDrawPointsHistory = newRedo
+                        drawPoints = next,
+                        drawPointsHistory = state.drawPointsHistory + listOf(state.drawPoints),
+                        redoDrawPointsHistory = state.redoDrawPointsHistory.dropLast(1)
                     )
                 } else state
             }
 
             is MapAction.ClearDraw -> _uiState.update { state ->
                 state.copy(
-                    drawPoints = emptyList(), drawPointsHistory = emptyList(),
+                    drawPoints = emptyList(),
+                    drawPointsHistory = emptyList(),
                     redoDrawPointsHistory = emptyList()
                 )
             }
@@ -370,7 +372,8 @@ class MapViewModel : ViewModel() {
             is MapAction.CommitShapePath -> _uiState.update { state ->
                 val newHistory = state.shapePointsHistory + listOf(state.shapePoints)
                 state.copy(
-                    shapePoints = action.newPath, shapePointsHistory = newHistory,
+                    shapePoints = action.newPath,
+                    shapePointsHistory = newHistory,
                     redoShapePointsHistory = emptyList()
                 )
             }
@@ -378,11 +381,10 @@ class MapViewModel : ViewModel() {
             is MapAction.UndoShape -> _uiState.update { state ->
                 if (state.shapePointsHistory.isNotEmpty()) {
                     val last = state.shapePointsHistory.last()
-                    val newHistory = state.shapePointsHistory.dropLast(1)
-                    val newRedo = state.redoShapePointsHistory + listOf(state.shapePoints)
                     state.copy(
-                        shapePoints = last, shapePointsHistory = newHistory,
-                        redoShapePointsHistory = newRedo
+                        shapePoints = last,
+                        shapePointsHistory = state.shapePointsHistory.dropLast(1),
+                        redoShapePointsHistory = state.redoShapePointsHistory + listOf(state.shapePoints)
                     )
                 } else state
             }
@@ -390,18 +392,18 @@ class MapViewModel : ViewModel() {
             is MapAction.RedoShape -> _uiState.update { state ->
                 if (state.redoShapePointsHistory.isNotEmpty()) {
                     val next = state.redoShapePointsHistory.last()
-                    val newRedo = state.redoShapePointsHistory.dropLast(1)
-                    val newHistory = state.shapePointsHistory + listOf(state.shapePoints)
                     state.copy(
-                        shapePoints = next, shapePointsHistory = newHistory,
-                        redoShapePointsHistory = newRedo
+                        shapePoints = next,
+                        shapePointsHistory = state.shapePointsHistory + listOf(state.shapePoints),
+                        redoShapePointsHistory = state.redoShapePointsHistory.dropLast(1)
                     )
                 } else state
             }
 
             is MapAction.ClearShape -> _uiState.update { state ->
                 state.copy(
-                    shapePoints = emptyList(), shapePointsHistory = emptyList(),
+                    shapePoints = emptyList(),
+                    shapePointsHistory = emptyList(),
                     redoShapePointsHistory = emptyList()
                 )
             }
