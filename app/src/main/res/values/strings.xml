@@ -200,6 +200,8 @@
     <string name="desc_enjoy_ad_free">Enjoy an ad-free premium experience</string>
     <string name="title_recent_searches">Recent Searches</string>
     <string name="action_all_search_history">All Search History</string>
+    <string name="action_more">More</string>
+    <string name="action_show_less">Less</string>
     <string name="action_clear_history">Clear All</string>
     <string name="msg_no_search_history">No search history yet.</string>
     <string name="msg_no_places_found">No places found.</string>
