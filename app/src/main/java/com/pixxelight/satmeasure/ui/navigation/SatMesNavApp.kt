@@ -26,6 +26,7 @@ import androidx.navigation.compose.composable
 import androidx.navigation.compose.currentBackStackEntryAsState
 import androidx.navigation.compose.rememberNavController
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.domain.model.GeoPoint
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.map.MapAction
 import com.pixxelight.satmeasure.ui.map.MapViewModel
@@ -33,16 +34,19 @@ import com.pixxelight.satmeasure.ui.screens.AboutUsScreen
 import com.pixxelight.satmeasure.ui.screens.HowToCoordinatesScreen
 import com.pixxelight.satmeasure.ui.screens.MainScreen
 import com.pixxelight.satmeasure.ui.screens.SavedScreen
-import com.pixxelight.satmeasure.ui.screens.SearchScreen
 import com.pixxelight.satmeasure.ui.screens.SettingsScreen
 import com.pixxelight.satmeasure.ui.screens.TutorialScreen
-import com.mapbox.geojson.Point
+import com.pixxelight.satmeasure.ui.search.SearchScreen
 
 const val ANIM_DURATION = 400
 val ANIM_EASING = FastOutSlowInEasing
 
 @Composable
-fun SatMesNavApp(initialPlotId: String? = null, initialOwnerId: String? = null) {
+fun SatMesNavApp(
+    initialPlotId: String? = null,
+    initialOwnerId: String? = null,
+    useDarkTheme: Boolean = false
+) {
     // --- Bottom Sheet Configuration Variables ---
     // Portrait bottom sheet peek height
     val portraitPeekHeight = dimensionResource(id = R.dimen.dimen_245)
@@ -132,6 +136,7 @@ fun SatMesNavApp(initialPlotId: String? = null, initialOwnerId: String? = null) 
                     onNavigate = navigateToDest,
                     mapViewModel = mapViewModel,
                     authViewModel = authViewModel,
+                    useDarkTheme = useDarkTheme,
                     portraitPeekHeight = portraitPeekHeight,
                     portraitExpandedHeightRatio = portraitExpandedHeightRatio,
                     landscapePeekHeight = landscapePeekHeight,
@@ -176,7 +181,7 @@ fun SatMesNavApp(initialPlotId: String? = null, initialOwnerId: String? = null) 
                     onHowToClick = { navController.navigate(SatMesRoutes.HOW_TO) },
                     onCoordinateSearch = { lat, lng ->
                         mapViewModel.onAction(
-                            MapAction.SetCameraTargetBounds(listOf(Point.fromLngLat(lng, lat)))
+                            MapAction.SetCameraTargetBounds(listOf(GeoPoint(lat, lng)))
                         )
                         navController.popBackStack()
                     },

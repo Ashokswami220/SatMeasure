@@ -5,7 +5,6 @@ import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
-import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.WindowInsetsSides
@@ -33,11 +32,13 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
+import androidx.lifecycle.viewmodel.compose.viewModel
+import com.google.android.gms.maps.GoogleMap
 import com.pixxelight.satmeasure.R
-import com.pixxelight.satmeasure.data.model.PointData
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.bars.MainTopControls
 import com.pixxelight.satmeasure.ui.components.dialogs.ExportPdfDialog
@@ -47,17 +48,13 @@ import com.pixxelight.satmeasure.ui.components.sheets.MainBottomSheet
 import com.pixxelight.satmeasure.ui.components.sheets.MainCustomBottomSheet
 import com.pixxelight.satmeasure.ui.components.sheets.MapStyleBottomSheet
 import com.pixxelight.satmeasure.ui.components.sheets.getAvailableMapStyles
+import com.pixxelight.satmeasure.ui.export.ExportViewModel
 import com.pixxelight.satmeasure.ui.map.MapAction
 import com.pixxelight.satmeasure.ui.map.MapViewModel
 import com.pixxelight.satmeasure.ui.map.SatMapComponent
-import com.pixxelight.satmeasure.ui.map.models.CalcMode
 import com.pixxelight.satmeasure.ui.navigation.SatMesRoutes
-import com.pixxelight.satmeasure.utils.PdfGenerator
-import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
-import kotlinx.coroutines.withContext
-import java.io.File
 import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -67,6 +64,8 @@ fun MainScreen(
     onNavigate: (String) -> Unit,
     mapViewModel: MapViewModel,
     authViewModel: AuthViewModel,
+    useDarkTheme: Boolean = false,
+    exportViewModel: ExportViewModel = viewModel(),
     portraitPeekHeight: Dp = dimensionResource(id = R.dimen.dimen_120),
     portraitExpandedHeightRatio: Float = 0.5f,
     landscapePeekHeight: Dp = dimensionResource(id = R.dimen.dimen_100),
@@ -75,6 +74,7 @@ fun MainScreen(
     val drawerState = rememberDrawerState(initialValue = DrawerValue.Closed)
     val scope = rememberCoroutineScope()
     val context = LocalContext.current
+    val density = LocalDensity.current
     val authState by authViewModel.uiState.collectAsState()
     val mapUiState by mapViewModel.uiState.collectAsState()
 
@@ -88,33 +88,18 @@ fun MainScreen(
 
     var currentArea by remember { mutableDoubleStateOf(0.0) }
     var currentPerimeter by remember { mutableDoubleStateOf(0.0) }
-
-    var exportName by remember { mutableStateOf("") }
-    var pendingPdfFile by remember { mutableStateOf<File?>(null) }
+    var googleMapRef by remember { mutableStateOf<GoogleMap?>(null) }
 
     val exportPdfLauncher = rememberLauncherForActivityResult(
         ActivityResultContracts.CreateDocument("application/pdf")
     ) { uri ->
-        if (uri != null && pendingPdfFile != null) {
-            scope.launch(Dispatchers.IO) {
-                try {
-                    context.contentResolver.openOutputStream(uri)
-                        ?.use { out ->
-                            pendingPdfFile!!.inputStream()
-                                .use { input ->
-                                    input.copyTo(out)
-                                }
-                        }
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, msgPdfExportedSuccessfully, Toast.LENGTH_SHORT)
-                            .show()
-                    }
-                } catch (_: Exception) {
-                    withContext(Dispatchers.Main) {
-                        Toast.makeText(context, msgFailedToSavePdf, Toast.LENGTH_SHORT)
-                            .show()
-                    }
-                }
+        if (uri != null) {
+            exportViewModel.writePendingPdfToUri(uri) { success ->
+                Toast.makeText(
+                    context,
+                    if (success) msgPdfExportedSuccessfully else msgFailedToSavePdf,
+                    Toast.LENGTH_SHORT
+                ).show()
             }
         }
     }
@@ -122,15 +107,15 @@ fun MainScreen(
     var currentMapStyleId by rememberSaveable { mutableStateOf("satellite_streets") }
     var showStyleSheet by remember { mutableStateOf(false) }
 
-    val isDarkTheme = isSystemInDarkTheme()
+    val availableStyles = getAvailableMapStyles()
     val currentStyleOption =
-        getAvailableMapStyles().find { it.id == currentMapStyleId }
-            ?: getAvailableMapStyles().first()
-    val currentStyleUri =
-        if (isDarkTheme) currentStyleOption.darkStyleUri else currentStyleOption.lightStyleUri
+        availableStyles.find { it.id == currentMapStyleId } ?: availableStyles.first()
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
+    val mapBottomPadding =
+        if (isLandscape) dimensionResource(id = R.dimen.dimen_50) else portraitPeekHeight
+    val mapBottomPaddingPx = with(density) { mapBottomPadding.toPx() }.toInt()
 
     val insetsModifier = if (isLandscape) {
         Modifier.windowInsetsPadding(WindowInsets.displayCutout.only(WindowInsetsSides.Horizontal))
@@ -138,12 +123,10 @@ fun MainScreen(
         Modifier
     }
 
-    // --- Expand More Timer Logic ---
+    // Auto re-expand top menu after map interaction stops
     var isTopMenuExpanded by remember { mutableStateOf(true) }
     val (lastInteractionTime, setLastInteractionTime) = remember {
-        mutableLongStateOf(
-            System.currentTimeMillis()
-        )
+        mutableLongStateOf(System.currentTimeMillis())
     }
 
     LaunchedEffect(lastInteractionTime) {
@@ -169,8 +152,7 @@ fun MainScreen(
                     areaSqMeters = currentArea,
                     perimeterMeters = currentPerimeter
                 ) { _, msg ->
-                    Toast.makeText(context, msg, Toast.LENGTH_SHORT)
-                        .show()
+                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 }
             }
         )
@@ -186,48 +168,32 @@ fun MainScreen(
             onExport = { options ->
                 mapViewModel.onAction(MapAction.SetPdfExportOptions(options))
                 setShowExportDialog(false)
-                exportName = options.name
-                Toast.makeText(context, msgGeneratingPdf, Toast.LENGTH_SHORT)
-                    .show()
-                scope.launch(Dispatchers.IO) {
-                    val pointsToMeasure = when (mapUiState.completedMode ?: mapUiState.activeMode) {
-                        CalcMode.PINS -> mapUiState.pinPoints
-                        CalcMode.DRAW -> mapUiState.drawPoints
-                        CalcMode.SHAPES -> mapUiState.shapePoints
-                        else -> emptyList()
-                    }
-                    val pointDataList =
-                        pointsToMeasure.map { PointData(it.latitude(), it.longitude()) }
-                    var centerLat = 28.5355
-                    var centerLng = 77.3910
-                    if (pointsToMeasure.isNotEmpty()) {
-                        centerLat = pointsToMeasure.map { it.latitude() }
-                            .average()
-                        centerLng = pointsToMeasure.map { it.longitude() }
-                            .average()
-                    } else if (mapViewModel.uiState.value.currentUserLocation != null) {
-                        centerLat = mapViewModel.uiState.value.currentUserLocation!!.latitude()
-                        centerLng = mapViewModel.uiState.value.currentUserLocation!!.longitude()
-                    }
+                Toast.makeText(context, msgGeneratingPdf, Toast.LENGTH_SHORT).show()
 
-                    val file = PdfGenerator.generatePdf(
-                        context = context,
-                        options = options,
-                        areaMeters = currentArea,
-                        perimeterMeters = currentPerimeter,
-                        points = pointDataList,
-                        centerLat = centerLat,
-                        centerLng = centerLng,
-                        zoom = 14.0,
-                        mapStyle = currentStyleUri
-                    )
-                    pendingPdfFile = file
-                    withContext(Dispatchers.Main) {
-                        exportPdfLauncher.launch("${exportName.replace(' ', '_')}.pdf")
+                exportViewModel.generatePdf(
+                    options = options,
+                    areaMeters = currentArea,
+                    perimeterMeters = currentPerimeter,
+                    points = mapViewModel.getCurrentPoints(),
+                    googleMap = googleMapRef,
+                    bottomPaddingPx = mapBottomPaddingPx,
+                    onReadyToSave = { suggestedName ->
+                        exportPdfLauncher.launch(suggestedName)
+                    },
+                    onError = {
+                        Toast.makeText(context, msgFailedToSavePdf, Toast.LENGTH_SHORT).show()
                     }
-                }
+                )
             }
         )
+    }
+
+    val onSaveButtonClick = {
+        if (authState.currentUser == null) {
+            Toast.makeText(context, msgSignInToSave, Toast.LENGTH_SHORT).show()
+        } else {
+            setShowSaveDialog(true)
+        }
     }
 
     ModalNavigationDrawer(
@@ -267,113 +233,49 @@ fun MainScreen(
                     .fillMaxSize()
                     .then(insetsModifier)
             ) {
-                if (isLandscape) {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        SatMapComponent(
-                            modifier = Modifier.fillMaxSize(),
-                            currentMapStyle = currentStyleUri,
-                            bottomPadding = dimensionResource(id = R.dimen.dimen_50),
-                            viewModel = mapViewModel,
-                            onMapInteract = handleMapInteract,
-                            onMeasurementsUpdated = { area, perimeter ->
-                                currentArea = area
-                                currentPerimeter = perimeter
-                            }
-                        )
+                SatMapComponent(
+                    modifier = Modifier.fillMaxSize(),
+                    currentMapType = currentStyleOption.mapType,
+                    useDarkTheme = useDarkTheme,
+                    bottomPadding = mapBottomPadding,
+                    viewModel = mapViewModel,
+                    onGoogleMapReady = { googleMapRef = it },
+                    onMapInteract = handleMapInteract,
+                    onMeasurementsUpdated = { area, perimeter ->
+                        currentArea = area
+                        currentPerimeter = perimeter
+                    }
+                )
 
-                        MainTopControls(
-                            onMenuClick = { scope.launch { drawerState.open() } },
-                            onStyleToggle = { showStyleSheet = true },
-                            onSearchClick = {
-                                onNavigate(SatMesRoutes.SEARCH)
-                            },
-                            expanded = isTopMenuExpanded,
-                            onExpandedChange = { expanded ->
-                                isTopMenuExpanded = expanded
-                                if (!expanded) {
-                                    setLastInteractionTime(System.currentTimeMillis())
-                                }
-                            }
-                        )
-
-                        MainCustomBottomSheet(
-                            modifier = Modifier.align(Alignment.BottomStart),
-                            peekHeight = landscapePeekHeight,
-                            expandedHeightRatio = landscapeExpandedHeightRatio,
-                            widthRatio = 0.5f
-                        ) { isAtPeekHeight ->
-                            MainBottomSheet(
-                                modifier = Modifier.fillMaxSize(),
-                                areaMeters = currentArea,
-                                perimeterMeters = currentPerimeter,
-                                isAtPeekHeight = isAtPeekHeight,
-                                onSaveClick = {
-                                    if (authState.currentUser == null) {
-                                        Toast.makeText(context, msgSignInToSave, Toast.LENGTH_SHORT)
-                                            .show()
-                                    } else {
-                                        setShowSaveDialog(true)
-                                    }
-                                },
-                                onExportClick = {
-                                    setShowExportDialog(true)
-                                }
-                            )
+                MainTopControls(
+                    onMenuClick = { scope.launch { drawerState.open() } },
+                    onStyleToggle = { showStyleSheet = true },
+                    onSearchClick = { onNavigate(SatMesRoutes.SEARCH) },
+                    expanded = isTopMenuExpanded,
+                    onExpandedChange = { expanded ->
+                        isTopMenuExpanded = expanded
+                        if (!expanded) {
+                            setLastInteractionTime(System.currentTimeMillis())
                         }
                     }
-                } else {
-                    Box(modifier = Modifier.fillMaxSize()) {
-                        SatMapComponent(
-                            modifier = Modifier.fillMaxSize(),
-                            currentMapStyle = currentStyleUri,
-                            bottomPadding = portraitPeekHeight,
-                            viewModel = mapViewModel,
-                            onMapInteract = handleMapInteract,
-                            onMeasurementsUpdated = { area, perimeter ->
-                                currentArea = area
-                                currentPerimeter = perimeter
-                            }
-                        )
-                        MainTopControls(
-                            onMenuClick = { scope.launch { drawerState.open() } },
-                            onStyleToggle = { showStyleSheet = true },
-                            onSearchClick = {
-                                onNavigate(SatMesRoutes.SEARCH)
-                            },
-                            expanded = isTopMenuExpanded,
-                            onExpandedChange = { expanded ->
-                                isTopMenuExpanded = expanded
-                                if (!expanded) {
-                                    setLastInteractionTime(System.currentTimeMillis())
-                                }
-                            }
-                        )
+                )
 
-                        MainCustomBottomSheet(
-                            modifier = Modifier.align(Alignment.BottomCenter),
-                            peekHeight = portraitPeekHeight,
-                            expandedHeightRatio = portraitExpandedHeightRatio,
-                            widthRatio = 1f
-                        ) { isAtPeekHeight ->
-                            MainBottomSheet(
-                                modifier = Modifier.fillMaxSize(),
-                                areaMeters = currentArea,
-                                perimeterMeters = currentPerimeter,
-                                isAtPeekHeight = isAtPeekHeight,
-                                onSaveClick = {
-                                    if (authState.currentUser == null) {
-                                        Toast.makeText(context, msgSignInToSave, Toast.LENGTH_SHORT)
-                                            .show()
-                                    } else {
-                                        setShowSaveDialog(true)
-                                    }
-                                },
-                                onExportClick = {
-                                    setShowExportDialog(true)
-                                }
-                            )
-                        }
-                    }
+                MainCustomBottomSheet(
+                    modifier = Modifier.align(
+                        if (isLandscape) Alignment.BottomStart else Alignment.BottomCenter
+                    ),
+                    peekHeight = if (isLandscape) landscapePeekHeight else portraitPeekHeight,
+                    expandedHeightRatio = if (isLandscape) landscapeExpandedHeightRatio else portraitExpandedHeightRatio,
+                    widthRatio = if (isLandscape) 0.5f else 1f
+                ) { isAtPeekHeight ->
+                    MainBottomSheet(
+                        modifier = Modifier.fillMaxSize(),
+                        areaMeters = currentArea,
+                        perimeterMeters = currentPerimeter,
+                        isAtPeekHeight = isAtPeekHeight,
+                        onSaveClick = onSaveButtonClick,
+                        onExportClick = { setShowExportDialog(true) }
+                    )
                 }
             }
         }
