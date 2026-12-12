@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.satmeasure"
+    namespace = "com.pixxelight.satmeasure"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.satmeasure"
+        applicationId = "com.pixxelight.satmeasure"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
