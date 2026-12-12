@@ -123,15 +123,26 @@ fun MainScreen(
         Modifier
     }
 
-    // Auto re-expand top menu after map interaction stops
+    // Auto-hide top expandable menu when calculating or accessing map; re-show after 1.5s when idle
     var isTopMenuExpanded by remember { mutableStateOf(true) }
     val (lastInteractionTime, setLastInteractionTime) = remember {
         mutableLongStateOf(System.currentTimeMillis())
     }
+    val isCalculating = mapUiState.activeMode != null || mapUiState.isCalcExpanded
 
-    LaunchedEffect(lastInteractionTime) {
-        delay(5000.milliseconds)
-        isTopMenuExpanded = true
+    LaunchedEffect(isCalculating) {
+        if (isCalculating) {
+            isTopMenuExpanded = false
+        } else {
+            setLastInteractionTime(System.currentTimeMillis())
+        }
+    }
+
+    LaunchedEffect(lastInteractionTime, isCalculating) {
+        if (!isCalculating && !isTopMenuExpanded) {
+            delay(1500.milliseconds)
+            isTopMenuExpanded = true
+        }
     }
 
     val handleMapInteract = {

@@ -3,32 +3,32 @@ package com.pixxelight.satmeasure.ui.search
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
+import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.filled.Clear
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
 import androidx.compose.material.icons.filled.Map
 import androidx.compose.material.icons.filled.Search
@@ -44,17 +44,23 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.SearchBarDefaults
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -63,11 +69,13 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.places.PlacePrediction
+import com.pixxelight.satmeasure.data.places.SearchHistoryItem
 import com.pixxelight.satmeasure.domain.model.GeoPoint
 import com.pixxelight.satmeasure.utils.HapticHelper
 
@@ -76,19 +84,37 @@ import com.pixxelight.satmeasure.utils.HapticHelper
 fun SearchScreen(
     onBackClick: () -> Unit,
     onHowToClick: () -> Unit,
-    onCoordinateSearch: (Double, Double) -> Unit,
+    onPlaceSelected: (name: String, lat: Double, lng: Double) -> Unit,
     currentUserLocation: GeoPoint? = null,
     searchViewModel: SearchViewModel = viewModel()
 ) {
     val context = LocalContext.current
     val uiState by searchViewModel.uiState.collectAsState()
     val nativeSearchBarColor = SearchBarDefaults.colors().containerColor
+    var showAllHistorySheet by remember { mutableStateOf(false) }
+
+    if (showAllHistorySheet) {
+        AllSearchHistorySheet(
+            history = uiState.searchHistory,
+            onDismiss = { showAllHistorySheet = false },
+            onSelect = { item ->
+                showAllHistorySheet = false
+                searchViewModel.onHistoryItemSelected(item, onPlaceSelected)
+            },
+            onDelete = searchViewModel::removeHistoryItem,
+            onClearAll = {
+                searchViewModel.clearAllHistory()
+                showAllHistorySheet = false
+            }
+        )
+    }
 
     Scaffold { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
+                .imePadding()
                 .padding(horizontal = dimensionResource(id = R.dimen.text_lg))
         ) {
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
@@ -102,38 +128,76 @@ fun SearchScreen(
                 context = context
             )
 
-            Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_xxxl)))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            SuggestionsList(
-                searchQuery = uiState.query,
-                suggestions = uiState.suggestions,
-                isResolvingPlace = uiState.isResolvingPlace,
-                nativeSearchBarColor = nativeSearchBarColor,
-                context = context,
-                onSuggestionClick = { suggestion ->
-                    searchViewModel.onSuggestionSelected(
-                        prediction = suggestion,
-                        onLocationResolved = { lat, lng -> onCoordinateSearch(lat, lng) },
-                        onError = {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.msg_invalid_numbers),
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
+            if (uiState.query.isNotEmpty()) {
+                // Full-screen expandable suggestions list while typing
+                FullScreenSuggestionsList(
+                    suggestions = uiState.suggestions,
+                    isLoading = uiState.isLoading,
+                    isResolvingPlace = uiState.isResolvingPlace,
+                    hasSearchedCurrentQuery = uiState.hasSearchedCurrentQuery,
+                    nativeSearchBarColor = nativeSearchBarColor,
+                    context = context,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .padding(bottom = 12.dp),
+                    onSuggestionClick = { suggestion ->
+                        searchViewModel.onSuggestionSelected(
+                            prediction = suggestion,
+                            onPlaceResolved = onPlaceSelected,
+                            onError = {
+                                Toast.makeText(
+                                    context,
+                                    context.getString(R.string.msg_invalid_numbers),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        )
+                    }
+                )
+            } else {
+                // Idle layout: Recent 3 searches + "All Search History" above compact Coordinate Card
+                Column(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .weight(1f)
+                        .verticalScroll(rememberScrollState()),
+                    verticalArrangement = Arrangement.SpaceBetween
+                ) {
+                    RecentSearchesSection(
+                        history = uiState.searchHistory,
+                        nativeSearchBarColor = nativeSearchBarColor,
+                        context = context,
+                        onSelectItem = { item ->
+                            searchViewModel.onHistoryItemSelected(item, onPlaceSelected)
+                        },
+                        onDeleteItem = searchViewModel::removeHistoryItem,
+                        onShowAllClick = { showAllHistorySheet = true }
+                    )
+
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    val coordinatesSubtitle = stringResource(id = R.string.label_coordinates)
+                    CompactCoordinateSearchCard(
+                        coordinateInput = uiState.coordinateInput,
+                        onCoordinateInputChange = searchViewModel::onCoordinateInputChange,
+                        nativeSearchBarColor = nativeSearchBarColor,
+                        context = context,
+                        onHowToClick = onHowToClick,
+                        onCoordinateSearch = { lat, lng ->
+                            searchViewModel.onCoordinateSubmitted(
+                                lat = lat,
+                                lng = lng,
+                                coordinatesSubtitle = coordinatesSubtitle,
+                                onPlaceResolved = onPlaceSelected
+                            )
+                        },
+                        modifier = Modifier.padding(bottom = 16.dp)
                     )
                 }
-            )
-
-            CoordinateSearchCard(
-                searchQuery = uiState.query,
-                coordinateInput = uiState.coordinateInput,
-                onCoordinateInputChange = searchViewModel::onCoordinateInputChange,
-                nativeSearchBarColor = nativeSearchBarColor,
-                context = context,
-                onHowToClick = onHowToClick,
-                onCoordinateSearch = onCoordinateSearch
-            )
+            }
         }
     }
 }
@@ -197,63 +261,77 @@ private fun SearchPill(
 }
 
 @Composable
-private fun SuggestionsList(
-    searchQuery: String,
+private fun FullScreenSuggestionsList(
     suggestions: List<PlacePrediction>,
+    isLoading: Boolean,
     isResolvingPlace: Boolean,
+    hasSearchedCurrentQuery: Boolean,
     nativeSearchBarColor: Color,
     context: Context,
+    modifier: Modifier = Modifier,
     onSuggestionClick: (PlacePrediction) -> Unit
 ) {
-    AnimatedVisibility(
-        visible = searchQuery.isNotEmpty(),
-        enter = fadeIn() + slideInVertically { it / 4 },
-        exit = fadeOut() + slideOutVertically { it / 4 }
+    Surface(
+        modifier = modifier,
+        shape = RoundedCornerShape(dimensionResource(id = R.dimen.text_lg)),
+        color = nativeSearchBarColor
     ) {
-        Surface(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(dimensionResource(id = R.dimen.text_lg)),
-            color = nativeSearchBarColor
-        ) {
-            Column {
-                if (isResolvingPlace) {
-                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
-                }
-                LazyColumn(
-                    modifier = Modifier.heightIn(
-                        max = dimensionResource(id = R.dimen.dimen_300)
-                    )
+        Column(modifier = Modifier.fillMaxSize()) {
+            if (isResolvingPlace) {
+                LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+            }
+
+            if (suggestions.isEmpty() && hasSearchedCurrentQuery && !isLoading) {
+                Box(
+                    modifier = Modifier.fillMaxSize(),
+                    contentAlignment = Alignment.Center
                 ) {
+                    Text(
+                        text = stringResource(id = R.string.msg_no_places_found),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxSize()) {
                     items(suggestions, key = { it.placeId }) { suggestion ->
-                        Box(
+                        Row(
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clickable(enabled = !isResolvingPlace) {
                                     HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
                                     onSuggestionClick(suggestion)
                                 }
-                                .padding(dimensionResource(id = R.dimen.text_lg))
+                                .padding(horizontal = 16.dp, vertical = 14.dp),
+                            verticalAlignment = Alignment.CenterVertically
                         ) {
-                            Column {
+                            Icon(
+                                imageVector = Icons.Default.LocationOn,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Spacer(modifier = Modifier.width(12.dp))
+                            Column(modifier = Modifier.weight(1f)) {
                                 Text(
                                     text = suggestion.primaryText,
                                     style = MaterialTheme.typography.bodyLarge,
-                                    fontWeight = FontWeight.Medium
+                                    fontWeight = FontWeight.Medium,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                                 if (suggestion.secondaryText.isNotBlank()) {
                                     Text(
                                         text = suggestion.secondaryText,
                                         style = MaterialTheme.typography.bodySmall,
-                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
                                     )
                                 }
                             }
                         }
-                        HorizontalDivider(
-                            modifier = Modifier.padding(
-                                horizontal = dimensionResource(id = R.dimen.text_lg)
-                            )
-                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
                     }
                 }
             }
@@ -262,150 +340,372 @@ private fun SuggestionsList(
 }
 
 @Composable
-private fun CoordinateSearchCard(
-    searchQuery: String,
+private fun RecentSearchesSection(
+    history: List<SearchHistoryItem>,
+    nativeSearchBarColor: Color,
+    context: Context,
+    onSelectItem: (SearchHistoryItem) -> Unit,
+    onDeleteItem: (SearchHistoryItem) -> Unit,
+    onShowAllClick: () -> Unit
+) {
+    Column(modifier = Modifier.fillMaxWidth()) {
+        Text(
+            text = stringResource(id = R.string.title_recent_searches),
+            style = MaterialTheme.typography.labelLarge,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.padding(start = 6.dp, bottom = 8.dp)
+        )
+
+        Surface(
+            modifier = Modifier.fillMaxWidth(),
+            shape = RoundedCornerShape(18.dp),
+            color = nativeSearchBarColor
+        ) {
+            if (history.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 20.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.msg_no_search_history),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                    )
+                }
+            } else {
+                val recentThree = history.take(3)
+                Column(modifier = Modifier.fillMaxWidth()) {
+                    recentThree.forEachIndexed { index, item ->
+                        SearchHistoryRow(
+                            item = item,
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                                onSelectItem(item)
+                            },
+                            onDelete = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                onDeleteItem(item)
+                            }
+                        )
+                        if (index < recentThree.lastIndex) {
+                            HorizontalDivider(modifier = Modifier.padding(horizontal = 16.dp))
+                        }
+                    }
+                }
+            }
+        }
+
+        if (history.isNotEmpty()) {
+            Spacer(modifier = Modifier.height(8.dp))
+            OutlinedButton(
+                onClick = {
+                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                    onShowAllClick()
+                },
+                shape = CircleShape,
+                contentPadding = PaddingValues(horizontal = 16.dp, vertical = 6.dp),
+                modifier = Modifier
+                    .align(Alignment.CenterHorizontally)
+                    .height(36.dp)
+            ) {
+                Icon(
+                    imageVector = Icons.Default.History,
+                    contentDescription = null,
+                    modifier = Modifier.size(16.dp)
+                )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    text = "${stringResource(id = R.string.action_all_search_history)} (${history.size})",
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun SearchHistoryRow(
+    item: SearchHistoryItem,
+    onClick: () -> Unit,
+    onDelete: () -> Unit
+) {
+    Row(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clickable(onClick = onClick)
+            .padding(start = 14.dp, end = 6.dp, top = 10.dp, bottom = 10.dp),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Icon(
+            imageVector = Icons.Default.History,
+            contentDescription = null,
+            tint = MaterialTheme.colorScheme.onSurfaceVariant,
+            modifier = Modifier.size(20.dp)
+        )
+        Spacer(modifier = Modifier.width(12.dp))
+        Column(modifier = Modifier.weight(1f)) {
+            Text(
+                text = item.name,
+                style = MaterialTheme.typography.bodyMedium,
+                fontWeight = FontWeight.Medium,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
+            if (item.secondaryText.isNotBlank()) {
+                Text(
+                    text = item.secondaryText,
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+        IconButton(
+            onClick = onDelete,
+            modifier = Modifier.size(32.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Default.Close,
+                contentDescription = stringResource(id = R.string.action_delete),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
+                modifier = Modifier.size(16.dp)
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun AllSearchHistorySheet(
+    history: List<SearchHistoryItem>,
+    onDismiss: () -> Unit,
+    onSelect: (SearchHistoryItem) -> Unit,
+    onDelete: (SearchHistoryItem) -> Unit,
+    onClearAll: () -> Unit
+) {
+    val context = LocalContext.current
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true),
+        containerColor = MaterialTheme.colorScheme.surface
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp)
+                .padding(bottom = 24.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = stringResource(id = R.string.action_all_search_history),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold
+                )
+                if (history.isNotEmpty()) {
+                    TextButton(onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                        onClearAll()
+                    }) {
+                        Text(
+                            text = stringResource(id = R.string.action_clear_history),
+                            color = MaterialTheme.colorScheme.error
+                        )
+                    }
+                }
+            }
+
+            HorizontalDivider(modifier = Modifier.padding(vertical = 8.dp))
+
+            if (history.isEmpty()) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(vertical = 32.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.msg_no_search_history),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+            } else {
+                LazyColumn(modifier = Modifier.fillMaxWidth()) {
+                    items(history, key = { "${it.name}-${it.timestamp}" }) { item ->
+                        SearchHistoryRow(
+                            item = item,
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                                onSelect(item)
+                            },
+                            onDelete = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                onDelete(item)
+                            }
+                        )
+                        HorizontalDivider(modifier = Modifier.padding(horizontal = 8.dp))
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun CompactCoordinateSearchCard(
     coordinateInput: String,
     onCoordinateInputChange: (String) -> Unit,
     nativeSearchBarColor: Color,
     context: Context,
     onHowToClick: () -> Unit,
-    onCoordinateSearch: (Double, Double) -> Unit
+    onCoordinateSearch: (Double, Double) -> Unit,
+    modifier: Modifier = Modifier
 ) {
-    AnimatedVisibility(
-        visible = searchQuery.isEmpty(),
-        enter = fadeIn() + slideInVertically { it / 4 },
-        exit = fadeOut() + slideOutVertically { it / 4 }
+    Card(
+        modifier = modifier.fillMaxWidth(),
+        shape = RoundedCornerShape(20.dp),
+        colors = CardDefaults.cardColors(containerColor = nativeSearchBarColor)
     ) {
-        Card(
-            modifier = Modifier.fillMaxWidth(),
-            shape = RoundedCornerShape(dimensionResource(id = R.dimen.text_xxxl)),
-            colors = CardDefaults.cardColors(containerColor = nativeSearchBarColor)
+        Column(
+            modifier = Modifier.padding(horizontal = 16.dp, vertical = 14.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
         ) {
-            Column(
-                modifier = Modifier.padding(dimensionResource(id = R.dimen.text_xxl)),
-                horizontalAlignment = Alignment.CenterHorizontally
-            ) {
-                Text(
-                    text = stringResource(R.string.title_search_by_coordinates),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.align(Alignment.Start)
-                )
+            Text(
+                text = stringResource(R.string.title_search_by_coordinates),
+                style = MaterialTheme.typography.titleSmall,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.primary,
+                modifier = Modifier.align(Alignment.Start)
+            )
 
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
+            Spacer(modifier = Modifier.height(8.dp))
 
-                OutlinedTextField(
-                    value = coordinateInput,
-                    onValueChange = onCoordinateInputChange,
-                    label = { Text(stringResource(R.string.label_lat_lng)) },
-                    placeholder = { Text(stringResource(R.string.hint_lat_lng_example)) },
-                    keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                    modifier = Modifier.fillMaxWidth(),
-                    shape = RoundedCornerShape(dimensionResource(id = R.dimen.text_sm)),
-                    singleLine = true,
-                    trailingIcon = {
-                        if (coordinateInput.isNotEmpty()) {
-                            IconButton(onClick = { onCoordinateInputChange("") }) {
-                                Icon(Icons.Default.Clear, stringResource(id = R.string.clear))
-                            }
+            OutlinedTextField(
+                value = coordinateInput,
+                onValueChange = onCoordinateInputChange,
+                label = { Text(stringResource(R.string.label_lat_lng)) },
+                placeholder = { Text(stringResource(R.string.hint_lat_lng_example)) },
+                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
+                modifier = Modifier.fillMaxWidth(),
+                shape = RoundedCornerShape(12.dp),
+                singleLine = true,
+                trailingIcon = {
+                    if (coordinateInput.isNotEmpty()) {
+                        IconButton(onClick = { onCoordinateInputChange("") }) {
+                            Icon(Icons.Default.Clear, stringResource(id = R.string.clear))
                         }
                     }
+                }
+            )
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            val msgInvalidNumbers = stringResource(id = R.string.msg_invalid_numbers)
+            val msgUseComma = stringResource(id = R.string.msg_use_comma_to_separate)
+
+            Button(
+                onClick = {
+                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                    val parts = coordinateInput.split(",")
+                    if (parts.size == 2) {
+                        val lat = parts[0].trim().toDoubleOrNull()
+                        val lng = parts[1].trim().toDoubleOrNull()
+                        if (lat != null && lng != null) {
+                            onCoordinateSearch(lat, lng)
+                        } else {
+                            Toast.makeText(context, msgInvalidNumbers, Toast.LENGTH_SHORT).show()
+                        }
+                    } else {
+                        Toast.makeText(context, msgUseComma, Toast.LENGTH_SHORT).show()
+                    }
+                },
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(44.dp),
+                shape = RoundedCornerShape(12.dp),
+                enabled = coordinateInput.contains(",")
+            ) {
+                Icon(
+                    Icons.Default.LocationOn,
+                    contentDescription = null,
+                    modifier = Modifier.size(18.dp)
                 )
+                Spacer(modifier = Modifier.width(6.dp))
+                Text(
+                    stringResource(R.string.action_go_to_coordinates),
+                    style = MaterialTheme.typography.labelLarge
+                )
+            }
 
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
+            Spacer(modifier = Modifier.height(10.dp))
+            HorizontalDivider(modifier = Modifier.padding(horizontal = 12.dp))
+            Spacer(modifier = Modifier.height(10.dp))
 
-                val msgInvalidNumbers = stringResource(id = R.string.msg_invalid_numbers)
-                val msgUseComma = stringResource(id = R.string.msg_use_comma_to_separate)
-
-                Button(
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                FilledTonalButton(
                     onClick = {
                         HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                        val parts = coordinateInput.split(",")
-                        if (parts.size == 2) {
-                            val lat = parts[0].trim().toDoubleOrNull()
-                            val lng = parts[1].trim().toDoubleOrNull()
-                            if (lat != null && lng != null) {
-                                onCoordinateSearch(lat, lng)
-                            } else {
-                                Toast.makeText(context, msgInvalidNumbers, Toast.LENGTH_SHORT).show()
-                            }
+                        val gmmIntentUri = "https://maps.google.com/".toUri()
+                        val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
+                        mapIntent.setPackage("com.google.android.apps.maps")
+                        if (mapIntent.resolveActivity(context.packageManager) != null) {
+                            context.startActivity(mapIntent)
                         } else {
-                            Toast.makeText(context, msgUseComma, Toast.LENGTH_SHORT).show()
+                            context.startActivity(Intent(Intent.ACTION_VIEW, gmmIntentUri))
                         }
                     },
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .height(dimensionResource(id = R.dimen.button_height)),
-                    shape = RoundedCornerShape(dimensionResource(id = R.dimen.text_lg)),
-                    enabled = coordinateInput.contains(",")
+                        .weight(1f)
+                        .height(38.dp)
                 ) {
-                    Icon(Icons.Default.LocationOn, contentDescription = null)
-                    Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.corner_sm)))
+                    Icon(
+                        Icons.Default.Map,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
                     Text(
-                        stringResource(R.string.action_go_to_coordinates),
-                        style = MaterialTheme.typography.titleMedium
+                        stringResource(R.string.action_open_gmaps),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
                     )
                 }
 
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_xxxl)))
-                HorizontalDivider(
-                    modifier = Modifier.padding(
-                        horizontal = dimensionResource(id = R.dimen.text_xxxl)
-                    )
-                )
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_xxl)))
-
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.SpaceEvenly
+                OutlinedButton(
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                        onHowToClick()
+                    },
+                    shape = CircleShape,
+                    contentPadding = PaddingValues(horizontal = 10.dp, vertical = 6.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(38.dp)
                 ) {
-                    FilledTonalButton(
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                            val gmmIntentUri = "https://maps.google.com/".toUri()
-                            val mapIntent = Intent(Intent.ACTION_VIEW, gmmIntentUri)
-                            mapIntent.setPackage("com.google.android.apps.maps")
-                            if (mapIntent.resolveActivity(context.packageManager) != null) {
-                                context.startActivity(mapIntent)
-                            } else {
-                                context.startActivity(Intent(Intent.ACTION_VIEW, gmmIntentUri))
-                            }
-                        },
-                        shape = CircleShape
-                    ) {
-                        Icon(
-                            Icons.Default.Map,
-                            contentDescription = null,
-                            modifier = Modifier.size(dimensionResource(id = R.dimen.text_xl))
-                        )
-                        Spacer(
-                            modifier = Modifier.width(
-                                dimensionResource(id = R.dimen.spacing_sm_minus)
-                            )
-                        )
-                        Text(stringResource(R.string.action_open_gmaps))
-                    }
-
-                    OutlinedButton(
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                            onHowToClick()
-                        },
-                        shape = CircleShape
-                    ) {
-                        Icon(
-                            Icons.Default.TouchApp,
-                            contentDescription = null,
-                            modifier = Modifier.size(dimensionResource(id = R.dimen.text_xl))
-                        )
-                        Spacer(
-                            modifier = Modifier.width(
-                                dimensionResource(id = R.dimen.spacing_sm_minus)
-                            )
-                        )
-                        Text(stringResource(R.string.action_how_to_find))
-                    }
+                    Icon(
+                        Icons.Default.TouchApp,
+                        contentDescription = null,
+                        modifier = Modifier.size(16.dp)
+                    )
+                    Spacer(modifier = Modifier.width(6.dp))
+                    Text(
+                        stringResource(R.string.action_how_to_find),
+                        style = MaterialTheme.typography.labelMedium,
+                        maxLines = 1
+                    )
                 }
             }
         }

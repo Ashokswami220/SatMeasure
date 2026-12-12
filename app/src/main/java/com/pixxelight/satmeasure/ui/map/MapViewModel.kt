@@ -16,9 +16,15 @@ import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 
+data class SearchedPlace(
+    val name: String,
+    val location: GeoPoint
+)
+
 data class MapUiState(
     val currentUserLocation: GeoPoint? = null,
     val cameraTargetBounds: List<GeoPoint>? = null,
+    val searchedPlace: SearchedPlace? = null,
     val isCalcExpanded: Boolean = false,
     val activeMode: CalcMode? = null,
     val completedMode: CalcMode? = null,
@@ -50,6 +56,7 @@ data class MapUiState(
 sealed class MapAction {
     data class SetCurrentUserLocation(val location: GeoPoint?) : MapAction()
     data class SetCameraTargetBounds(val bounds: List<GeoPoint>?) : MapAction()
+    data class SetSearchedPlace(val place: SearchedPlace?) : MapAction()
     data class SetCalcExpanded(val expanded: Boolean) : MapAction()
     data class SetActiveMode(val mode: CalcMode?) : MapAction()
     data class SetCompletedMode(val mode: CalcMode?) : MapAction()
@@ -234,6 +241,10 @@ class MapViewModel : ViewModel() {
 
             is MapAction.SetCameraTargetBounds -> _uiState.update {
                 it.copy(cameraTargetBounds = action.bounds)
+            }
+
+            is MapAction.SetSearchedPlace -> _uiState.update {
+                it.copy(searchedPlace = action.place)
             }
 
             is MapAction.SetCalcExpanded -> _uiState.update {

@@ -15,6 +15,7 @@ import com.google.maps.android.compose.Polygon
 import com.google.maps.android.compose.Polyline
 import com.pixxelight.satmeasure.domain.geo.MathHelpers
 import com.pixxelight.satmeasure.domain.model.GeoPoint
+import com.pixxelight.satmeasure.ui.map.SearchedPlace
 import com.pixxelight.satmeasure.ui.map.models.ShapeType
 
 @Composable
@@ -180,5 +181,30 @@ fun ShapesMapOverlay(
                 )
             }
         }
+    }
+}
+
+@Composable
+@GoogleMapComposable
+fun SearchedPlaceMapOverlay(
+    context: Context,
+    searchedPlace: SearchedPlace?
+) {
+    if (searchedPlace == null) return
+
+    val (icon, anchorY) = remember(searchedPlace.name) {
+        val (bitmap, tipAnchorY) = createSearchedPlacePinBitmap(context, searchedPlace.name)
+        Pair(BitmapDescriptorFactory.fromBitmap(bitmap), tipAnchorY)
+    }
+
+    key("searched-place") {
+        val markerState = rememberUpdatedMarkerState(searchedPlace.location.toLatLng())
+        Marker(
+            state = markerState,
+            icon = icon,
+            anchor = Offset(0.5f, anchorY),
+            zIndex = 5f,
+            onClick = { true }
+        )
     }
 }

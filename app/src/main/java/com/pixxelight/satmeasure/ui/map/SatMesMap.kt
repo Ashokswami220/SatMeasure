@@ -7,13 +7,33 @@ import android.graphics.Point
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.AnimatedVisibility
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.safeDrawing
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.widthIn
+import androidx.compose.foundation.layout.windowInsetsPadding
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.LocationOn
+import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
+import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -25,12 +45,17 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.platform.LocalWindowInfo
 import androidx.compose.ui.res.dimensionResource
+import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
 import androidx.lifecycle.viewmodel.compose.viewModel
 import com.google.android.gms.maps.CameraUpdateFactory
@@ -59,6 +84,7 @@ import com.pixxelight.satmeasure.ui.map.components.LocationTracker
 import com.pixxelight.satmeasure.ui.map.components.MapGestureOverlay
 import com.pixxelight.satmeasure.ui.map.components.MyLocationButton
 import com.pixxelight.satmeasure.ui.map.components.PinsMapOverlay
+import com.pixxelight.satmeasure.ui.map.components.SearchedPlaceMapOverlay
 import com.pixxelight.satmeasure.ui.map.components.ShapesMapOverlay
 import com.pixxelight.satmeasure.ui.map.components.TargetCrosshair
 import com.pixxelight.satmeasure.ui.map.components.Toggle3DButton
@@ -151,11 +177,11 @@ fun SatMapComponent(
     val cameraTargetBounds = uiState.cameraTargetBounds
     LaunchedEffect(cameraTargetBounds, googleMap) {
         if (!cameraTargetBounds.isNullOrEmpty() && googleMap != null) {
-            delay(350.milliseconds)
+            delay(300.milliseconds)
             try {
                 if (cameraTargetBounds.size == 1) {
                     cameraPositionState.animate(
-                        CameraUpdateFactory.newLatLngZoom(cameraTargetBounds.first().toLatLng(), 16.5f)
+                        CameraUpdateFactory.newLatLngZoom(cameraTargetBounds.first().toLatLng(), 18.5f)
                     )
                 } else {
                     val builder = LatLngBounds.Builder()
@@ -168,7 +194,7 @@ fun SatMapComponent(
                 val centerLat = cameraTargetBounds.map { it.latitude }.average()
                 val centerLng = cameraTargetBounds.map { it.longitude }.average()
                 cameraPositionState.animate(
-                    CameraUpdateFactory.newLatLngZoom(LatLng(centerLat, centerLng), 16f)
+                    CameraUpdateFactory.newLatLngZoom(LatLng(centerLat, centerLng), 18.5f)
                 )
             }
             viewModel.onAction(MapAction.SetCameraTargetBounds(null))
@@ -188,14 +214,19 @@ fun SatMapComponent(
         }
     }
 
-    // Collapse menus when user manually pans/zooms the map
+    // Collapse menus when user manually pans/zooms the map, and reset the 1.5s re-show timer when done
+    var wasGestureMoving by remember { mutableStateOf(false) }
     LaunchedEffect(cameraPositionState.isMoving, cameraPositionState.cameraMoveStartedReason) {
         if (cameraPositionState.isMoving &&
             cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE
         ) {
+            wasGestureMoving = true
             if (uiState.activeMode == null && uiState.completedMode == null) {
                 viewModel.onAction(MapAction.SetCalcExpanded(false))
             }
+            onMapInteract()
+        } else if (!cameraPositionState.isMoving && wasGestureMoving) {
+            wasGestureMoving = false
             onMapInteract()
         }
     }
@@ -429,6 +460,11 @@ fun SatMapComponent(
                 isShapeDropped = isShapeDropped,
                 showEditHandles = activeMode == CalcMode.SHAPES
             )
+
+            SearchedPlaceMapOverlay(
+                context = context,
+                searchedPlace = uiState.searchedPlace
+            )
         }
 
         // 2. NATIVE GESTURE OVERLAY (for Draw strokes & Shape node drag/rotate/resize)
@@ -455,6 +491,60 @@ fun SatMapComponent(
                 .align(Alignment.Center)
                 .offset(y = -(bottomPadding / 2))
         )
+
+        // 3.5 SEARCHED PLACE DISMISSIBLE CHIP
+        AnimatedVisibility(
+            visible = uiState.searchedPlace != null,
+            enter = fadeIn(),
+            exit = fadeOut(),
+            modifier = Modifier
+                .align(Alignment.TopCenter)
+                .windowInsetsPadding(WindowInsets.safeDrawing)
+                .padding(top = dimensionResource(id = R.dimen.text_lg))
+        ) {
+            uiState.searchedPlace?.let { place ->
+                Surface(
+                    shape = CircleShape,
+                    color = MaterialTheme.colorScheme.surface.copy(alpha = 0.95f),
+                    shadowElevation = 4.dp,
+                    modifier = Modifier.widthIn(max = 220.dp)
+                ) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        modifier = Modifier.padding(start = 10.dp, end = 4.dp, top = 4.dp, bottom = 4.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.LocationOn,
+                            contentDescription = null,
+                            tint = Color(0xFFEA4335),
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(6.dp))
+                        Text(
+                            text = place.name,
+                            style = MaterialTheme.typography.labelLarge,
+                            fontWeight = FontWeight.SemiBold,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.weight(1f, fill = false)
+                        )
+                        IconButton(
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                viewModel.onAction(MapAction.SetSearchedPlace(null))
+                            },
+                            modifier = Modifier.size(28.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Close,
+                                contentDescription = stringResource(id = R.string.cd_clear_search_pin),
+                                modifier = Modifier.size(16.dp)
+                            )
+                        }
+                    }
+                }
+            }
+        }
 
         // 4. FLOATING CONTROLS + CALCULATE OVERLAY
         val controlsBottomPadding =
@@ -522,13 +612,23 @@ fun SatMapComponent(
             CalculateAreaOverlay(
                 isExpanded = isCalcExpanded,
                 onExpandToggle = {
+                    onMapInteract()
                     viewModel.onAction(MapAction.SetCalcExpanded(!isCalcExpanded))
                 },
                 activeMode = activeMode,
-                onActiveModeChange = { viewModel.onAction(MapAction.SetActiveMode(it)) },
+                onActiveModeChange = {
+                    onMapInteract()
+                    viewModel.onAction(MapAction.SetActiveMode(it))
+                },
                 completedMode = completedMode,
-                onCompletedModeChange = { viewModel.onAction(MapAction.SetCompletedMode(it)) },
-                onClearAll = handleClearAll,
+                onCompletedModeChange = {
+                    onMapInteract()
+                    viewModel.onAction(MapAction.SetCompletedMode(it))
+                },
+                onClearAll = {
+                    onMapInteract()
+                    handleClearAll()
+                },
                 selectedShape = selectedShape,
                 onSelectedShapeChange = { viewModel.onAction(MapAction.SetSelectedShape(it)) },
                 isShapeDropped = isShapeDropped,

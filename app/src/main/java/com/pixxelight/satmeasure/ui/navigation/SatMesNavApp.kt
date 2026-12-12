@@ -30,6 +30,7 @@ import com.pixxelight.satmeasure.domain.model.GeoPoint
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.map.MapAction
 import com.pixxelight.satmeasure.ui.map.MapViewModel
+import com.pixxelight.satmeasure.ui.map.SearchedPlace
 import com.pixxelight.satmeasure.ui.screens.AboutUsScreen
 import com.pixxelight.satmeasure.ui.screens.HowToCoordinatesScreen
 import com.pixxelight.satmeasure.ui.screens.MainScreen
@@ -179,10 +180,10 @@ fun SatMesNavApp(
                 SearchScreen(
                     onBackClick = { navController.popBackStack() },
                     onHowToClick = { navController.navigate(SatMesRoutes.HOW_TO) },
-                    onCoordinateSearch = { lat, lng ->
-                        mapViewModel.onAction(
-                            MapAction.SetCameraTargetBounds(listOf(GeoPoint(lat, lng)))
-                        )
+                    onPlaceSelected = { name, lat, lng ->
+                        val point = GeoPoint(lat, lng)
+                        mapViewModel.onAction(MapAction.SetSearchedPlace(SearchedPlace(name, point)))
+                        mapViewModel.onAction(MapAction.SetCameraTargetBounds(listOf(point)))
                         navController.popBackStack()
                     },
                     currentUserLocation = mapUiState.currentUserLocation
