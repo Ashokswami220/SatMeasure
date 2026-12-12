@@ -13,20 +13,15 @@ import com.pixxelight.satmeasure.data.SettingsManager
 import com.pixxelight.satmeasure.data.ThemeMode
 import com.pixxelight.satmeasure.ui.navigation.SatMesNavApp
 import com.pixxelight.satmeasure.ui.theme.SatMeasureTheme
-import com.mapbox.common.MapboxOptions
 import kotlinx.coroutines.flow.MutableStateFlow
 
 class MainActivity : AppCompatActivity() {
     private val deepLinkParams = MutableStateFlow<Pair<String?, String?>>(null to null)
+
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
         enableEdgeToEdge()
 
-        com.pixxelight.satmeasure.utils.HapticHelper.init(applicationContext)
-
-        MapboxOptions.accessToken = BuildConfig.MAPBOX_ACCESS_TOKEN
-
-        // Handle intent if completely closed
         handleDeepLink(intent)
 
         setContent {
@@ -43,11 +38,14 @@ class MainActivity : AppCompatActivity() {
                 ThemeMode.SYSTEM -> isSystemDark
             }
 
-            // Dynamically collect deep link parameters so Compose updates even if the app was in the background
             val (sharedPlotId, sharedOwnerId) = deepLinkParams.collectAsState().value
 
             SatMeasureTheme(darkTheme = useDarkTheme, dynamicColor = dynamicColor) {
-                SatMesNavApp(initialPlotId = sharedPlotId, initialOwnerId = sharedOwnerId)
+                SatMesNavApp(
+                    initialPlotId = sharedPlotId,
+                    initialOwnerId = sharedOwnerId,
+                    useDarkTheme = useDarkTheme
+                )
             }
         }
     }

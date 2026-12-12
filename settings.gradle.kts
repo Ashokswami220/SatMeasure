@@ -1,6 +1,3 @@
-import java.util.Properties
-import java.io.File
-
 pluginManagement {
     repositories {
         google {
@@ -22,26 +19,6 @@ dependencyResolutionManagement {
     repositories {
         google()
         mavenCentral()
-
-        // Mapbox Maven repository
-        maven {
-            url = uri("https://api.mapbox.com/downloads/v2/releases/maven")
-            authentication {
-                create<BasicAuthentication>("basic")
-            }
-            credentials {
-                // Do not change the username below! It must strictly be "mapbox"
-                username = "mapbox"
-
-                // Securely read the secret token from your local.properties
-                val properties = Properties()
-                val localPropertiesFile = File(rootDir, "local.properties")
-                if (localPropertiesFile.exists()) {
-                    localPropertiesFile.inputStream().use { properties.load(it) }
-                }
-                password = properties.getProperty("MAPBOX_DOWNLOADS_TOKEN") ?: ""
-            }
-        }
     }
 }
 
