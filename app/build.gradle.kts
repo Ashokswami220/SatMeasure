@@ -7,11 +7,11 @@ plugins {
 }
 
 android {
-    namespace = "com.example.satmeasure"
+    namespace = "com.pixxelight.satmeasure"
     compileSdk = 36
 
     defaultConfig {
-        applicationId = "com.example.satmeasure"
+        applicationId = "com.pixxelight.satmeasure"
         minSdk = 24
         targetSdk = 36
         versionCode = 1
@@ -24,13 +24,11 @@ android {
         if (localPropertiesFile.exists()) {
             localProperties.load(localPropertiesFile.inputStream())
         }
-        val mapboxKey = localProperties.getProperty("MAPBOX_ACCESS_TOKEN") ?: ""
+        val mapsApiKey = localProperties.getProperty("MAPS_API_KEY") ?: ""
 
-        // 2. Expose it to Kotlin Code
-        buildConfigField("String", "MAPBOX_ACCESS_TOKEN", "\"$mapboxKey\"")
-
-        // 3. Expose it to XML (Fallback)
-        resValue("string", "mapbox_access_token", mapboxKey)
+        // Expose API key safely to Manifest and Kotlin BuildConfig (for Places SDK init)
+        manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
     }
 
     buildTypes {
@@ -71,10 +69,10 @@ dependencies {
     implementation("androidx.compose.material:material-icons-extended:1.7.6")
     implementation("androidx.datastore:datastore-preferences:1.0.0")
 
-    // Mapbox SDK
-    implementation("com.mapbox.maps:android:11.9.0")
-    implementation("com.mapbox.extension:maps-compose:11.9.0")
-    implementation("com.mapbox.extension:maps-style:11.9.0")
+    // Google Maps & Places SDK
+    implementation(libs.maps.compose)
+    implementation(libs.play.services.maps)
+    implementation(libs.places)
 
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")

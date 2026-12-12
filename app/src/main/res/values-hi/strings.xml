@@ -190,4 +190,13 @@
     <string name="terrain_outdoors">इलाका और बाहर</string>
     <string name="pure_satellite">शुद्ध सैटेलाइट</string>
     <string name="desc_enjoy_ad_free">विज्ञापन-मुक्त प्रीमियम अनुभव का आनंद लें</string>
+    <string name="title_recent_searches">हाल की खोजें</string>
+    <string name="action_all_search_history">सभी खोज इतिहास</string>
+    <string name="action_more">और देखें</string>
+    <string name="action_show_less">कम दिखाएँ</string>
+    <string name="action_clear_history">सभी साफ़ करें</string>
+    <string name="msg_no_search_history">अभी तक कोई खोज इतिहास नहीं है।</string>
+    <string name="msg_no_places_found">कोई स्थान नहीं मिला।</string>
+    <string name="label_coordinates">निर्देशांक</string>
+    <string name="cd_clear_search_pin">खोजा गया स्थान हटाएँ</string>
 </resources>
