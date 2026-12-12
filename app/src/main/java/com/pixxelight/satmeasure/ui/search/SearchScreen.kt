@@ -1,4 +1,4 @@
-package com.pixxelight.satmeasure.ui.screens
+package com.pixxelight.satmeasure.ui.search
 
 import android.content.Context
 import android.content.Intent
@@ -36,11 +36,13 @@ import androidx.compose.material.icons.filled.TouchApp
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.FilledTonalButton
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
+import androidx.compose.material3.LinearProgressIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
@@ -51,11 +53,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TextField
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.runtime.Composable
-import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.graphics.Color
@@ -64,61 +63,13 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.input.KeyboardType
+import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import com.pixxelight.satmeasure.BuildConfig
+import androidx.lifecycle.viewmodel.compose.viewModel
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.places.PlacePrediction
+import com.pixxelight.satmeasure.domain.model.GeoPoint
 import com.pixxelight.satmeasure.utils.HapticHelper
-import kotlinx.coroutines.Dispatchers
-import kotlinx.coroutines.delay
-import kotlinx.coroutines.withContext
-import org.json.JSONObject
-import java.net.HttpURLConnection
-import java.net.URL
-import java.net.URLEncoder
-import kotlin.time.Duration.Companion.milliseconds
-
-data class PlaceSuggestion(val name: String, val lat: Double, val lng: Double)
-
-suspend fun searchPlaces(
-    query: String, token: String, location: com.mapbox.geojson.Point?
-): List<PlaceSuggestion> = withContext(Dispatchers.IO) {
-    if (query.isBlank()) return@withContext emptyList()
-    var urlStr = "https://api.mapbox.com/geocoding/v5/mapbox.places/${
-        URLEncoder.encode(
-            query, "UTF-8"
-        )
-    }.json?access_token=$token&types=place,address,poi,neighborhood,locality"
-    if (location != null) {
-        urlStr += "&proximity=${location.longitude()},${location.latitude()}"
-    }
-    try {
-        val url = URL(urlStr)
-        val conn = url.openConnection() as HttpURLConnection
-        conn.requestMethod = "GET"
-        conn.connectTimeout = 5000
-        conn.readTimeout = 5000
-        if (conn.responseCode == 200) {
-            val response = conn.inputStream.bufferedReader()
-                .use { it.readText() }
-            val json = JSONObject(response)
-            val features = json.optJSONArray("features") ?: return@withContext emptyList()
-            val results = mutableListOf<PlaceSuggestion>()
-            for (i in 0 until features.length()) {
-                val feature = features.getJSONObject(i)
-                val placeName = feature.optString("place_name", "")
-                val center = feature.optJSONArray("center")
-                if (center != null && center.length() >= 2) {
-                    val lng = center.getDouble(0)
-                    val lat = center.getDouble(1)
-                    results.add(PlaceSuggestion(placeName, lat, lng))
-                }
-            }
-            results
-        } else emptyList()
-    } catch (_: Exception) {
-        emptyList()
-    }
-}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -126,26 +77,11 @@ fun SearchScreen(
     onBackClick: () -> Unit,
     onHowToClick: () -> Unit,
     onCoordinateSearch: (Double, Double) -> Unit,
-    currentUserLocation: com.mapbox.geojson.Point? = null
+    currentUserLocation: GeoPoint? = null,
+    searchViewModel: SearchViewModel = viewModel()
 ) {
     val context = LocalContext.current
-
-    var coordinateInput by remember { mutableStateOf("") }
-    var searchQuery by remember { mutableStateOf("") }
-    var suggestions by remember { mutableStateOf(emptyList<PlaceSuggestion>()) }
-
-    LaunchedEffect(searchQuery) {
-        if (searchQuery.trim().length > 2) {
-            delay(500.milliseconds) // debounce
-            val results = searchPlaces(
-                searchQuery.trim(), BuildConfig.MAPBOX_ACCESS_TOKEN, currentUserLocation
-            )
-            suggestions = results
-        } else {
-            suggestions = emptyList()
-        }
-    }
-
+    val uiState by searchViewModel.uiState.collectAsState()
     val nativeSearchBarColor = SearchBarDefaults.colors().containerColor
 
     Scaffold { innerPadding ->
@@ -158,8 +94,9 @@ fun SearchScreen(
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
 
             SearchPill(
-                searchQuery = searchQuery,
-                onQueryChange = { searchQuery = it },
+                searchQuery = uiState.query,
+                isLoading = uiState.isLoading || uiState.isResolvingPlace,
+                onQueryChange = { searchViewModel.onQueryChange(it, currentUserLocation) },
                 onBackClick = onBackClick,
                 nativeSearchBarColor = nativeSearchBarColor,
                 context = context
@@ -168,20 +105,30 @@ fun SearchScreen(
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_xxxl)))
 
             SuggestionsList(
-                searchQuery = searchQuery,
-                suggestions = suggestions,
+                searchQuery = uiState.query,
+                suggestions = uiState.suggestions,
+                isResolvingPlace = uiState.isResolvingPlace,
                 nativeSearchBarColor = nativeSearchBarColor,
                 context = context,
                 onSuggestionClick = { suggestion ->
-                    searchQuery = suggestion.name
-                    onCoordinateSearch(suggestion.lat, suggestion.lng)
+                    searchViewModel.onSuggestionSelected(
+                        prediction = suggestion,
+                        onLocationResolved = { lat, lng -> onCoordinateSearch(lat, lng) },
+                        onError = {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.msg_invalid_numbers),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    )
                 }
             )
 
             CoordinateSearchCard(
-                searchQuery = searchQuery,
-                coordinateInput = coordinateInput,
-                onCoordinateInputChange = { coordinateInput = it },
+                searchQuery = uiState.query,
+                coordinateInput = uiState.coordinateInput,
+                onCoordinateInputChange = searchViewModel::onCoordinateInputChange,
                 nativeSearchBarColor = nativeSearchBarColor,
                 context = context,
                 onHowToClick = onHowToClick,
@@ -192,8 +139,9 @@ fun SearchScreen(
 }
 
 @Composable
-fun SearchPill(
+private fun SearchPill(
     searchQuery: String,
+    isLoading: Boolean,
     onQueryChange: (String) -> Unit,
     onBackClick: () -> Unit,
     nativeSearchBarColor: Color,
@@ -219,7 +167,12 @@ fun SearchPill(
             }
         },
         trailingIcon = {
-            if (searchQuery.isNotEmpty()) {
+            if (isLoading) {
+                CircularProgressIndicator(
+                    modifier = Modifier.size(20.dp),
+                    strokeWidth = 2.dp
+                )
+            } else if (searchQuery.isNotEmpty()) {
                 IconButton(onClick = { onQueryChange("") }) {
                     Icon(Icons.Default.Clear, stringResource(id = R.string.clear))
                 }
@@ -244,12 +197,13 @@ fun SearchPill(
 }
 
 @Composable
-fun SuggestionsList(
+private fun SuggestionsList(
     searchQuery: String,
-    suggestions: List<PlaceSuggestion>,
+    suggestions: List<PlacePrediction>,
+    isResolvingPlace: Boolean,
     nativeSearchBarColor: Color,
     context: Context,
-    onSuggestionClick: (PlaceSuggestion) -> Unit
+    onSuggestionClick: (PlacePrediction) -> Unit
 ) {
     AnimatedVisibility(
         visible = searchQuery.isNotEmpty(),
@@ -261,31 +215,46 @@ fun SuggestionsList(
             shape = RoundedCornerShape(dimensionResource(id = R.dimen.text_lg)),
             color = nativeSearchBarColor
         ) {
-            LazyColumn(
-                modifier = Modifier.heightIn(
-                    max = dimensionResource(id = R.dimen.dimen_300)
-                )
-            ) {
-                items(suggestions) { suggestion ->
-                    Box(
-                        modifier = Modifier
-                            .fillMaxWidth()
-                            .clickable {
-                                HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                                onSuggestionClick(suggestion)
+            Column {
+                if (isResolvingPlace) {
+                    LinearProgressIndicator(modifier = Modifier.fillMaxWidth())
+                }
+                LazyColumn(
+                    modifier = Modifier.heightIn(
+                        max = dimensionResource(id = R.dimen.dimen_300)
+                    )
+                ) {
+                    items(suggestions, key = { it.placeId }) { suggestion ->
+                        Box(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clickable(enabled = !isResolvingPlace) {
+                                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                                    onSuggestionClick(suggestion)
+                                }
+                                .padding(dimensionResource(id = R.dimen.text_lg))
+                        ) {
+                            Column {
+                                Text(
+                                    text = suggestion.primaryText,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium
+                                )
+                                if (suggestion.secondaryText.isNotBlank()) {
+                                    Text(
+                                        text = suggestion.secondaryText,
+                                        style = MaterialTheme.typography.bodySmall,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                                    )
+                                }
                             }
-                            .padding(dimensionResource(id = R.dimen.text_lg))
-                    ) {
-                        Text(
-                            text = suggestion.name,
-                            style = MaterialTheme.typography.bodyLarge
+                        }
+                        HorizontalDivider(
+                            modifier = Modifier.padding(
+                                horizontal = dimensionResource(id = R.dimen.text_lg)
+                            )
                         )
                     }
-                    HorizontalDivider(
-                        modifier = Modifier.padding(
-                            horizontal = dimensionResource(id = R.dimen.text_lg)
-                        )
-                    )
                 }
             }
         }
@@ -293,7 +262,7 @@ fun SuggestionsList(
 }
 
 @Composable
-fun CoordinateSearchCard(
+private fun CoordinateSearchCard(
     searchQuery: String,
     coordinateInput: String,
     onCoordinateInputChange: (String) -> Unit,
@@ -310,9 +279,7 @@ fun CoordinateSearchCard(
         Card(
             modifier = Modifier.fillMaxWidth(),
             shape = RoundedCornerShape(dimensionResource(id = R.dimen.text_xxxl)),
-            colors = CardDefaults.cardColors(
-                containerColor = nativeSearchBarColor
-            )
+            colors = CardDefaults.cardColors(containerColor = nativeSearchBarColor)
         ) {
             Column(
                 modifier = Modifier.padding(dimensionResource(id = R.dimen.text_xxl)),
@@ -340,9 +307,7 @@ fun CoordinateSearchCard(
                     trailingIcon = {
                         if (coordinateInput.isNotEmpty()) {
                             IconButton(onClick = { onCoordinateInputChange("") }) {
-                                Icon(
-                                    Icons.Default.Clear, stringResource(id = R.string.clear)
-                                )
+                                Icon(Icons.Default.Clear, stringResource(id = R.string.clear))
                             }
                         }
                     }
@@ -358,21 +323,15 @@ fun CoordinateSearchCard(
                         HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
                         val parts = coordinateInput.split(",")
                         if (parts.size == 2) {
-                            val lat = parts[0].trim()
-                                .toDoubleOrNull()
-                            val lng = parts[1].trim()
-                                .toDoubleOrNull()
+                            val lat = parts[0].trim().toDoubleOrNull()
+                            val lng = parts[1].trim().toDoubleOrNull()
                             if (lat != null && lng != null) {
                                 onCoordinateSearch(lat, lng)
                             } else {
-                                Toast.makeText(
-                                    context, msgInvalidNumbers, Toast.LENGTH_SHORT
-                                )
-                                    .show()
+                                Toast.makeText(context, msgInvalidNumbers, Toast.LENGTH_SHORT).show()
                             }
                         } else {
-                            Toast.makeText(context, msgUseComma, Toast.LENGTH_SHORT)
-                                .show()
+                            Toast.makeText(context, msgUseComma, Toast.LENGTH_SHORT).show()
                         }
                     },
                     modifier = Modifier
@@ -382,18 +341,14 @@ fun CoordinateSearchCard(
                     enabled = coordinateInput.contains(",")
                 ) {
                     Icon(Icons.Default.LocationOn, contentDescription = null)
-                    Spacer(
-                        modifier = Modifier.width(dimensionResource(id = R.dimen.corner_sm))
-                    )
+                    Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.corner_sm)))
                     Text(
                         stringResource(R.string.action_go_to_coordinates),
                         style = MaterialTheme.typography.titleMedium
                     )
                 }
 
-                Spacer(
-                    modifier = Modifier.height(dimensionResource(id = R.dimen.text_xxxl))
-                )
+                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_xxxl)))
                 HorizontalDivider(
                     modifier = Modifier.padding(
                         horizontal = dimensionResource(id = R.dimen.text_xxxl)
@@ -401,7 +356,6 @@ fun CoordinateSearchCard(
                 )
                 Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_xxl)))
 
-                // Helper Buttons Row
                 Row(
                     modifier = Modifier.fillMaxWidth(),
                     horizontalArrangement = Arrangement.SpaceEvenly
@@ -415,18 +369,15 @@ fun CoordinateSearchCard(
                             if (mapIntent.resolveActivity(context.packageManager) != null) {
                                 context.startActivity(mapIntent)
                             } else {
-                                context.startActivity(
-                                    Intent(Intent.ACTION_VIEW, gmmIntentUri)
-                                )
+                                context.startActivity(Intent(Intent.ACTION_VIEW, gmmIntentUri))
                             }
                         },
                         shape = CircleShape
                     ) {
                         Icon(
-                            Icons.Default.Map, contentDescription = null,
-                            modifier = Modifier.size(
-                                dimensionResource(id = R.dimen.text_xl)
-                            )
+                            Icons.Default.Map,
+                            contentDescription = null,
+                            modifier = Modifier.size(dimensionResource(id = R.dimen.text_xl))
                         )
                         Spacer(
                             modifier = Modifier.width(
@@ -444,10 +395,9 @@ fun CoordinateSearchCard(
                         shape = CircleShape
                     ) {
                         Icon(
-                            Icons.Default.TouchApp, contentDescription = null,
-                            modifier = Modifier.size(
-                                dimensionResource(id = R.dimen.text_xl)
-                            )
+                            Icons.Default.TouchApp,
+                            contentDescription = null,
+                            modifier = Modifier.size(dimensionResource(id = R.dimen.text_xl))
                         )
                         Spacer(
                             modifier = Modifier.width(
