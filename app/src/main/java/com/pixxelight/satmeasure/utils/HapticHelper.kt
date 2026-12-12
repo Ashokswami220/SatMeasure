@@ -5,20 +5,21 @@ import android.os.Build
 import android.os.VibrationEffect
 import android.os.Vibrator
 import android.os.VibratorManager
-import com.pixxelight.satmeasure.data.SettingsManager
+import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
 
 object HapticHelper {
+    @Volatile
     var isHapticsEnabled = true
 
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
-    fun init(context: Context) {
+    fun init(settingsRepository: SettingsRepository) {
         scope.launch {
-            SettingsManager(context).hapticsFlow.collect { enabled ->
+            settingsRepository.hapticsFlow.collect { enabled ->
                 isHapticsEnabled = enabled
             }
         }
