@@ -1,9 +1,12 @@
 package com.pixxelight.satmeasure.ui.map
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Point
+import android.location.LocationManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -88,6 +91,7 @@ import com.pixxelight.satmeasure.ui.map.components.SearchedPlaceMapOverlay
 import com.pixxelight.satmeasure.ui.map.components.ShapesMapOverlay
 import com.pixxelight.satmeasure.ui.map.components.TargetCrosshair
 import com.pixxelight.satmeasure.ui.map.components.Toggle3DButton
+import com.pixxelight.satmeasure.ui.map.components.requestImmediateLocationFix
 import com.pixxelight.satmeasure.ui.map.components.toGeoPoint
 import com.pixxelight.satmeasure.ui.map.components.toLatLng
 import com.pixxelight.satmeasure.ui.map.models.CalcMode
@@ -596,14 +600,33 @@ fun SatMapComponent(
                             )
                         )
                     } else {
-                        uiState.currentUserLocation?.let { loc ->
-                            scope.launch {
-                                cameraPositionState.animate(
-                                    CameraUpdateFactory.newLatLngZoom(loc.toLatLng(), 16.5f)
-                                )
+                        val locationManager =
+                            context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                        val isGpsOn = locationManager?.let {
+                            androidx.core.location.LocationManagerCompat.isLocationEnabled(it)
+                        } ?: true
+                        if (!isGpsOn) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.msg_enable_location_services),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            val known = uiState.currentUserLocation
+                            if (known != null) {
+                                scope.launch {
+                                    cameraPositionState.animate(
+                                        CameraUpdateFactory.newLatLngZoom(known.toLatLng(), 17.5f)
+                                    )
+                                }
+                            } else {
+                                pendingFlyToUserLocation = true
+                                requestImmediateLocationFix(context) { fresh ->
+                                    if (fresh != null) {
+                                        viewModel.onAction(MapAction.SetCurrentUserLocation(fresh))
+                                    }
+                                }
                             }
-                        } ?: run {
-                            pendingFlyToUserLocation = true
                         }
                     }
                 }

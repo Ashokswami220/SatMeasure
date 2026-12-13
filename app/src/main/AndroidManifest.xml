@@ -43,6 +43,10 @@
                 <category android:name="android.intent.category.BROWSABLE" />
 
                 <data
+                    android:host="satmeasure.pixxelight.com"
+                    android:pathPrefix="/share"
+                    android:scheme="https" />
+                <data
                     android:host="satmeasure.web.app"
                     android:pathPrefix="/share"
                     android:scheme="https" />

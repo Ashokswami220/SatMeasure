@@ -208,7 +208,7 @@ fun SavedScreen(
                             onShare = {
                                 authState.currentUser?.uid?.let { uid ->
                                     val shareUrl =
-                                        "https://satmeasure.web.app/share?plotId=${record.id}&ownerId=$uid"
+                                        "https://satmeasure.pixxelight.com/share?plotId=${record.id}&ownerId=$uid"
                                     val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND
                                         putExtra(

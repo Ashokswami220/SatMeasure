@@ -1,6 +1,7 @@
 package com.pixxelight.satmeasure.data.remote
 
 import com.google.firebase.Timestamp
+import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
@@ -30,6 +31,26 @@ class UserRepository @Inject constructor(
             trySend(snapshot.toUserProfile(uid))
         }
         awaitClose { registration.remove() }
+    }
+
+    /**
+     * Stores human-readable identity metadata (`email`, `displayName`, `photoUrl`, `updatedAt`)
+     * on `users/{uid}` so accounts are clearly identifiable in Firestore Console & Admin Panel.
+     * Never touches server-only `plan` or `proExpiresAt` fields.
+     */
+    suspend fun syncUserIdentity(user: FirebaseUser): Result<Unit> {
+        return try {
+            val payload = mapOf(
+                "email" to (user.email ?: ""),
+                "displayName" to (user.displayName ?: ""),
+                "photoUrl" to (user.photoUrl?.toString() ?: ""),
+                "updatedAt" to System.currentTimeMillis()
+            )
+            userDoc(user.uid).set(payload, SetOptions.merge()).await()
+            Result.success(Unit)
+        } catch (e: Exception) {
+            Result.failure(e)
+        }
     }
 
     /**

@@ -16,7 +16,6 @@ import javax.inject.Inject
 data class AuthUiState(
     val currentUser: FirebaseUser? = null,
     val isLoading: Boolean = false,
-    val isDeletingAccount: Boolean = false,
     val error: String? = null
 )
 
@@ -61,19 +60,5 @@ class AuthViewModel @Inject constructor(
 
     fun signOut() {
         authRepository.signOut()
-    }
-
-    fun deleteAccount(onResult: (Boolean, String) -> Unit) {
-        viewModelScope.launch {
-            _uiState.update { it.copy(isDeletingAccount = true, error = null) }
-            val result = authRepository.deleteAccount()
-            _uiState.update { it.copy(isDeletingAccount = false) }
-            result.fold(
-                onSuccess = { onResult(true, "Account deleted successfully.") },
-                onFailure = { err ->
-                    onResult(false, err.localizedMessage ?: "Failed to delete account.")
-                }
-            )
-        }
     }
 }

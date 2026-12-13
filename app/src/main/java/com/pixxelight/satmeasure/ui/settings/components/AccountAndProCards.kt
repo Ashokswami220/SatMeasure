@@ -32,6 +32,7 @@ import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.ui.Alignment
@@ -237,8 +238,13 @@ fun RemoveAdsCard(
 
 @Composable
 fun AccountCard(
+    hasPendingDataRequest: Boolean,
+    hasPendingAccountRequest: Boolean,
+    isBusy: Boolean,
     onDeleteDataClick: () -> Unit,
+    onCancelDataRequestClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
+    onCancelAccountRequestClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     Card(
@@ -266,7 +272,7 @@ fun AccountCard(
             )
 
             Card(
-                onClick = onDeleteDataClick,
+                onClick = { if (!hasPendingDataRequest && !isBusy) onDeleteDataClick() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(dimensionResource(id = R.dimen.dimen_70))
@@ -297,15 +303,31 @@ fun AccountCard(
                     Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_md)))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            stringResource(id = R.string.title_delete_my_data),
+                            text = if (hasPendingDataRequest) {
+                                stringResource(id = R.string.title_data_deletion_requested)
+                            } else {
+                                stringResource(id = R.string.title_delete_my_data)
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.error
                         )
                         Text(
-                            stringResource(id = R.string.desc_delete_my_data),
+                            text = if (hasPendingDataRequest) {
+                                stringResource(id = R.string.desc_deletion_in_7_working_days)
+                            } else {
+                                stringResource(id = R.string.desc_delete_my_data)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    if (hasPendingDataRequest) {
+                        TextButton(
+                            onClick = onCancelDataRequestClick,
+                            enabled = !isBusy
+                        ) {
+                            Text(stringResource(id = R.string.action_cancel))
+                        }
                     }
                 }
             }
@@ -313,7 +335,7 @@ fun AccountCard(
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.corner_sm)))
 
             Card(
-                onClick = onDeleteAccountClick,
+                onClick = { if (!hasPendingAccountRequest && !isBusy) onDeleteAccountClick() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(dimensionResource(id = R.dimen.dimen_70))
@@ -344,15 +366,31 @@ fun AccountCard(
                     Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_md)))
                     Column(modifier = Modifier.weight(1f)) {
                         Text(
-                            stringResource(id = R.string.title_delete_my_account),
+                            text = if (hasPendingAccountRequest) {
+                                stringResource(id = R.string.title_account_deletion_requested)
+                            } else {
+                                stringResource(id = R.string.title_delete_my_account)
+                            },
                             style = MaterialTheme.typography.bodyLarge,
                             color = MaterialTheme.colorScheme.error
                         )
                         Text(
-                            stringResource(id = R.string.desc_delete_my_account),
+                            text = if (hasPendingAccountRequest) {
+                                stringResource(id = R.string.desc_deletion_in_7_working_days)
+                            } else {
+                                stringResource(id = R.string.desc_delete_my_account)
+                            },
                             style = MaterialTheme.typography.bodySmall,
                             color = MaterialTheme.colorScheme.onSurfaceVariant
                         )
+                    }
+                    if (hasPendingAccountRequest) {
+                        TextButton(
+                            onClick = onCancelAccountRequestClick,
+                            enabled = !isBusy
+                        ) {
+                            Text(stringResource(id = R.string.action_cancel))
+                        }
                     }
                 }
             }

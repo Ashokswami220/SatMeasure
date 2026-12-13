@@ -9,11 +9,15 @@ import com.google.android.libraries.identity.googleid.GoogleIdTokenCredential
 import com.google.firebase.auth.FirebaseAuth
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
-import com.google.firebase.functions.FirebaseFunctions
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.remote.UserRepository
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -21,8 +25,10 @@ import javax.inject.Singleton
 @Singleton
 class AuthRepository @Inject constructor(
     private val auth: FirebaseAuth,
-    private val functions: FirebaseFunctions
+    private val userRepository: UserRepository
 ) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     private val _currentUserFlow = MutableStateFlow(auth.currentUser)
     val currentUserFlow: StateFlow<FirebaseUser?> = _currentUserFlow.asStateFlow()
 
@@ -30,7 +36,11 @@ class AuthRepository @Inject constructor(
         get() = auth.currentUser
 
     private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
-        _currentUserFlow.value = firebaseAuth.currentUser
+        val user = firebaseAuth.currentUser
+        _currentUserFlow.value = user
+        if (user != null) {
+            scope.launch { userRepository.syncUserIdentity(user) }
+        }
     }
 
     init {
@@ -67,6 +77,7 @@ class AuthRepository @Inject constructor(
                 val user = authResult.user
                     ?: return Result.failure(IllegalStateException("Sign-in succeeded without user"))
                 _currentUserFlow.value = user
+                userRepository.syncUserIdentity(user)
                 Result.success(user)
             } else {
                 Result.failure(
@@ -81,23 +92,5 @@ class AuthRepository @Inject constructor(
     fun signOut() {
         auth.signOut()
         _currentUserFlow.value = null
-    }
-
-    /**
-     * Deletes the user's Firestore profile, all saved plots, and Firebase Auth record via
-     * the server-side `deleteUserAccount` Cloud Function, then clears local auth state.
-     */
-    suspend fun deleteAccount(): Result<Unit> {
-        if (auth.currentUser == null) {
-            return Result.failure(IllegalStateException("No user signed in."))
-        }
-        return try {
-            functions.getHttpsCallable("deleteUserAccount").call().await()
-            auth.signOut()
-            _currentUserFlow.value = null
-            Result.success(Unit)
-        } catch (e: Exception) {
-            Result.failure(e)
-        }
     }
 }

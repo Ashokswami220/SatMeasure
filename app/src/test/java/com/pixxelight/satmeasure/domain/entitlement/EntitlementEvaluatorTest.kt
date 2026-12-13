@@ -180,4 +180,18 @@ class EntitlementEvaluatorTest {
         }
         assertEquals("2026-12", EntitlementEvaluator.currentIstYearMonth(utcCal.timeInMillis))
     }
+
+    @Test
+    fun readablePlotId_isCleanChronologicalAndUnique() {
+        val id1 = com.pixxelight.satmeasure.data.remote.PlotRepository.generateReadablePlotId(
+            name = "North Farm Plot #1!",
+            timestampMillis = 1_797_140_400_000L
+        )
+        val id2 = com.pixxelight.satmeasure.data.remote.PlotRepository.generateReadablePlotId(
+            name = "खेत का प्लॉट",
+            timestampMillis = 1_797_140_400_000L
+        )
+        assertTrue(id1.matches(Regex("^\\d{8}_\\d{4}_north_farm_plot_1_[0-9a-f]{4}$")))
+        assertTrue(id2.matches(Regex("^\\d{8}_\\d{4}_plot_[0-9a-f]{4}$")))
+    }
 }

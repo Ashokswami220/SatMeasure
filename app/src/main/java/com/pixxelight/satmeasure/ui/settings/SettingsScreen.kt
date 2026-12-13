@@ -41,6 +41,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.BuildConfig
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.settings.ThemeMode
+import com.pixxelight.satmeasure.domain.model.DeletionRequestType
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.dialogs.DeleteAccountWarningDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.DeleteDataWarningDialog
@@ -78,6 +79,9 @@ fun SettingsScreen(
 
     val msgPaywallComingSoon = stringResource(id = R.string.msg_paywall_coming_soon)
     val msgNoUserSignedIn = stringResource(id = R.string.error_no_user_signed_in)
+    val msgDeletionRequested = stringResource(id = R.string.msg_deletion_request_submitted)
+    val msgDeletionCancelled = stringResource(id = R.string.msg_deletion_request_cancelled)
+    val msgDeletionFailed = stringResource(id = R.string.error_deletion_request_failed)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -179,6 +183,9 @@ fun SettingsScreen(
                     )
 
                     AccountCard(
+                        hasPendingDataRequest = uiState.pendingDataRequest != null,
+                        hasPendingAccountRequest = uiState.pendingAccountRequest != null,
+                        isBusy = uiState.isSubmittingRequest,
                         onDeleteDataClick = {
                             if (authState.currentUser == null) {
                                 Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
@@ -186,11 +193,29 @@ fun SettingsScreen(
                                 setShowDeleteDataDialog(true)
                             }
                         },
+                        onCancelDataRequestClick = {
+                            settingsViewModel.cancelDeletionRequest(DeletionRequestType.DATA) { ok, err ->
+                                Toast.makeText(
+                                    context,
+                                    if (ok) msgDeletionCancelled else (err ?: msgDeletionFailed),
+                                    Toast.LENGTH_SHORT
+                                ).show()
+                            }
+                        },
                         onDeleteAccountClick = {
                             if (authState.currentUser == null) {
                                 Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
                             } else {
                                 setShowDeleteAccountDialog(true)
+                            }
+                        },
+                        onCancelAccountRequestClick = {
+                            settingsViewModel.cancelDeletionRequest(DeletionRequestType.ACCOUNT) { ok, err ->
+                                Toast.makeText(
+                                    context,
+                                    if (ok) msgDeletionCancelled else (err ?: msgDeletionFailed),
+                                    Toast.LENGTH_SHORT
+                                ).show()
                             }
                         },
                         modifier = Modifier.padding(
@@ -231,16 +256,17 @@ fun SettingsScreen(
         }
     }
 
-    val msgDataDeletedSuccessfully = stringResource(id = R.string.msg_data_deleted_successfully)
     if (showDeleteDataDialog) {
         DeleteDataWarningDialog(
             onDismiss = { setShowDeleteDataDialog(false) },
             onConfirm = {
                 setShowDeleteDataDialog(false)
-                settingsViewModel.deleteAllUserData { ok ->
-                    if (ok) {
-                        Toast.makeText(context, msgDataDeletedSuccessfully, Toast.LENGTH_SHORT).show()
-                    }
+                settingsViewModel.submitDeletionRequest(DeletionRequestType.DATA) { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) msgDeletionRequested else (err ?: msgDeletionFailed),
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
         )
@@ -251,11 +277,12 @@ fun SettingsScreen(
             onDismiss = { setShowDeleteAccountDialog(false) },
             onConfirm = {
                 setShowDeleteAccountDialog(false)
-                authViewModel.deleteAccount { success, message ->
-                    Toast.makeText(context, message, Toast.LENGTH_SHORT).show()
-                    if (success) {
-                        onBackClick()
-                    }
+                settingsViewModel.submitDeletionRequest(DeletionRequestType.ACCOUNT) { ok, err ->
+                    Toast.makeText(
+                        context,
+                        if (ok) msgDeletionRequested else (err ?: msgDeletionFailed),
+                        Toast.LENGTH_LONG
+                    ).show()
                 }
             }
         )

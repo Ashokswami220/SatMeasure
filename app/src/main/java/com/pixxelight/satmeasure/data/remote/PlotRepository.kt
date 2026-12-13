@@ -7,6 +7,11 @@ import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
 import kotlinx.coroutines.tasks.await
+import java.security.SecureRandom
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
+import java.util.TimeZone
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -14,6 +19,34 @@ import javax.inject.Singleton
 class PlotRepository @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
+    companion object {
+        private val random = SecureRandom()
+        private val istTimeZone: TimeZone = TimeZone.getTimeZone("Asia/Kolkata")
+
+        /**
+         * Generates a readable, chronological, collision-safe Firestore document ID such as:
+         * `20261213_1115_north_farm_plot_a7f2`
+         */
+        fun generateReadablePlotId(
+            name: String,
+            timestampMillis: Long = System.currentTimeMillis()
+        ): String {
+            val datePrefix = SimpleDateFormat("yyyyMMdd_HHmm", Locale.US).apply {
+                timeZone = istTimeZone
+            }.format(Date(timestampMillis))
+
+            val slug = name.trim()
+                .lowercase(Locale.ROOT)
+                .replace(Regex("[^a-z0-9]+"), "_")
+                .trim('_')
+                .take(24)
+                .ifBlank { "plot" }
+
+            val suffix = String.format(Locale.US, "%04x", random.nextInt(0x10000))
+            return "${datePrefix}_${slug}_${suffix}"
+        }
+    }
+
     private fun plotsCollection(userId: String) =
         firestore.collection("users").document(userId).collection("plots")
 
@@ -53,11 +86,12 @@ class PlotRepository @Inject constructor(
     suspend fun savePlot(userId: String, record: MeasurementRecord): Result<String> {
         return try {
             val collection = plotsCollection(userId)
-            val docRef = if (record.id.isNotBlank()) {
-                collection.document(record.id)
+            val docId = if (record.id.isNotBlank()) {
+                record.id
             } else {
-                collection.document()
+                generateReadablePlotId(record.name, record.timestamp.takeIf { it > 0L } ?: System.currentTimeMillis())
             }
+            val docRef = collection.document(docId)
             val toSave = record.copy(
                 id = docRef.id,
                 userId = userId
@@ -96,7 +130,6 @@ class PlotRepository @Inject constructor(
         return try {
             val snapshot = plotsCollection(userId).get().await()
             val docs = snapshot.documents
-            // Firestore writeBatch supports up to 500 operations per batch
             docs.chunked(450).forEach { chunk ->
                 val batch = firestore.batch()
                 chunk.forEach { batch.delete(it.reference) }

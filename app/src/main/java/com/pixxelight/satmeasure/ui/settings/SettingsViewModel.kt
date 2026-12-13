@@ -3,15 +3,21 @@ package com.pixxelight.satmeasure.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.auth.AuthRepository
-import com.pixxelight.satmeasure.data.remote.PlotRepository
+import com.pixxelight.satmeasure.data.remote.DeletionRequestRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
+import com.pixxelight.satmeasure.domain.model.DeletionRequest
+import com.pixxelight.satmeasure.domain.model.DeletionRequestType
 import com.pixxelight.satmeasure.domain.model.EntitlementState
 import dagger.hilt.android.lifecycle.HiltViewModel
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -20,28 +26,51 @@ data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
     val dynamicColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
-    val entitlement: EntitlementState = EntitlementState()
+    val entitlement: EntitlementState = EntitlementState(),
+    val pendingDataRequest: DeletionRequest? = null,
+    val pendingAccountRequest: DeletionRequest? = null,
+    val isSubmittingRequest: Boolean = false
 )
 
+@OptIn(ExperimentalCoroutinesApi::class)
 @HiltViewModel
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
-    private val plotRepository: PlotRepository,
     private val authRepository: AuthRepository,
+    private val deletionRequestRepository: DeletionRequestRepository,
     entitlementManager: EntitlementManager
 ) : ViewModel() {
 
-    val uiState: StateFlow<SettingsUiState> = combine(
+    private val isSubmittingFlow = MutableStateFlow(false)
+
+    private val pendingRequestsFlow = authRepository.currentUserFlow
+        .flatMapLatest { user ->
+            if (user == null) flowOf(null to null)
+            else deletionRequestRepository.observePendingRequests(user.uid)
+        }
+
+    private val basePrefsFlow = combine(
         settingsRepository.themeModeFlow,
         settingsRepository.dynamicColorFlow,
-        settingsRepository.hapticsFlow,
-        entitlementManager.state
-    ) { themeMode, dynamicColor, haptics, entitlement ->
+        settingsRepository.hapticsFlow
+    ) { themeMode, dynamicColor, haptics ->
+        Triple(themeMode, dynamicColor, haptics)
+    }
+
+    val uiState: StateFlow<SettingsUiState> = combine(
+        basePrefsFlow,
+        entitlementManager.state,
+        pendingRequestsFlow,
+        isSubmittingFlow
+    ) { (themeMode, dynamicColor, haptics), entitlement, (dataReq, accountReq), submitting ->
         SettingsUiState(
             themeMode = themeMode,
             dynamicColor = dynamicColor,
             hapticsEnabled = haptics,
-            entitlement = entitlement
+            entitlement = entitlement,
+            pendingDataRequest = dataReq,
+            pendingAccountRequest = accountReq,
+            isSubmittingRequest = submitting
         )
     }.stateIn(
         scope = viewModelScope,
@@ -65,14 +94,33 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setDebugForcePro(enabled) }
     }
 
-    fun deleteAllUserData(onResult: (Boolean) -> Unit) {
-        val uid = authRepository.currentUser?.uid ?: run {
-            onResult(false)
-            return
-        }
+    fun submitDeletionRequest(
+        type: DeletionRequestType,
+        onResult: (Boolean, String?) -> Unit
+    ) {
         viewModelScope.launch {
-            val result = plotRepository.deleteAllPlots(uid)
-            onResult(result.isSuccess)
+            isSubmittingFlow.value = true
+            val result = deletionRequestRepository.submitRequest(type)
+            isSubmittingFlow.value = false
+            result.fold(
+                onSuccess = { onResult(true, null) },
+                onFailure = { err -> onResult(false, err.localizedMessage) }
+            )
+        }
+    }
+
+    fun cancelDeletionRequest(
+        type: DeletionRequestType,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        viewModelScope.launch {
+            isSubmittingFlow.value = true
+            val result = deletionRequestRepository.cancelRequest(type)
+            isSubmittingFlow.value = false
+            result.fold(
+                onSuccess = { onResult(true, null) },
+                onFailure = { err -> onResult(false, err.localizedMessage) }
+            )
         }
     }
 }

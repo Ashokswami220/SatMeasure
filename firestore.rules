@@ -11,6 +11,12 @@ service cloud.firestore {
       return isSignedIn() && request.auth.uid == uid;
     }
 
+    function isSuperAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && request.auth.token.email == 'swamiashok2228@gmail.com';
+    }
+
     function isValidUsageMap(usage) {
       return usage is map
         && usage.keys().hasOnly(['month', 'pdfCount'])
@@ -33,30 +39,44 @@ service cloud.firestore {
       );
     }
 
-    match /users/{uid} {
-      allow read: if isOwner(uid);
+    function allowedUserClientKeys() {
+      return ['usage', 'businessProfile', 'email', 'displayName', 'photoUrl', 'updatedAt'];
+    }
 
-      // Clients may initialize only `usage` or `businessProfile` — never `plan` or `proExpiresAt`.
+    match /users/{uid} {
+      allow read: if isOwner(uid) || isSuperAdmin();
+
+      // Clients may initialize profile identity, usage, or businessProfile — never plan or proExpiresAt.
       allow create: if isOwner(uid)
-        && request.resource.data.keys().hasOnly(['usage', 'businessProfile'])
+        && request.resource.data.keys().hasOnly(allowedUserClientKeys())
         && (!('usage' in request.resource.data)
             || (isValidUsageMap(request.resource.data.usage)
                 && request.resource.data.usage.pdfCount <= 1));
 
-      // Clients may never modify `plan` or `proExpiresAt` (server / webhook only).
+      // Clients may never modify plan or proExpiresAt (server / webhook only).
       allow update: if isOwner(uid)
-        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(['usage', 'businessProfile'])
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedUserClientKeys())
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['usage'])
             || isValidUsageUpdate());
 
-      // Account deletion is performed atomically via the `deleteUserAccount` Cloud Function.
+      // Account deletion is performed atomically via server-side Cloud Functions.
       allow delete: if false;
 
       match /plots/{plotId} {
-        // Any signed-in user with the unguessable plotId + ownerId share link can view a shared plot.
         allow read: if isSignedIn();
         allow create, update, delete: if isOwner(uid);
       }
+    }
+
+    match /deletionRequests/{requestId} {
+      // Deterministic IDs `{uid}_DATA` and `{uid}_ACCOUNT` allow safe live listening even before doc exists.
+      allow read: if isSuperAdmin()
+        || (isSignedIn() && (
+            requestId == request.auth.uid + '_DATA' ||
+            requestId == request.auth.uid + '_ACCOUNT'
+        ));
+      // All creates, cancels, approvals, and rejections go through server-side Cloud Functions.
+      allow write: if false;
     }
   }
 }

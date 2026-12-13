@@ -11,12 +11,12 @@
     <string name="dialog_text_clear_architecture">This will permanently remove the completed architecture from the map. Do you want to proceed?</string>
     <string name="action_clear">Clear</string>
     <string name="dialog_text_wipe_warning">It will Wipe all the Data or Architecture</string>
-    <string name="dialog_title_delete_data">Delete Data</string>
-    <string name="dialog_text_delete_data">Are you sure you want to delete all your saved measurements? This action cannot be undone.</string>
+    <string name="dialog_title_delete_data">Request Data Deletion</string>
+    <string name="dialog_text_delete_data">Are you sure you want to delete all your saved measurements? Your data will be permanently deleted within 7 working days.</string>
     <string name="action_delete">Delete</string>
-    <string name="dialog_title_delete_account">Delete Account</string>
-    <string name="dialog_text_delete_account">Are you sure you want to permanently delete your account? This action cannot be undone.</string>
-    <string name="dialog_button_delete_account">Delete Account</string>
+    <string name="dialog_title_delete_account">Request Account Deletion</string>
+    <string name="dialog_text_delete_account">Are you sure you want to permanently delete your account and all saved data? Your account will be deleted within 7 working days.</string>
+    <string name="dialog_button_delete_account">Request Deletion</string>
 
     <string name="dialog_title_save_measurement">Save Measurement</string>
     <string name="dialog_text_save_measurement">Enter a custom name for this measurement:</string>
@@ -225,4 +225,11 @@
     <string name="desc_pro_active">Unlimited cloud saves, ad-free &amp; clean PDFs unlocked</string>
     <string name="dialog_text_delete_account_sub_note">Note: Deleting your account removes your saved plots and profile, but does not automatically cancel an active Google Play subscription. Please cancel any active subscription in Play Store first.</string>
     <string name="action_manage_play_subscriptions">Manage Play Subscriptions</string>
+    <string name="title_data_deletion_requested">Data Deletion Requested</string>
+    <string name="title_account_deletion_requested">Account Deletion Requested</string>
+    <string name="desc_deletion_in_7_working_days">Will be deleted within 7 working days</string>
+    <string name="msg_deletion_request_submitted">Request submitted. It will be deleted within 7 working days.</string>
+    <string name="msg_deletion_request_cancelled">Deletion request cancelled.</string>
+    <string name="error_deletion_request_failed">Could not process request. Please try again.</string>
+    <string name="msg_enable_location_services">Please turn on Location (GPS) on your device.</string>
 </resources>
