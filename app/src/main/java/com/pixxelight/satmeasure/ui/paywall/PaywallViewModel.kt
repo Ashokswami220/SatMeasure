@@ -1,16 +1,23 @@
 package com.pixxelight.satmeasure.ui.paywall
 
+import android.app.Activity
 import android.content.Context
 import android.telephony.TelephonyManager
 import androidx.lifecycle.ViewModel
+import androidx.lifecycle.viewModelScope
+import com.pixxelight.satmeasure.data.billing.BillingActionResult
+import com.pixxelight.satmeasure.data.billing.BillingOfferingsState
+import com.pixxelight.satmeasure.data.billing.BillingRepository
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
 import com.pixxelight.satmeasure.domain.model.EntitlementState
+import com.pixxelight.satmeasure.utils.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
+import kotlinx.coroutines.launch
 import java.util.Locale
 import java.util.TimeZone
 import javax.inject.Inject
@@ -23,31 +30,68 @@ enum class PaywallPlanOption {
 
 data class PaywallUiState(
     val selectedPlan: PaywallPlanOption = PaywallPlanOption.YEARLY,
-    val isIndiaRegion: Boolean = true
+    val isIndiaRegion: Boolean = true,
+    val isProcessingPurchase: Boolean = false,
+    val isRestoring: Boolean = false
 )
 
 @HiltViewModel
 class PaywallViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    entitlementManager: EntitlementManager
+    entitlementManager: EntitlementManager,
+    private val billingRepository: BillingRepository,
+    private val networkMonitor: NetworkMonitor
 ) : ViewModel() {
 
     val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
+    val offeringsState: StateFlow<BillingOfferingsState> = billingRepository.offerings
 
     private val _uiState = MutableStateFlow(
         PaywallUiState(isIndiaRegion = detectIndiaRegion(context))
     )
     val uiState: StateFlow<PaywallUiState> = _uiState.asStateFlow()
 
+    init {
+        billingRepository.refreshOfferings()
+    }
+
     fun selectPlan(option: PaywallPlanOption) {
         _uiState.update { it.copy(selectedPlan = option) }
     }
 
+    fun isOnline(): Boolean = networkMonitor.isOnline()
+
+    fun refreshOfferings() {
+        billingRepository.refreshOfferings()
+    }
+
+    fun purchaseSelectedPlan(
+        activity: Activity,
+        onResult: (BillingActionResult) -> Unit
+    ) {
+        if (_uiState.value.isProcessingPurchase || _uiState.value.isRestoring) return
+        val plan = _uiState.value.selectedPlan
+        viewModelScope.launch {
+            _uiState.update { it.copy(isProcessingPurchase = true) }
+            val result = billingRepository.purchase(activity, plan)
+            _uiState.update { it.copy(isProcessingPurchase = false) }
+            onResult(result)
+        }
+    }
+
+    fun restorePurchases(onResult: (BillingActionResult) -> Unit) {
+        if (_uiState.value.isProcessingPurchase || _uiState.value.isRestoring) return
+        viewModelScope.launch {
+            _uiState.update { it.copy(isRestoring = true) }
+            val result = billingRepository.restorePurchases()
+            _uiState.update { it.copy(isRestoring = false) }
+            onResult(result)
+        }
+    }
+
     /**
-     * Accurately detects whether the device is in India even when the Android OS language
-     * is set to "English (United States)" (`en_US`), which is very common on Indian phones.
-     * In Phase 4, RevenueCat / Google Play Billing replaces these preview strings with the
-     * exact localized Play Store price automatically.
+     * Fallback regional currency detection used only before RevenueCat/Play Store offerings finish
+     * loading (once offerings load, exact Play Store localized price strings are shown directly).
      */
     private fun detectIndiaRegion(context: Context): Boolean {
         val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager

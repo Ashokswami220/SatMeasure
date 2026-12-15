@@ -281,4 +281,10 @@
     <string name="dialog_text_no_internet_ad">Please turn on mobile data or Wi-Fi to watch a short video and unlock this action.</string>
     <string name="dialog_text_no_internet_save_branding">Please turn on mobile data or Wi-Fi to save your business branding details.</string>
     <string name="action_ok">OK</string>
+    <string name="dialog_text_sign_in_for_pro">Sign in with Google first so your Pro upgrade stays linked to your account across devices.</string>
+    <string name="dialog_text_no_internet_purchase">Please turn on mobile data or Wi-Fi to complete or restore your Pro purchase.</string>
+    <string name="msg_pro_unlocked">Welcome to SatMeasure Pro!</string>
+    <string name="msg_pro_restored">Your SatMeasure Pro plan has been restored!</string>
+    <string name="msg_no_purchases_to_restore">No active Pro purchases found for this Google Play account.</string>
+    <string name="desc_pro_expires_in_days">Pro ends in %1$d days — renew anytime to avoid interruption.</string>
 </resources>

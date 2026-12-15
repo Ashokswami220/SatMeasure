@@ -12,6 +12,7 @@ import androidx.lifecycle.lifecycleScope
 import com.pixxelight.satmeasure.data.ads.ConsentManager
 import com.pixxelight.satmeasure.data.ads.RewardedAdRepository
 import com.pixxelight.satmeasure.data.auth.AuthRepository
+import com.pixxelight.satmeasure.data.billing.BillingRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.ui.navigation.SatMesNavApp
@@ -35,6 +36,9 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var rewardedAdRepository: RewardedAdRepository
+
+    @Inject
+    lateinit var billingRepository: BillingRepository
 
     private val deepLinkParams = MutableStateFlow<Pair<String?, String?>>(null to null)
 
@@ -81,6 +85,7 @@ class MainActivity : AppCompatActivity() {
 
     override fun onResume() {
         super.onResume()
+        billingRepository.syncCustomerInfo()
         lifecycleScope.launch {
             authRepository.validateSession()
         }

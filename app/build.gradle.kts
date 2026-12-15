@@ -33,6 +33,8 @@ android {
             ?: "ca-app-pub-3940256099942544/5224354917"
         val releaseRewardedPdfExportId = localProperties.getProperty("ADMOB_REWARDED_PDF_EXPORT_ID")
             ?: "ca-app-pub-3940256099942544/5224354917"
+        val revenueCatReleaseKey = localProperties.getProperty("REVENUECAT_ANDROID_KEY") ?: ""
+        val revenueCatTestKey = localProperties.getProperty("REVENUECAT_TEST_KEY") ?: revenueCatReleaseKey
 
         // Expose API key safely to Manifest and Kotlin BuildConfig (for Places SDK init)
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
@@ -40,6 +42,7 @@ android {
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
         buildConfigField("String", "ADMOB_REWARDED_CLOUD_SAVE_ID", "\"$releaseRewardedCloudSaveId\"")
         buildConfigField("String", "ADMOB_REWARDED_PDF_EXPORT_ID", "\"$releaseRewardedPdfExportId\"")
+        buildConfigField("String", "REVENUECAT_API_KEY", "\"$revenueCatReleaseKey\"")
     }
 
     buildTypes {
@@ -56,6 +59,15 @@ android {
                 "ADMOB_REWARDED_PDF_EXPORT_ID",
                 "\"ca-app-pub-3940256099942544/5224354917\""
             )
+            val debugLocalProperties = Properties()
+            val debugLocalPropertiesFile = rootProject.file("local.properties")
+            if (debugLocalPropertiesFile.exists()) {
+                debugLocalProperties.load(debugLocalPropertiesFile.inputStream())
+            }
+            val rcTestKey = debugLocalProperties.getProperty("REVENUECAT_TEST_KEY")
+                ?: debugLocalProperties.getProperty("REVENUECAT_ANDROID_KEY")
+                ?: ""
+            buildConfigField("String", "REVENUECAT_API_KEY", "\"$rcTestKey\"")
         }
         release {
             isMinifyEnabled = false
@@ -102,6 +114,9 @@ dependencies {
     // Google AdMob & UMP Consent SDK (Rewarded Ads only)
     implementation(libs.play.services.ads)
     implementation(libs.user.messaging.platform)
+
+    // RevenueCat + Google Play Billing
+    implementation(libs.revenuecat.purchases)
 
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")

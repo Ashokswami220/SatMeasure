@@ -1,5 +1,6 @@
 package com.pixxelight.satmeasure.ui.paywall
 
+import android.app.Activity
 import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -30,6 +31,7 @@ import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
@@ -43,6 +45,9 @@ import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -54,25 +59,123 @@ import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.billing.BillingActionResult
+import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
+import com.pixxelight.satmeasure.ui.auth.AuthViewModel
+import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
+import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.utils.HapticHelper
+import java.util.concurrent.TimeUnit
+
+private enum class PendingBillingAction {
+    PURCHASE,
+    RESTORE
+}
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaywallScreen(
     onBackClick: () -> Unit,
+    authViewModel: AuthViewModel,
     viewModel: PaywallViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val activity = context as? Activity
     val uiState by viewModel.uiState.collectAsState()
     val entitlement by viewModel.entitlementState.collectAsState()
+    val offerings by viewModel.offeringsState.collectAsState()
+    val authState by authViewModel.uiState.collectAsState()
+
+    var pendingActionAfterSignIn by remember { mutableStateOf<PendingBillingAction?>(null) }
+    var showNoInternetDialog by remember { mutableStateOf(false) }
 
     val isIndia = uiState.isIndiaRegion
-    val yearlyPrice = if (isIndia) "₹299" else "$14.99"
-    val monthlyPrice = if (isIndia) "₹39" else "$1.99"
-    val lifetimePrice = if (isIndia) "₹799" else "$29.99"
+    val yearlyPrice = offerings.yearlyPackage?.product?.price?.formatted
+        ?: if (isIndia) "₹299" else "$14.99"
+    val monthlyPrice = offerings.monthlyPackage?.product?.price?.formatted
+        ?: if (isIndia) "₹39" else "$1.99"
+    val lifetimePrice = offerings.lifetimePackage?.product?.price?.formatted
+        ?: if (isIndia) "₹799" else "$29.99"
 
-    val msgBillingNextPhase = stringResource(id = R.string.msg_billing_launching_soon)
-    val msgRestoreNextPhase = stringResource(id = R.string.msg_restore_launching_soon)
+    val msgProUnlocked = stringResource(id = R.string.msg_pro_unlocked)
+    val msgProRestored = stringResource(id = R.string.msg_pro_restored)
+    val msgNoPurchasesFound = stringResource(id = R.string.msg_no_purchases_to_restore)
+
+    val daysUntilExpiry: Long? = remember(entitlement.plan, entitlement.proExpiresAtMillis) {
+        val exp = entitlement.proExpiresAtMillis
+        if (entitlement.plan == SubscriptionPlan.PRO && exp != null) {
+            val remaining = exp - System.currentTimeMillis()
+            if (remaining > 0L) TimeUnit.MILLISECONDS.toDays(remaining).coerceAtLeast(1L) else null
+        } else {
+            null
+        }
+    }
+    val canRenewOrUpgrade = !entitlement.isPro ||
+        (entitlement.plan == SubscriptionPlan.PRO && daysUntilExpiry != null && daysUntilExpiry <= 7L)
+
+    fun launchPurchase() {
+        val act = activity ?: return
+        viewModel.purchaseSelectedPlan(act) { result ->
+            when (result) {
+                is BillingActionResult.Success -> {
+                    if (result.isProActive) {
+                        Toast.makeText(context, msgProUnlocked, Toast.LENGTH_LONG).show()
+                    }
+                }
+
+                BillingActionResult.Cancelled -> Unit
+                is BillingActionResult.Error -> {
+                    Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    fun launchRestore() {
+        viewModel.restorePurchases { result ->
+            when (result) {
+                is BillingActionResult.Success -> {
+                    Toast.makeText(
+                        context,
+                        if (result.isProActive) msgProRestored else msgNoPurchasesFound,
+                        Toast.LENGTH_LONG
+                    ).show()
+                }
+
+                BillingActionResult.Cancelled -> Unit
+                is BillingActionResult.Error -> {
+                    Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                }
+            }
+        }
+    }
+
+    // Require Google Sign-In before purchase/restore so Pro stays attached to the user's account
+    if (pendingActionAfterSignIn != null) {
+        GoogleSignInGateDialog(
+            isLoading = authState.isLoading,
+            reasonText = stringResource(id = R.string.dialog_text_sign_in_for_pro),
+            onDismiss = { pendingActionAfterSignIn = null },
+            onSignInClick = {
+                val action = pendingActionAfterSignIn
+                authViewModel.signInWithGoogle(context) {
+                    pendingActionAfterSignIn = null
+                    when (action) {
+                        PendingBillingAction.PURCHASE -> launchPurchase()
+                        PendingBillingAction.RESTORE -> launchRestore()
+                        null -> Unit
+                    }
+                }
+            }
+        )
+    }
+
+    if (showNoInternetDialog) {
+        NoInternetDialog(
+            message = stringResource(id = R.string.dialog_text_no_internet_purchase),
+            onDismiss = { showNoInternetDialog = false }
+        )
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -109,7 +212,7 @@ fun PaywallScreen(
                 .padding(horizontal = 20.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(16.dp)
         ) {
-            // Active Pro banner if already Pro
+            // Active Pro banner (plus renewal reminder if prepaid Pro ends within 7 days)
             if (entitlement.isPro) {
                 Surface(
                     shape = RoundedCornerShape(18.dp),
@@ -134,7 +237,11 @@ fun PaywallScreen(
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
                             Text(
-                                text = stringResource(id = R.string.desc_pro_active),
+                                text = if (daysUntilExpiry != null && daysUntilExpiry <= 7L) {
+                                    stringResource(id = R.string.desc_pro_expires_in_days, daysUntilExpiry)
+                                } else {
+                                    stringResource(id = R.string.desc_pro_active)
+                                },
                                 style = MaterialTheme.typography.bodySmall,
                                 color = MaterialTheme.colorScheme.onPrimaryContainer
                             )
@@ -274,32 +381,50 @@ fun PaywallScreen(
                 )
             }
 
-            // Primary CTA button (wired to RevenueCat / Google Play Billing in Phase 4)
+            // Primary CTA button (wired to RevenueCat + Google Play Billing)
             Button(
                 onClick = {
                     HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                    Toast.makeText(context, msgBillingNextPhase, Toast.LENGTH_LONG).show()
+                    if (!viewModel.isOnline()) {
+                        showNoInternetDialog = true
+                        return@Button
+                    }
+                    if (authState.currentUser == null) {
+                        pendingActionAfterSignIn = PendingBillingAction.PURCHASE
+                    } else {
+                        launchPurchase()
+                    }
                 },
-                enabled = !entitlement.isPro,
+                enabled = canRenewOrUpgrade && !uiState.isProcessingPurchase && !uiState.isRestoring,
                 shape = RoundedCornerShape(16.dp),
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(54.dp)
             ) {
-                val ctaLabel = when {
-                    entitlement.isPro -> stringResource(id = R.string.title_pro_active)
-                    uiState.selectedPlan == PaywallPlanOption.YEARLY ->
-                        stringResource(id = R.string.action_continue_with_price, "$yearlyPrice / yr")
-                    uiState.selectedPlan == PaywallPlanOption.MONTHLY ->
-                        stringResource(id = R.string.action_continue_with_price, "$monthlyPrice / mo")
-                    else ->
-                        stringResource(id = R.string.action_continue_with_price, lifetimePrice)
+                if (uiState.isProcessingPurchase) {
+                    CircularProgressIndicator(
+                        modifier = Modifier.size(22.dp),
+                        strokeWidth = 2.5.dp,
+                        color = MaterialTheme.colorScheme.onPrimary
+                    )
+                } else {
+                    val ctaLabel = when {
+                        !canRenewOrUpgrade -> stringResource(id = R.string.title_pro_active)
+                        uiState.selectedPlan == PaywallPlanOption.YEARLY ->
+                            stringResource(id = R.string.action_continue_with_price, "$yearlyPrice / yr")
+
+                        uiState.selectedPlan == PaywallPlanOption.MONTHLY ->
+                            stringResource(id = R.string.action_continue_with_price, "$monthlyPrice / mo")
+
+                        else ->
+                            stringResource(id = R.string.action_continue_with_price, lifetimePrice)
+                    }
+                    Text(
+                        text = ctaLabel,
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.Bold
+                    )
                 }
-                Text(
-                    text = ctaLabel,
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold
-                )
             }
 
             // Restore purchases & Play Billing footnote
@@ -310,9 +435,25 @@ fun PaywallScreen(
                 TextButton(
                     onClick = {
                         HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                        Toast.makeText(context, msgRestoreNextPhase, Toast.LENGTH_SHORT).show()
-                    }
+                        if (!viewModel.isOnline()) {
+                            showNoInternetDialog = true
+                            return@TextButton
+                        }
+                        if (authState.currentUser == null) {
+                            pendingActionAfterSignIn = PendingBillingAction.RESTORE
+                        } else {
+                            launchRestore()
+                        }
+                    },
+                    enabled = !uiState.isProcessingPurchase && !uiState.isRestoring
                 ) {
+                    if (uiState.isRestoring) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(16.dp),
+                            strokeWidth = 2.dp
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                    }
                     Text(text = stringResource(id = R.string.action_restore_purchases))
                 }
                 Text(
