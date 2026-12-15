@@ -22,3 +22,9 @@ app/release/
 # Android Studio / IDEA specific
 /.idea/deploymentTargetSelector.xml
 /.idea/inspectionProfiles/
+
+# Firebase Functions
+functions/node_modules/
+firebase-debug.log
+firebase-debug.*.log
+.firebase/

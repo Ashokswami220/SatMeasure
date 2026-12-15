@@ -36,12 +36,17 @@ import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.google.android.gms.maps.GoogleMap
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.domain.model.QuotaDecision
+import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.bars.MainTopControls
 import com.pixxelight.satmeasure.ui.components.dialogs.ExportPdfDialog
+import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
+import com.pixxelight.satmeasure.ui.components.dialogs.QuotaLimitDialog
+import com.pixxelight.satmeasure.ui.components.dialogs.QuotaLimitType
 import com.pixxelight.satmeasure.ui.components.dialogs.SaveMeasurementDialog
 import com.pixxelight.satmeasure.ui.components.sheets.AppSidebar
 import com.pixxelight.satmeasure.ui.components.sheets.MainBottomSheet
@@ -51,11 +56,18 @@ import com.pixxelight.satmeasure.ui.components.sheets.getAvailableMapStyles
 import com.pixxelight.satmeasure.ui.export.ExportViewModel
 import com.pixxelight.satmeasure.ui.map.MapAction
 import com.pixxelight.satmeasure.ui.map.MapViewModel
+import com.pixxelight.satmeasure.ui.map.PendingMapAction
 import com.pixxelight.satmeasure.ui.map.SatMapComponent
 import com.pixxelight.satmeasure.ui.navigation.SatMesRoutes
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
+
+private data class QuotaDialogPayload(
+    val type: QuotaLimitType,
+    val currentCount: Int,
+    val limit: Int
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -65,7 +77,7 @@ fun MainScreen(
     mapViewModel: MapViewModel,
     authViewModel: AuthViewModel,
     useDarkTheme: Boolean = false,
-    exportViewModel: ExportViewModel = viewModel(),
+    exportViewModel: ExportViewModel = hiltViewModel(),
     portraitPeekHeight: Dp = dimensionResource(id = R.dimen.dimen_120),
     portraitExpandedHeightRatio: Float = 0.5f,
     landscapePeekHeight: Dp = dimensionResource(id = R.dimen.dimen_100),
@@ -81,10 +93,12 @@ fun MainScreen(
     val msgPdfExportedSuccessfully = stringResource(R.string.msg_pdf_exported_successfully)
     val msgFailedToSavePdf = stringResource(R.string.msg_failed_to_save_pdf)
     val msgGeneratingPdf = stringResource(R.string.msg_generating_pdf)
-    val msgSignInToSave = stringResource(R.string.msg_sign_in_to_save)
+    val msgPaywallComingSoon = stringResource(R.string.msg_paywall_coming_soon)
+    val msgAdUnlockPreview = stringResource(R.string.msg_ad_unlock_preview)
 
     val (showSaveDialog, setShowSaveDialog) = remember { mutableStateOf(false) }
     val (showExportDialog, setShowExportDialog) = remember { mutableStateOf(false) }
+    var quotaDialog by remember { mutableStateOf<QuotaDialogPayload?>(null) }
 
     var currentArea by remember { mutableDoubleStateOf(0.0) }
     var currentPerimeter by remember { mutableDoubleStateOf(0.0) }
@@ -150,18 +164,112 @@ fun MainScreen(
         isTopMenuExpanded = false
     }
 
+    fun handleSaveFlow() {
+        when (val decision = mapViewModel.evaluateCloudSaveQuota()) {
+            QuotaDecision.RequiresSignIn -> {
+                mapViewModel.onAction(MapAction.SetPendingActionAfterSignIn(PendingMapAction.SAVE_CLOUD))
+            }
+
+            QuotaDecision.Allowed -> {
+                setShowSaveDialog(true)
+            }
+
+            is QuotaDecision.RequiresAdOrUpgrade -> {
+                quotaDialog = QuotaDialogPayload(
+                    type = QuotaLimitType.CLOUD_SAVE,
+                    currentCount = decision.currentCount,
+                    limit = decision.limit
+                )
+            }
+        }
+    }
+
+    fun handleExportFlow() {
+        when (val decision = mapViewModel.evaluatePdfExportQuota()) {
+            QuotaDecision.RequiresSignIn -> {
+                mapViewModel.onAction(MapAction.SetPendingActionAfterSignIn(PendingMapAction.EXPORT_PDF))
+            }
+
+            QuotaDecision.Allowed -> {
+                setShowExportDialog(true)
+            }
+
+            is QuotaDecision.RequiresAdOrUpgrade -> {
+                quotaDialog = QuotaDialogPayload(
+                    type = QuotaLimitType.MONTHLY_PDF,
+                    currentCount = decision.currentCount,
+                    limit = decision.limit
+                )
+            }
+        }
+    }
+
+    // Fast Google Sign-In Gate with automatic continuation of the user's Save/Export action
+    val pendingAction = mapUiState.pendingActionAfterSignIn
+    if (pendingAction != null) {
+        val reasonText = when (pendingAction) {
+            PendingMapAction.SAVE_CLOUD -> stringResource(id = R.string.dialog_text_sign_in_for_save)
+            PendingMapAction.EXPORT_PDF -> stringResource(id = R.string.dialog_text_sign_in_for_pdf)
+        }
+        GoogleSignInGateDialog(
+            isLoading = authState.isLoading,
+            reasonText = reasonText,
+            onDismiss = {
+                mapViewModel.onAction(MapAction.SetPendingActionAfterSignIn(null))
+            },
+            onSignInClick = {
+                authViewModel.signInWithGoogle(context) {
+                    val actionToResume = mapViewModel.uiState.value.pendingActionAfterSignIn
+                    mapViewModel.onAction(MapAction.SetPendingActionAfterSignIn(null))
+                    // Brief pause so Firestore snapshot listener hydrates the user's profile & plot count
+                    scope.launch {
+                        delay(400.milliseconds)
+                        when (actionToResume) {
+                            PendingMapAction.SAVE_CLOUD -> handleSaveFlow()
+                            PendingMapAction.EXPORT_PDF -> handleExportFlow()
+                            null -> Unit
+                        }
+                    }
+                }
+            }
+        )
+    }
+
+    // Quota Limit Gate (Phase 2 preview hook -> Phase 3 connects AdMob Rewarded Ad & Paywall)
+    quotaDialog?.let { payload ->
+        QuotaLimitDialog(
+            type = payload.type,
+            currentCount = payload.currentCount,
+            limit = payload.limit,
+            onWatchAdToUnlock = {
+                quotaDialog = null
+                Toast.makeText(context, msgAdUnlockPreview, Toast.LENGTH_SHORT).show()
+                when (payload.type) {
+                    QuotaLimitType.CLOUD_SAVE -> setShowSaveDialog(true)
+                    QuotaLimitType.MONTHLY_PDF -> setShowExportDialog(true)
+                }
+            },
+            onUpgradePro = {
+                quotaDialog = null
+                Toast.makeText(context, msgPaywallComingSoon, Toast.LENGTH_SHORT).show()
+            },
+            onDismiss = { quotaDialog = null }
+        )
+    }
+
     if (showSaveDialog) {
         SaveMeasurementDialog(
             initialName = mapUiState.loadedMeasurementName ?: "",
             onDismiss = { setShowSaveDialog(false) },
             onSave = { name ->
                 setShowSaveDialog(false)
-                val userId = authState.currentUser?.uid ?: return@SaveMeasurementDialog
+                val userId = authState.currentUser?.firestoreUserKey() ?: return@SaveMeasurementDialog
                 mapViewModel.saveMeasurement(
                     name = name,
                     userId = userId,
                     areaSqMeters = currentArea,
-                    perimeterMeters = currentPerimeter
+                    perimeterMeters = currentPerimeter,
+                    mapStyleId = currentMapStyleId
                 ) { _, msg ->
                     Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
                 }
@@ -197,14 +305,6 @@ fun MainScreen(
                 )
             }
         )
-    }
-
-    val onSaveButtonClick = {
-        if (authState.currentUser == null) {
-            Toast.makeText(context, msgSignInToSave, Toast.LENGTH_SHORT).show()
-        } else {
-            setShowSaveDialog(true)
-        }
     }
 
     ModalNavigationDrawer(
@@ -284,8 +384,8 @@ fun MainScreen(
                         areaMeters = currentArea,
                         perimeterMeters = currentPerimeter,
                         isAtPeekHeight = isAtPeekHeight,
-                        onSaveClick = onSaveButtonClick,
-                        onExportClick = { setShowExportDialog(true) }
+                        onSaveClick = { handleSaveFlow() },
+                        onExportClick = { handleExportFlow() }
                     )
                 }
             }

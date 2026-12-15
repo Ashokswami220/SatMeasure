@@ -81,7 +81,7 @@ import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.core.net.toUri
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.places.PlacePrediction
 import com.pixxelight.satmeasure.data.places.SearchHistoryItem
@@ -95,7 +95,7 @@ fun SearchScreen(
     onHowToClick: () -> Unit,
     onPlaceSelected: (name: String, lat: Double, lng: Double) -> Unit,
     currentUserLocation: GeoPoint? = null,
-    searchViewModel: SearchViewModel = viewModel()
+    searchViewModel: SearchViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
     val uiState by searchViewModel.uiState.collectAsState()

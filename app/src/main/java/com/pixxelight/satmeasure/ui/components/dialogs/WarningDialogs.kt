@@ -1,5 +1,9 @@
 package com.pixxelight.satmeasure.ui.components.dialogs
 
+import android.content.Intent
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.height
 import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -7,8 +11,12 @@ import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
+import androidx.compose.ui.Modifier
+import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
+import androidx.core.net.toUri
 import com.pixxelight.satmeasure.R
 
 @Composable
@@ -135,10 +143,37 @@ fun DeleteAccountWarningDialog(
     onDismiss: () -> Unit,
     onConfirm: () -> Unit
 ) {
+    val context = LocalContext.current
     AlertDialog(
         onDismissRequest = onDismiss,
-        title = { Text(stringResource(id = R.string.dialog_title_delete_account)) },
-        text = { Text(stringResource(id = R.string.dialog_text_delete_account)) },
+        title = {
+            Text(
+                text = stringResource(id = R.string.dialog_title_delete_account),
+                fontWeight = FontWeight.Bold
+            )
+        },
+        text = {
+            Column {
+                Text(stringResource(id = R.string.dialog_text_delete_account))
+                Spacer(modifier = Modifier.height(10.dp))
+                Text(
+                    text = stringResource(id = R.string.dialog_text_delete_account_sub_note),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+                TextButton(
+                    onClick = {
+                        val intent = Intent(
+                            Intent.ACTION_VIEW,
+                            "https://play.google.com/store/account/subscriptions".toUri()
+                        )
+                        context.startActivity(intent)
+                    }
+                ) {
+                    Text(stringResource(id = R.string.action_manage_play_subscriptions))
+                }
+            }
+        },
         confirmButton = {
             TextButton(onClick = onConfirm) {
                 Text(

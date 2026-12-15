@@ -1,9 +1,12 @@
 package com.pixxelight.satmeasure.ui.map
 
 import android.Manifest
+import android.content.Context
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Point
+import android.location.LocationManager
+import android.widget.Toast
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -57,7 +60,7 @@ import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.dp
 import androidx.core.content.ContextCompat
-import androidx.lifecycle.viewmodel.compose.viewModel
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.CameraPosition
@@ -88,6 +91,7 @@ import com.pixxelight.satmeasure.ui.map.components.SearchedPlaceMapOverlay
 import com.pixxelight.satmeasure.ui.map.components.ShapesMapOverlay
 import com.pixxelight.satmeasure.ui.map.components.TargetCrosshair
 import com.pixxelight.satmeasure.ui.map.components.Toggle3DButton
+import com.pixxelight.satmeasure.ui.map.components.requestImmediateLocationFix
 import com.pixxelight.satmeasure.ui.map.components.toGeoPoint
 import com.pixxelight.satmeasure.ui.map.components.toLatLng
 import com.pixxelight.satmeasure.ui.map.models.CalcMode
@@ -108,7 +112,7 @@ fun SatMapComponent(
     currentMapType: MapType,
     useDarkTheme: Boolean,
     bottomPadding: Dp = dimensionResource(id = R.dimen.dimen_0),
-    viewModel: MapViewModel = viewModel(),
+    viewModel: MapViewModel = hiltViewModel(),
     onGoogleMapReady: (GoogleMap?) -> Unit = {},
     onMapInteract: () -> Unit = {},
     onMeasurementsUpdated: (area: Double, perimeter: Double) -> Unit = { _, _ -> },
@@ -121,10 +125,13 @@ fun SatMapComponent(
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
     val windowInfo = LocalWindowInfo.current
 
+    val initialTarget = remember { viewModel.initialCachedLocation?.toLatLng() ?: DEFAULT_LOCATION }
+    val initialZoom = remember { if (viewModel.initialCachedLocation != null) 16.2f else 14f }
+
     val cameraPositionState = rememberCameraPositionState {
         position = CameraPosition.Builder()
-            .target(DEFAULT_LOCATION)
-            .zoom(14f)
+            .target(initialTarget)
+            .zoom(initialZoom)
             .tilt(0f)
             .bearing(0f)
             .build()
@@ -133,6 +140,7 @@ fun SatMapComponent(
     val uiState by viewModel.uiState.collectAsState()
     var googleMap by remember { mutableStateOf<GoogleMap?>(null) }
     var is3DMode by rememberSaveable { mutableStateOf(false) }
+    var hasAutoFlownToInitialLocation by rememberSaveable { mutableStateOf(false) }
 
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -162,11 +170,30 @@ fun SatMapComponent(
         }
     )
 
+    // On initial app open, smoothly fly to the user's live GPS location once locked
+    // (unless they already moved the map, opened a shared/saved plot, or searched a place).
+    LaunchedEffect(googleMap, uiState.currentUserLocation, hasAutoFlownToInitialLocation) {
+        val loc = uiState.currentUserLocation
+        if (googleMap != null &&
+            loc != null &&
+            !hasAutoFlownToInitialLocation &&
+            uiState.cameraTargetBounds.isNullOrEmpty() &&
+            uiState.loadedMeasurementId == null &&
+            uiState.searchedPlace == null
+        ) {
+            hasAutoFlownToInitialLocation = true
+            cameraPositionState.animate(
+                CameraUpdateFactory.newLatLngZoom(loc.toLatLng(), 16.5f)
+            )
+        }
+    }
+
     // Fly to user's location right after they grant permission via the My Location button
     LaunchedEffect(pendingFlyToUserLocation, uiState.currentUserLocation) {
         val loc = uiState.currentUserLocation
         if (pendingFlyToUserLocation && loc != null) {
             pendingFlyToUserLocation = false
+            hasAutoFlownToInitialLocation = true
             cameraPositionState.animate(
                 CameraUpdateFactory.newLatLngZoom(loc.toLatLng(), 16.5f)
             )
@@ -177,6 +204,7 @@ fun SatMapComponent(
     val cameraTargetBounds = uiState.cameraTargetBounds
     LaunchedEffect(cameraTargetBounds, googleMap) {
         if (!cameraTargetBounds.isNullOrEmpty() && googleMap != null) {
+            hasAutoFlownToInitialLocation = true
             delay(300.milliseconds)
             try {
                 if (cameraTargetBounds.size == 1) {
@@ -220,6 +248,7 @@ fun SatMapComponent(
         if (cameraPositionState.isMoving &&
             cameraPositionState.cameraMoveStartedReason == CameraMoveStartedReason.GESTURE
         ) {
+            hasAutoFlownToInitialLocation = true
             wasGestureMoving = true
             if (uiState.activeMode == null && uiState.completedMode == null) {
                 viewModel.onAction(MapAction.SetCalcExpanded(false))
@@ -596,14 +625,33 @@ fun SatMapComponent(
                             )
                         )
                     } else {
-                        uiState.currentUserLocation?.let { loc ->
-                            scope.launch {
-                                cameraPositionState.animate(
-                                    CameraUpdateFactory.newLatLngZoom(loc.toLatLng(), 16.5f)
-                                )
+                        val locationManager =
+                            context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
+                        val isGpsOn = locationManager?.let {
+                            androidx.core.location.LocationManagerCompat.isLocationEnabled(it)
+                        } ?: true
+                        if (!isGpsOn) {
+                            Toast.makeText(
+                                context,
+                                context.getString(R.string.msg_enable_location_services),
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        } else {
+                            val known = uiState.currentUserLocation
+                            if (known != null) {
+                                scope.launch {
+                                    cameraPositionState.animate(
+                                        CameraUpdateFactory.newLatLngZoom(known.toLatLng(), 17.5f)
+                                    )
+                                }
+                            } else {
+                                pendingFlyToUserLocation = true
+                                requestImmediateLocationFix(context) { fresh ->
+                                    if (fresh != null) {
+                                        viewModel.onAction(MapAction.SetCurrentUserLocation(fresh))
+                                    }
+                                }
                             }
-                        } ?: run {
-                            pendingFlyToUserLocation = true
                         }
                     }
                 }

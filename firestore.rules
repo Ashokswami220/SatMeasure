@@ -1,0 +1,94 @@
+rules_version = '2';
+
+service cloud.firestore {
+  match /databases/{database}/documents {
+
+    function isSignedIn() {
+      return request.auth != null;
+    }
+
+    function normalizedEmail() {
+      return isSignedIn() && request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    // Supports human-readable email document IDs (`users/user@gmail.com`) as well as legacy UID IDs.
+    function isOwner(userKey) {
+      return isSignedIn() && (
+        request.auth.uid == userKey ||
+        (request.auth.token.email_verified == true && normalizedEmail() == userKey)
+      );
+    }
+
+    function isSuperAdmin() {
+      return isSignedIn()
+        && request.auth.token.email_verified == true
+        && normalizedEmail() == 'swamiashok2228@gmail.com';
+    }
+
+    function isValidUsageMap(usage) {
+      return usage is map
+        && usage.keys().hasOnly(['month', 'pdfCount'])
+        && usage.month is string
+        && usage.month.matches('^[0-9]{4}-[0-9]{2}$')
+        && usage.pdfCount is int
+        && usage.pdfCount >= 0;
+    }
+
+    function isValidUsageUpdate() {
+      let next = request.resource.data.usage;
+      return isValidUsageMap(next) && (
+        (!('usage' in resource.data) && next.pdfCount == 1) ||
+        ('usage' in resource.data &&
+          resource.data.usage.month == next.month &&
+          next.pdfCount == resource.data.usage.pdfCount + 1) ||
+        ('usage' in resource.data &&
+          resource.data.usage.month != next.month &&
+          next.pdfCount == 1)
+      );
+    }
+
+    function allowedUserClientKeys() {
+      return ['uid', 'usage', 'businessProfile', 'email', 'displayName', 'photoUrl', 'updatedAt'];
+    }
+
+    match /users/{userKey} {
+      allow read: if isOwner(userKey) || isSuperAdmin();
+
+      // Clients may initialize profile identity, usage, or businessProfile — never plan or proExpiresAt.
+      allow create: if isOwner(userKey)
+        && request.resource.data.keys().hasOnly(allowedUserClientKeys())
+        && (!('usage' in request.resource.data)
+            || (isValidUsageMap(request.resource.data.usage)
+                && request.resource.data.usage.pdfCount <= 1));
+
+      // Clients may never modify plan or proExpiresAt (server / webhook only).
+      allow update: if isOwner(userKey)
+        && request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedUserClientKeys())
+        && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['usage'])
+            || isValidUsageUpdate());
+
+      // Account deletion is performed atomically via server-side Cloud Functions.
+      allow delete: if false;
+
+      match /plots/{plotId} {
+        allow read: if isSignedIn();
+        allow create, update, delete: if isOwner(userKey);
+      }
+    }
+
+    match /deletionRequests/{requestId} {
+      // Deterministic readable IDs `{email}_DATA` and `{email}_ACCOUNT` (plus legacy `{uid}_*`).
+      allow read: if isSuperAdmin()
+        || (isSignedIn() && (
+            requestId == normalizedEmail() + '_DATA' ||
+            requestId == normalizedEmail() + '_ACCOUNT' ||
+            requestId == request.auth.uid + '_DATA' ||
+            requestId == request.auth.uid + '_ACCOUNT'
+        ));
+      // All creates, cancels, approvals, and rejections go through server-side Cloud Functions.
+      allow write: if false;
+    }
+  }
+}

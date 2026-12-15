@@ -360,7 +360,7 @@ fun AppSidebar(
                 )
 
                 val shareMessage =
-                    stringResource(id = R.string.share_message, "https://satmeasure.web.app/share")
+                    stringResource(id = R.string.share_message, "https://satmeasure.pixxelight.com")
                 NavigationDrawerItem(
                     label = {
                         Text(

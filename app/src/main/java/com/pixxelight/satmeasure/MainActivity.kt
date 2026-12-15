@@ -8,14 +8,26 @@ import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.remember
-import com.pixxelight.satmeasure.data.SettingsManager
-import com.pixxelight.satmeasure.data.ThemeMode
+import androidx.lifecycle.lifecycleScope
+import com.pixxelight.satmeasure.data.auth.AuthRepository
+import com.pixxelight.satmeasure.data.settings.SettingsRepository
+import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.ui.navigation.SatMesNavApp
 import com.pixxelight.satmeasure.ui.theme.SatMeasureTheme
+import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.launch
+import javax.inject.Inject
 
+@AndroidEntryPoint
 class MainActivity : AppCompatActivity() {
+
+    @Inject
+    lateinit var settingsRepository: SettingsRepository
+
+    @Inject
+    lateinit var authRepository: AuthRepository
+
     private val deepLinkParams = MutableStateFlow<Pair<String?, String?>>(null to null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -25,11 +37,10 @@ class MainActivity : AppCompatActivity() {
         handleDeepLink(intent)
 
         setContent {
-            val settingsManager = remember { SettingsManager(applicationContext) }
-            val themeMode by settingsManager.themeModeFlow.collectAsState(
+            val themeMode by settingsRepository.themeModeFlow.collectAsState(
                 initial = ThemeMode.SYSTEM
             )
-            val dynamicColor by settingsManager.dynamicColorFlow.collectAsState(initial = false)
+            val dynamicColor by settingsRepository.dynamicColorFlow.collectAsState(initial = false)
 
             val isSystemDark = isSystemInDarkTheme()
             val useDarkTheme = when (themeMode) {
@@ -47,6 +58,13 @@ class MainActivity : AppCompatActivity() {
                     useDarkTheme = useDarkTheme
                 )
             }
+        }
+    }
+
+    override fun onResume() {
+        super.onResume()
+        lifecycleScope.launch {
+            authRepository.validateSession()
         }
     }
 

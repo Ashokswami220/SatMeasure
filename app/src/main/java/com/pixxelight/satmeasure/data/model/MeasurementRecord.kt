@@ -1,6 +1,6 @@
 package com.pixxelight.satmeasure.data.model
 
-import com.google.firebase.database.IgnoreExtraProperties
+import com.google.firebase.firestore.IgnoreExtraProperties
 
 @IgnoreExtraProperties
 data class MeasurementRecord(
@@ -11,7 +11,9 @@ data class MeasurementRecord(
     var areaSqMeters: Double = 0.0,
     var perimeterMeters: Double = 0.0,
     var centerPoint: PointData? = null,
-    var points: List<PointData> = emptyList()
+    var points: List<PointData> = emptyList(),
+    var mapStyleId: String = "satellite_streets",
+    var unitId: String = "square_meter"
 )
 
 @IgnoreExtraProperties

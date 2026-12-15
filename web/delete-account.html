@@ -1,0 +1,155 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>SatMeasure — Request Account or Data Deletion</title>
+  <style>
+    :root { --bg: #0f172a; --card: #1e293b; --border: #334155; --text: #f8fafc; --muted: #94a3b8; --primary: #38bdf8; --danger: #ef4444; }
+    * { box-sizing: border-box; }
+    body { margin: 0; font-family: system-ui, -apple-system, sans-serif; background: var(--bg); color: var(--text); min-height: 100vh; display: flex; justify-content: center; padding: 32px 16px; }
+    .card { max-width: 560px; width: 100%; background: var(--card); border: 1px solid var(--border); border-radius: 18px; padding: 28px; height: fit-content; }
+    h1 { margin: 0 0 8px; font-size: 24px; }
+    p { color: var(--muted); line-height: 1.6; font-size: 14px; }
+    .box { background: #0f172a; border: 1px solid var(--border); border-radius: 14px; padding: 16px; margin-top: 16px; }
+    .box h3 { margin: 0 0 6px; font-size: 16px; }
+    button { font-family: inherit; cursor: pointer; border: none; border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 14px; }
+    button:disabled { opacity: 0.5; cursor: not-allowed; }
+    .btn-primary { background: var(--primary); color: #0f172a; width: 100%; }
+    .btn-danger { background: var(--danger); color: white; }
+    .btn-outline { background: transparent; color: var(--text); border: 1px solid var(--border); }
+    .status { font-size: 13px; color: #fcd34d; margin: 8px 0 10px; }
+    .note { font-size: 12px; color: var(--muted); margin-top: 16px; }
+    a { color: var(--primary); }
+    .hidden { display: none !important; }
+  </style>
+</head>
+<body>
+  <div class="card">
+    <h1>Delete Your SatMeasure Data or Account</h1>
+    <p>You can request deletion of your saved plot data or your entire SatMeasure account below. Once submitted, your request will be processed and permanently deleted within <strong>7 working days</strong>.</p>
+
+    <div id="signedOutView" style="margin-top:20px;">
+      <button id="signInBtn" class="btn-primary">Sign in with Google to Submit Request</button>
+      <p id="authError" style="color:#fca5a5;"></p>
+    </div>
+
+    <div id="signedInView" class="hidden">
+      <div style="display:flex;justify-content:space-between;align-items:center;gap:12px;flex-wrap:wrap;margin-top:12px;">
+        <span id="userEmail" style="font-size:13px;color:var(--muted);"></span>
+        <button id="signOutBtn" class="btn-outline" style="padding:6px 12px;font-size:12px;">Sign Out</button>
+      </div>
+
+      <div class="box">
+        <h3>Delete Saved Data Only</h3>
+        <p style="margin:0 0 12px;">Deletes all of your cloud-saved measurements while keeping your account active. Processed within 7 working days.</p>
+        <div id="dataStatus" class="status hidden">Deletion requested — will be deleted within 7 working days.</div>
+        <button id="reqDataBtn" class="btn-danger">Request Data Deletion</button>
+        <button id="cancelDataBtn" class="btn-outline hidden">Cancel Request</button>
+      </div>
+
+      <div class="box">
+        <h3>Delete Account &amp; All Data</h3>
+        <p style="margin:0 0 12px;">Permanently deletes your SatMeasure account, profile, and all saved measurements within 7 working days.</p>
+        <div id="accountStatus" class="status hidden">Deletion requested — will be deleted within 7 working days.</div>
+        <button id="reqAccountBtn" class="btn-danger">Request Account Deletion</button>
+        <button id="cancelAccountBtn" class="btn-outline hidden">Cancel Request</button>
+      </div>
+
+      <p class="note">
+        Note: Deleting your account does not automatically cancel an active Google Play subscription. Please manage or cancel subscriptions in
+        <a href="https://play.google.com/store/account/subscriptions" target="_blank" rel="noopener">Google Play Subscriptions</a>.
+      </p>
+      <p id="actionMsg" style="color:#86efac;font-size:13px;"></p>
+    </div>
+  </div>
+
+  <script type="module">
+    import { auth, googleProvider, db, functions } from "./firebase-config.js";
+    import { signInWithPopup, signOut, onAuthStateChanged } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-auth.js";
+    import { doc, onSnapshot } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-firestore.js";
+    import { httpsCallable } from "https://www.gstatic.com/firebasejs/11.1.0/firebase-functions.js";
+
+    const submitFn = httpsCallable(functions, "submitDeletionRequest");
+    const cancelFn = httpsCallable(functions, "cancelDeletionRequest");
+
+    const signedOutView = document.getElementById("signedOutView");
+    const signedInView = document.getElementById("signedInView");
+    const userEmail = document.getElementById("userEmail");
+    const actionMsg = document.getElementById("actionMsg");
+    const authError = document.getElementById("authError");
+
+    const reqDataBtn = document.getElementById("reqDataBtn");
+    const cancelDataBtn = document.getElementById("cancelDataBtn");
+    const dataStatus = document.getElementById("dataStatus");
+
+    const reqAccountBtn = document.getElementById("reqAccountBtn");
+    const cancelAccountBtn = document.getElementById("cancelAccountBtn");
+    const accountStatus = document.getElementById("accountStatus");
+
+    let unsubData = null;
+    let unsubAccount = null;
+
+    function toggleState(isPending, statusEl, reqBtn, cancelBtn) {
+      statusEl.classList.toggle("hidden", !isPending);
+      reqBtn.classList.toggle("hidden", isPending);
+      cancelBtn.classList.toggle("hidden", !isPending);
+    }
+
+    async function handleAction(fn, type, message, btn) {
+      btn.disabled = true;
+      actionMsg.textContent = "";
+      try {
+        await fn({ type, source: "web" });
+        actionMsg.textContent = message;
+      } catch (err) {
+        actionMsg.style.color = "#fca5a5";
+        actionMsg.textContent = err.message || "Could not process request.";
+      } finally {
+        btn.disabled = false;
+      }
+    }
+
+    reqDataBtn.addEventListener("click", () => {
+      if (!confirm("Request deletion of all your saved data? It will be deleted within 7 working days.")) return;
+      handleAction(submitFn, "DATA", "Data deletion request submitted. It will be deleted within 7 working days.", reqDataBtn);
+    });
+    cancelDataBtn.addEventListener("click", () => handleAction(cancelFn, "DATA", "Data deletion request cancelled.", cancelDataBtn));
+
+    reqAccountBtn.addEventListener("click", () => {
+      if (!confirm("Request permanent deletion of your account and all data? It will be deleted within 7 working days.")) return;
+      handleAction(submitFn, "ACCOUNT", "Account deletion request submitted. It will be deleted within 7 working days.", reqAccountBtn);
+    });
+    cancelAccountBtn.addEventListener("click", () => handleAction(cancelFn, "ACCOUNT", "Account deletion request cancelled.", cancelAccountBtn));
+
+    document.getElementById("signInBtn").addEventListener("click", async () => {
+      authError.textContent = "";
+      try { await signInWithPopup(auth, googleProvider); }
+      catch (err) { authError.textContent = err.message || "Sign-in failed."; }
+    });
+    document.getElementById("signOutBtn").addEventListener("click", () => signOut(auth));
+
+    onAuthStateChanged(auth, (user) => {
+      if (unsubData) { unsubData(); unsubData = null; }
+      if (unsubAccount) { unsubAccount(); unsubAccount = null; }
+      if (!user) {
+        signedOutView.classList.remove("hidden");
+        signedInView.classList.add("hidden");
+        return;
+      }
+      signedOutView.classList.add("hidden");
+      signedInView.classList.remove("hidden");
+      userEmail.textContent = `Signed in as ${user.email}`;
+
+      unsubData = onSnapshot(doc(db, "deletionRequests", `${user.uid}_DATA`), (snap) => {
+        const pending = snap.exists() && snap.data()?.status === "PENDING";
+        toggleState(pending, dataStatus, reqDataBtn, cancelDataBtn);
+      });
+      unsubAccount = onSnapshot(doc(db, "deletionRequests", `${user.uid}_ACCOUNT`), (snap) => {
+        const pending = snap.exists() && snap.data()?.status === "PENDING";
+        toggleState(pending, accountStatus, reqAccountBtn, cancelAccountBtn);
+      });
+    });
+  </script>
+</body>
+</html>

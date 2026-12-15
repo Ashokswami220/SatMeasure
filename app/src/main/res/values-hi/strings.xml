@@ -11,12 +11,12 @@
     <string name="dialog_text_clear_architecture">यह मैप से पूर्ण वास्तुकला को स्थायी रूप से हटा देगा। क्या आप आगे बढ़ना चाहते हैं?</string>
     <string name="action_clear">मिटाएँ</string>
     <string name="dialog_text_wipe_warning">यह सभी डेटा या वास्तुकला मिटा देगा</string>
-    <string name="dialog_title_delete_data">डेटा हटाएँ</string>
-    <string name="dialog_text_delete_data">क्या आप सुनिश्चित हैं कि आप अपने सभी सहेजे गए माप हटाना चाहते हैं? यह क्रिया वापस नहीं ली जा सकती।</string>
+    <string name="dialog_title_delete_data">डेटा हटाने का अनुरोध</string>
+    <string name="dialog_text_delete_data">क्या आप अपने सभी सहेजे गए माप हटाना चाहते हैं? आपका डेटा 7 कार्यदिवसों के भीतर स्थायी रूप से हटा दिया जाएगा।</string>
     <string name="action_delete">हटाएँ</string>
-    <string name="dialog_title_delete_account">खाता हटाएँ</string>
-    <string name="dialog_text_delete_account">क्या आप सुनिश्चित हैं कि आप अपना खाता स्थायी रूप से हटाना चाहते हैं? यह क्रिया वापस नहीं ली जा सकती।</string>
-    <string name="dialog_button_delete_account">खाता हटाएँ</string>
+    <string name="dialog_title_delete_account">खाता हटाने का अनुरोध</string>
+    <string name="dialog_text_delete_account">क्या आप अपना खाता और सभी सहेजा गया डेटा स्थायी रूप से हटाना चाहते हैं? आपका खाता 7 कार्यदिवसों के भीतर हटा दिया जाएगा।</string>
+    <string name="dialog_button_delete_account">अनुरोध भेजें</string>
 
     <string name="dialog_title_save_measurement">माप सहेजें</string>
     <string name="dialog_text_save_measurement">इस माप के लिए एक कस्टम नाम दर्ज करें:</string>
@@ -199,4 +199,29 @@
     <string name="msg_no_places_found">कोई स्थान नहीं मिला।</string>
     <string name="label_coordinates">निर्देशांक</string>
     <string name="cd_clear_search_pin">खोजा गया स्थान हटाएँ</string>
+    <string name="dialog_title_sign_in_required">Google से साइन इन करें</string>
+    <string name="dialog_text_sign_in_for_save">अपने प्लॉट को क्लाउड में सहेजने और अन्य डिवाइस पर एक्सेस करने के लिए Google से साइन इन करें।</string>
+    <string name="dialog_text_sign_in_for_pdf">अपनी माप रिपोर्ट PDF के रूप में निर्यात करने के लिए Google से साइन इन करें।</string>
+    <string name="action_continue_with_google">Google के साथ जारी रखें</string>
+    <string name="dialog_title_cloud_limit_reached">मुफ्त क्लाउड सीमा पूरी हो गई</string>
+    <string name="dialog_text_cloud_limit_reached">आपके पास %1$d सहेजे गए प्लॉट हैं (मुफ्त प्लान में %2$d शामिल हैं)। स्लॉट खाली करने के लिए कोई पुराना प्लॉट हटाएँ, यह प्लॉट सहेजने के लिए एक छोटा विज्ञापन देखें, या असीमित क्लाउड सेव के लिए Pro में अपग्रेड करें।</string>
+    <string name="dialog_title_pdf_limit_reached">मासिक मुफ्त PDF सीमा पूरी हो गई</string>
+    <string name="dialog_text_pdf_limit_reached">आपने इस महीने %2$d में से %1$d मुफ्त PDF निर्यात किए हैं। एक और PDF के लिए छोटा विज्ञापन देखें, या असीमित और बिना वॉटरमार्क PDF के लिए Pro में अपग्रेड करें।</string>
+    <string name="action_watch_ad_unlock_once">विज्ञापन देखें और एक बार अनलॉक करें</string>
+    <string name="action_upgrade_pro">Pro में अपग्रेड करें</string>
+    <string name="msg_paywall_coming_soon">Pro प्लान अगले अपडेट में आ रहे हैं!</string>
+    <string name="msg_ad_unlock_preview">एक बार अनलॉक किया गया (रिवार्डेड विज्ञापन अगले चरण में जुड़ेंगे)</string>
+    <string name="badge_pro_unlimited">PRO · असीमित</string>
+    <string name="badge_free_slots">%1$d/%2$d मुफ्त</string>
+    <string name="title_pro_active">Pro प्लान सक्रिय</string>
+    <string name="desc_pro_active">असीमित क्लाउड सेव, विज्ञापन-मुक्त और बिना वॉटरमार्क PDF अनलॉक</string>
+    <string name="dialog_text_delete_account_sub_note">नोट: खाता हटाने से आपके सहेजे गए प्लॉट और प्रोफ़ाइल हट जाते हैं, लेकिन सक्रिय Google Play सब्सक्रिप्शन अपने आप रद्द नहीं होता। कृपया पहले Play Store में सब्सक्रिप्शन रद्द करें।</string>
+    <string name="action_manage_play_subscriptions">Play सब्सक्रिप्शन प्रबंधित करें</string>
+    <string name="title_data_deletion_requested">डेटा हटाने का अनुरोध भेजा गया</string>
+    <string name="title_account_deletion_requested">खाता हटाने का अनुरोध भेजा गया</string>
+    <string name="desc_deletion_in_7_working_days">7 कार्यदिवसों के भीतर हटा दिया जाएगा</string>
+    <string name="msg_deletion_request_submitted">अनुरोध दर्ज हो गया। यह 7 कार्यदिवसों के भीतर हटा दिया जाएगा।</string>
+    <string name="msg_deletion_request_cancelled">हटाने का अनुरोध रद्द किया गया।</string>
+    <string name="error_deletion_request_failed">अनुरोध पूरा नहीं हो सका। कृपया पुनः प्रयास करें।</string>
+    <string name="msg_enable_location_services">कृपया अपने फ़ोन की लोकेशन (GPS) चालू करें।</string>
 </resources>

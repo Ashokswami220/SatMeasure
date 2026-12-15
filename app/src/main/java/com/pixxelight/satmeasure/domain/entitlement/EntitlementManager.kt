@@ -1,0 +1,115 @@
+package com.pixxelight.satmeasure.domain.entitlement
+
+import com.pixxelight.satmeasure.data.auth.AuthRepository
+import com.pixxelight.satmeasure.data.auth.firestoreUserKey
+import com.pixxelight.satmeasure.data.remote.PlotRepository
+import com.pixxelight.satmeasure.data.remote.UserRepository
+import com.pixxelight.satmeasure.data.settings.SettingsRepository
+import com.pixxelight.satmeasure.domain.model.EntitlementState
+import com.pixxelight.satmeasure.domain.model.QuotaDecision
+import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
+import com.pixxelight.satmeasure.domain.model.UsageStats
+import com.pixxelight.satmeasure.domain.model.UserProfile
+import kotlinx.coroutines.CoroutineScope
+import kotlinx.coroutines.Dispatchers
+import kotlinx.coroutines.ExperimentalCoroutinesApi
+import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.SharingStarted
+import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.combine
+import kotlinx.coroutines.flow.flatMapLatest
+import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.stateIn
+import javax.inject.Inject
+import javax.inject.Singleton
+
+/**
+ * Single source of truth for plan status, cloud save slots, and monthly PDF export quotas.
+ */
+@OptIn(ExperimentalCoroutinesApi::class)
+@Singleton
+class EntitlementManager @Inject constructor(
+    private val authRepository: AuthRepository,
+    private val userRepository: UserRepository,
+    private val plotRepository: PlotRepository,
+    private val settingsRepository: SettingsRepository
+) {
+    private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
+    private val userProfileFlow: StateFlow<UserProfile?> =
+        authRepository.currentUserFlow
+            .flatMapLatest { user ->
+                if (user == null) flowOf(null) else userRepository.observeUserProfile(user.firestoreUserKey())
+            }
+            .stateIn(scope, SharingStarted.Eagerly, null)
+
+    private val savedPlotCountFlow: StateFlow<Int> =
+        authRepository.currentUserFlow
+            .flatMapLatest { user ->
+                if (user == null) flowOf(0)
+                else plotRepository.observePlots(user.firestoreUserKey()).let { flow ->
+                    combine(flow) { arrays -> arrays[0].size }
+                }
+            }
+            .stateIn(scope, SharingStarted.Eagerly, 0)
+
+    val state: StateFlow<EntitlementState> = combine(
+        authRepository.currentUserFlow,
+        userProfileFlow,
+        savedPlotCountFlow,
+        settingsRepository.debugForceProFlow
+    ) { user, profile, plotCount, debugForcePro ->
+        val currentMonth = EntitlementEvaluator.currentIstYearMonth()
+        val isPro = EntitlementEvaluator.isProActive(
+            profile = profile,
+            debugForcePro = debugForcePro
+        )
+        EntitlementState(
+            isSignedIn = user != null,
+            isPro = isPro,
+            plan = if (debugForcePro && (profile?.plan == null || profile.plan == SubscriptionPlan.FREE)) {
+                SubscriptionPlan.PRO
+            } else {
+                profile?.plan ?: SubscriptionPlan.FREE
+            },
+            proExpiresAtMillis = profile?.proExpiresAtMillis,
+            savedPlotsCount = plotCount,
+            freeCloudSaveLimit = EntitlementEvaluator.FREE_CLOUD_SAVE_LIMIT,
+            monthlyPdfCount = EntitlementEvaluator.effectiveMonthlyPdfCount(
+                profile?.usage,
+                currentMonth
+            ),
+            freeMonthlyPdfLimit = EntitlementEvaluator.FREE_MONTHLY_PDF_LIMIT,
+            currentIstMonth = currentMonth,
+            debugForcePro = debugForcePro
+        )
+    }.stateIn(
+        scope = scope,
+        started = SharingStarted.Eagerly,
+        initialValue = EntitlementState(
+            isSignedIn = authRepository.currentUser != null,
+            currentIstMonth = EntitlementEvaluator.currentIstYearMonth()
+        )
+    )
+
+    fun evaluateCloudSave(isUpdatingExistingPlot: Boolean): QuotaDecision {
+        val current = state.value
+        return EntitlementEvaluator.evaluateCloudSave(
+            isSignedIn = current.isSignedIn,
+            isPro = current.isPro,
+            currentSavedPlotsCount = current.savedPlotsCount,
+            isUpdatingExistingPlot = isUpdatingExistingPlot
+        )
+    }
+
+    fun evaluatePdfExport(): QuotaDecision {
+        val current = state.value
+        val currentMonth = EntitlementEvaluator.currentIstYearMonth()
+        return EntitlementEvaluator.evaluatePdfExport(
+            isSignedIn = current.isSignedIn,
+            isPro = current.isPro,
+            usage = UsageStats(current.currentIstMonth, current.monthlyPdfCount),
+            currentIstMonth = currentMonth
+        )
+    }
+}
