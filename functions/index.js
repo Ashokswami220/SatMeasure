@@ -16,20 +16,31 @@ function isSuperAdminAuth(auth) {
   return SUPER_ADMIN_EMAILS.has(String(auth.token.email).toLowerCase());
 }
 
+function resolveUserKey(email, uid) {
+  const normalized = String(email || "").trim().toLowerCase();
+  return normalized || uid;
+}
+
 /**
  * Executes the actual data or account deletion using Firebase Admin SDK.
- * Phase 4 note: When RevenueCat is connected, also delete the RevenueCat subscriber record
- * for ACCOUNT deletions before deleting Firebase Auth.
+ * Cleans both the readable `users/{email}` doc and any legacy `users/{uid}` doc,
+ * and revokes refresh tokens before deleting Firebase Auth so active devices are
+ * immediately invalidated on reload / token refresh.
  */
-async function executeDeletion(uid, type) {
+async function executeDeletion(uid, userKey, type) {
   const db = admin.firestore();
-  const userDocRef = db.collection("users").doc(uid);
+  const keysToDelete = Array.from(new Set([userKey, uid].filter(Boolean)));
 
   if (type === "DATA") {
-    await db.recursiveDelete(userDocRef.collection("plots"));
+    for (const key of keysToDelete) {
+      await db.recursiveDelete(db.collection("users").doc(key).collection("plots"));
+    }
   } else if (type === "ACCOUNT") {
-    await db.recursiveDelete(userDocRef);
+    for (const key of keysToDelete) {
+      await db.recursiveDelete(db.collection("users").doc(key));
+    }
     try {
+      await admin.auth().revokeRefreshTokens(uid);
       await admin.auth().deleteUser(uid);
     } catch (err) {
       if (err.code !== "auth/user-not-found") {
@@ -40,8 +51,7 @@ async function executeDeletion(uid, type) {
 }
 
 /**
- * Called by a signed-in user (Android app or satmeasure.pixxelight.com/delete-account)
- * to submit a DATA or ACCOUNT deletion request.
+ * Called by a signed-in user to submit a DATA or ACCOUNT deletion request.
  * Auto-approval occurs silently after 7 days if super admin takes no action.
  */
 exports.submitDeletionRequest = onCall(async (request) => {
@@ -58,16 +68,19 @@ exports.submitDeletionRequest = onCall(async (request) => {
   const source = String(request.data?.source || "android");
   const db = admin.firestore();
   const userRecord = await admin.auth().getUser(uid);
-  const plotsCountSnap = await db.collection("users").doc(uid).collection("plots").count().get();
+  const userKey = resolveUserKey(userRecord.email, uid);
+
+  const plotsCountSnap = await db.collection("users").doc(userKey).collection("plots").count().get();
   const plotCount = plotsCountSnap.data().count || 0;
 
   const nowMs = Date.now();
-  const requestId = `${uid}_${type}`;
+  const requestId = `${userKey}_${type}`;
   const reqRef = db.collection("deletionRequests").doc(requestId);
 
   await reqRef.set({
     id: requestId,
     uid,
+    userKey,
     userEmail: userRecord.email || "",
     userName: userRecord.displayName || "",
     type,
@@ -99,7 +112,9 @@ exports.cancelDeletionRequest = onCall(async (request) => {
   }
 
   const db = admin.firestore();
-  const requestId = `${uid}_${type}`;
+  const userRecord = await admin.auth().getUser(uid);
+  const userKey = resolveUserKey(userRecord.email, uid);
+  const requestId = `${userKey}_${type}`;
   const reqRef = db.collection("deletionRequests").doc(requestId);
   const snap = await reqRef.get();
 
@@ -110,14 +125,14 @@ exports.cancelDeletionRequest = onCall(async (request) => {
   await reqRef.update({
     status: "CANCELLED",
     resolvedAt: admin.firestore.Timestamp.now(),
-    resolvedBy: uid,
+    resolvedBy: userKey,
   });
 
   return { success: true };
 });
 
 /**
- * Super Admin endpoint (used by satmeasure.pixxelight.com/admin) to immediately APPROVE or REJECT
+ * Super Admin endpoint (used by satmeasure.pixxelight.com/adminosuper) to immediately APPROVE or REJECT
  * a pending deletion request.
  */
 exports.adminReviewDeletionRequest = onCall(async (request) => {
@@ -147,9 +162,10 @@ exports.adminReviewDeletionRequest = onCall(async (request) => {
   }
 
   const adminEmail = request.auth.token.email;
+  const userKey = resolveUserKey(data.userEmail || data.userKey, data.uid);
 
   if (action === "APPROVE") {
-    await executeDeletion(data.uid, data.type);
+    await executeDeletion(data.uid, userKey, data.type);
     await reqRef.update({
       status: "APPROVED",
       adminNote,
@@ -190,8 +206,9 @@ exports.processExpiredDeletionRequests = onSchedule(
 
     for (const doc of expiredSnap.docs) {
       const data = doc.data();
+      const userKey = resolveUserKey(data.userEmail || data.userKey, data.uid);
       try {
-        await executeDeletion(data.uid, data.type);
+        await executeDeletion(data.uid, userKey, data.type);
         await doc.ref.update({
           status: "AUTO_APPROVED",
           resolvedAt: admin.firestore.Timestamp.now(),

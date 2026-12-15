@@ -53,6 +53,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.map.MapViewModel
@@ -206,9 +207,9 @@ fun SavedScreen(
                                 onNavigateToMap()
                             },
                             onShare = {
-                                authState.currentUser?.uid?.let { uid ->
+                                authState.currentUser?.firestoreUserKey()?.let { ownerKey ->
                                     val shareUrl =
-                                        "https://satmeasure.pixxelight.com/share?plotId=${record.id}&ownerId=$uid"
+                                        "https://satmeasure.pixxelight.com/share?plotId=${record.id}&ownerId=$ownerKey"
                                     val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND
                                         putExtra(

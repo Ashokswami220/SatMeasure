@@ -3,6 +3,7 @@ package com.pixxelight.satmeasure.ui.settings
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.auth.AuthRepository
+import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.remote.DeletionRequestRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
@@ -46,7 +47,7 @@ class SettingsViewModel @Inject constructor(
     private val pendingRequestsFlow = authRepository.currentUserFlow
         .flatMapLatest { user ->
             if (user == null) flowOf(null to null)
-            else deletionRequestRepository.observePendingRequests(user.uid)
+            else deletionRequestRepository.observePendingRequests(user.firestoreUserKey())
         }
 
     private val basePrefsFlow = combine(

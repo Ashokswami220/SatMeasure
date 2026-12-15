@@ -92,8 +92,10 @@ class ExportViewModel @Inject constructor(
                 false
             }
             if (ok) {
-                authRepository.currentUser?.uid?.let { uid ->
-                    userRepository.incrementMonthlyPdfCount(uid)
+                if (authRepository.validateSession()) {
+                    authRepository.currentFirestoreUserKey?.let { userKey ->
+                        userRepository.incrementMonthlyPdfCount(userKey)
+                    }
                 }
             }
             withContext(Dispatchers.Main) {

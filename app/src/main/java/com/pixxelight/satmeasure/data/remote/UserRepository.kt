@@ -5,6 +5,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
 import com.google.firebase.firestore.SetOptions
+import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementEvaluator
 import com.pixxelight.satmeasure.domain.model.BusinessProfile
 import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
@@ -34,19 +35,20 @@ class UserRepository @Inject constructor(
     }
 
     /**
-     * Stores human-readable identity metadata (`email`, `displayName`, `photoUrl`, `updatedAt`)
-     * on `users/{uid}` so accounts are clearly identifiable in Firestore Console & Admin Panel.
+     * Stores human-readable identity metadata (`uid`, `email`, `displayName`, `photoUrl`, `updatedAt`)
+     * on `users/{email}` so accounts are clearly identifiable in Firestore Console & Admin Panel.
      * Never touches server-only `plan` or `proExpiresAt` fields.
      */
     suspend fun syncUserIdentity(user: FirebaseUser): Result<Unit> {
         return try {
             val payload = mapOf(
+                "uid" to user.uid,
                 "email" to (user.email ?: ""),
                 "displayName" to (user.displayName ?: ""),
                 "photoUrl" to (user.photoUrl?.toString() ?: ""),
                 "updatedAt" to System.currentTimeMillis()
             )
-            userDoc(user.uid).set(payload, SetOptions.merge()).await()
+            userDoc(user.firestoreUserKey()).set(payload, SetOptions.merge()).await()
             Result.success(Unit)
         } catch (e: Exception) {
             Result.failure(e)

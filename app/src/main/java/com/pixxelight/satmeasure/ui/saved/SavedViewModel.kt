@@ -3,6 +3,7 @@ package com.pixxelight.satmeasure.ui.saved
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.auth.AuthRepository
+import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.remote.PlotRepository
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
@@ -31,21 +32,21 @@ class SavedViewModel @Inject constructor(
         authRepository.currentUserFlow
             .flatMapLatest { user ->
                 if (user == null) flowOf(emptyList())
-                else plotRepository.observePlots(user.uid)
+                else plotRepository.observePlots(user.firestoreUserKey())
             }
             .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), emptyList())
 
     fun deletePlot(plotId: String) {
-        val uid = authRepository.currentUser?.uid ?: return
+        val userKey = authRepository.currentFirestoreUserKey ?: return
         viewModelScope.launch {
-            plotRepository.deletePlot(uid, plotId)
+            plotRepository.deletePlot(userKey, plotId)
         }
     }
 
     fun deleteAllPlots() {
-        val uid = authRepository.currentUser?.uid ?: return
+        val userKey = authRepository.currentFirestoreUserKey ?: return
         viewModelScope.launch {
-            plotRepository.deleteAllPlots(uid)
+            plotRepository.deleteAllPlots(userKey)
         }
     }
 }

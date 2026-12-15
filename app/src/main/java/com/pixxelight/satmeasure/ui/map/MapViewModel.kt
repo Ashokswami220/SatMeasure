@@ -2,9 +2,11 @@ package com.pixxelight.satmeasure.ui.map
 
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.model.PointData
 import com.pixxelight.satmeasure.data.remote.PlotRepository
+import com.pixxelight.satmeasure.data.settings.LastLocationStore
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
 import com.pixxelight.satmeasure.domain.geo.MathHelpers
 import com.pixxelight.satmeasure.domain.model.EntitlementState
@@ -111,12 +113,16 @@ sealed class MapAction {
 @HiltViewModel
 class MapViewModel @Inject constructor(
     private val plotRepository: PlotRepository,
-    private val entitlementManager: EntitlementManager
+    private val entitlementManager: EntitlementManager,
+    private val authRepository: AuthRepository,
+    private val lastLocationStore: LastLocationStore
 ) : ViewModel() {
 
     companion object {
         private const val MAX_UNSIMPLIFIED_DRAW_POINTS = 500
     }
+
+    val initialCachedLocation: GeoPoint? = lastLocationStore.getLastLocation()
 
     private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
@@ -198,6 +204,13 @@ class MapViewModel @Inject constructor(
         onResult: (Boolean, String) -> Unit
     ) {
         viewModelScope.launch {
+            val isSessionValid = authRepository.validateSession()
+            val activeUserKey = authRepository.currentFirestoreUserKey
+            if (!isSessionValid || activeUserKey == null) {
+                onResult(false, "Your session has ended. Please sign in again.")
+                return@launch
+            }
+
             val currentPoints = getCurrentPoints()
             if (currentPoints.isEmpty()) {
                 onResult(false, "No points to save")
@@ -209,7 +222,7 @@ class MapViewModel @Inject constructor(
 
             val record = MeasurementRecord(
                 id = _uiState.value.loadedMeasurementId ?: "",
-                userId = userId,
+                userId = activeUserKey,
                 name = name,
                 timestamp = System.currentTimeMillis(),
                 areaSqMeters = areaSqMeters,
@@ -219,7 +232,7 @@ class MapViewModel @Inject constructor(
                 mapStyleId = mapStyleId
             )
 
-            val result = plotRepository.savePlot(userId, record)
+            val result = plotRepository.savePlot(activeUserKey, record)
             if (result.isSuccess) {
                 _uiState.update {
                     it.copy(
@@ -237,8 +250,11 @@ class MapViewModel @Inject constructor(
 
     fun onAction(action: MapAction) {
         when (action) {
-            is MapAction.SetCurrentUserLocation -> _uiState.update {
-                it.copy(currentUserLocation = action.location)
+            is MapAction.SetCurrentUserLocation -> {
+                action.location?.let { lastLocationStore.saveLastLocation(it) }
+                _uiState.update {
+                    it.copy(currentUserLocation = action.location)
+                }
             }
 
             is MapAction.SetCameraTargetBounds -> _uiState.update {

@@ -1,6 +1,7 @@
 package com.pixxelight.satmeasure.domain.entitlement
 
 import com.pixxelight.satmeasure.data.auth.AuthRepository
+import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.remote.PlotRepository
 import com.pixxelight.satmeasure.data.remote.UserRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
@@ -38,7 +39,7 @@ class EntitlementManager @Inject constructor(
     private val userProfileFlow: StateFlow<UserProfile?> =
         authRepository.currentUserFlow
             .flatMapLatest { user ->
-                if (user == null) flowOf(null) else userRepository.observeUserProfile(user.uid)
+                if (user == null) flowOf(null) else userRepository.observeUserProfile(user.firestoreUserKey())
             }
             .stateIn(scope, SharingStarted.Eagerly, null)
 
@@ -46,7 +47,7 @@ class EntitlementManager @Inject constructor(
         authRepository.currentUserFlow
             .flatMapLatest { user ->
                 if (user == null) flowOf(0)
-                else plotRepository.observePlots(user.uid).let { flow ->
+                else plotRepository.observePlots(user.firestoreUserKey()).let { flow ->
                     combine(flow) { arrays -> arrays[0].size }
                 }
             }

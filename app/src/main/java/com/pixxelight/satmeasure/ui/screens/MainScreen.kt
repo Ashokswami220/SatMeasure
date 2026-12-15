@@ -40,6 +40,7 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.google.android.gms.maps.GoogleMap
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.domain.model.QuotaDecision
+import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.bars.MainTopControls
 import com.pixxelight.satmeasure.ui.components.dialogs.ExportPdfDialog
@@ -262,7 +263,7 @@ fun MainScreen(
             onDismiss = { setShowSaveDialog(false) },
             onSave = { name ->
                 setShowSaveDialog(false)
-                val userId = authState.currentUser?.uid ?: return@SaveMeasurementDialog
+                val userId = authState.currentUser?.firestoreUserKey() ?: return@SaveMeasurementDialog
                 mapViewModel.saveMeasurement(
                     name = name,
                     userId = userId,

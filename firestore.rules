@@ -7,14 +7,24 @@ service cloud.firestore {
       return request.auth != null;
     }
 
-    function isOwner(uid) {
-      return isSignedIn() && request.auth.uid == uid;
+    function normalizedEmail() {
+      return isSignedIn() && request.auth.token.email is string
+        ? request.auth.token.email.lower()
+        : '';
+    }
+
+    // Supports human-readable email document IDs (`users/user@gmail.com`) as well as legacy UID IDs.
+    function isOwner(userKey) {
+      return isSignedIn() && (
+        request.auth.uid == userKey ||
+        (request.auth.token.email_verified == true && normalizedEmail() == userKey)
+      );
     }
 
     function isSuperAdmin() {
       return isSignedIn()
         && request.auth.token.email_verified == true
-        && request.auth.token.email == 'swamiashok2228@gmail.com';
+        && normalizedEmail() == 'swamiashok2228@gmail.com';
     }
 
     function isValidUsageMap(usage) {
@@ -40,21 +50,21 @@ service cloud.firestore {
     }
 
     function allowedUserClientKeys() {
-      return ['usage', 'businessProfile', 'email', 'displayName', 'photoUrl', 'updatedAt'];
+      return ['uid', 'usage', 'businessProfile', 'email', 'displayName', 'photoUrl', 'updatedAt'];
     }
 
-    match /users/{uid} {
-      allow read: if isOwner(uid) || isSuperAdmin();
+    match /users/{userKey} {
+      allow read: if isOwner(userKey) || isSuperAdmin();
 
       // Clients may initialize profile identity, usage, or businessProfile — never plan or proExpiresAt.
-      allow create: if isOwner(uid)
+      allow create: if isOwner(userKey)
         && request.resource.data.keys().hasOnly(allowedUserClientKeys())
         && (!('usage' in request.resource.data)
             || (isValidUsageMap(request.resource.data.usage)
                 && request.resource.data.usage.pdfCount <= 1));
 
       // Clients may never modify plan or proExpiresAt (server / webhook only).
-      allow update: if isOwner(uid)
+      allow update: if isOwner(userKey)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedUserClientKeys())
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['usage'])
             || isValidUsageUpdate());
@@ -64,14 +74,16 @@ service cloud.firestore {
 
       match /plots/{plotId} {
         allow read: if isSignedIn();
-        allow create, update, delete: if isOwner(uid);
+        allow create, update, delete: if isOwner(userKey);
       }
     }
 
     match /deletionRequests/{requestId} {
-      // Deterministic IDs `{uid}_DATA` and `{uid}_ACCOUNT` allow safe live listening even before doc exists.
+      // Deterministic readable IDs `{email}_DATA` and `{email}_ACCOUNT` (plus legacy `{uid}_*`).
       allow read: if isSuperAdmin()
         || (isSignedIn() && (
+            requestId == normalizedEmail() + '_DATA' ||
+            requestId == normalizedEmail() + '_ACCOUNT' ||
             requestId == request.auth.uid + '_DATA' ||
             requestId == request.auth.uid + '_ACCOUNT'
         ));
