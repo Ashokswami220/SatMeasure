@@ -27,6 +27,7 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.PersonRemove
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.Icon
@@ -241,6 +242,8 @@ fun AccountCard(
     hasPendingDataRequest: Boolean,
     hasPendingAccountRequest: Boolean,
     isBusy: Boolean,
+    showAdPrivacyOptions: Boolean = false,
+    onAdPrivacyOptionsClick: () -> Unit = {},
     onDeleteDataClick: () -> Unit,
     onCancelDataRequestClick: () -> Unit,
     onDeleteAccountClick: () -> Unit,
@@ -390,6 +393,54 @@ fun AccountCard(
                             enabled = !isBusy
                         ) {
                             Text(stringResource(id = R.string.action_cancel))
+                        }
+                    }
+                }
+            }
+
+            if (showAdPrivacyOptions) {
+                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.corner_sm)))
+                Card(
+                    onClick = onAdPrivacyOptionsClick,
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .height(dimensionResource(id = R.dimen.dimen_70))
+                        .padding(horizontal = dimensionResource(id = R.dimen.corner_sm)),
+                    shape = CircleShape,
+                    colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background)
+                ) {
+                    Row(
+                        modifier = Modifier
+                            .fillMaxSize()
+                            .padding(horizontal = dimensionResource(id = R.dimen.corner_sm)),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Box(
+                            modifier = Modifier
+                                .size(dimensionResource(id = R.dimen.icon_xl))
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.surfaceContainerHigh),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            Icon(
+                                Icons.Outlined.PrivacyTip,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(dimensionResource(id = R.dimen.text_xxxl))
+                            )
+                        }
+                        Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_md)))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(id = R.string.title_ad_privacy_options),
+                                style = MaterialTheme.typography.bodyLarge,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = stringResource(id = R.string.desc_ad_privacy_options),
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
                         }
                     }
                 }

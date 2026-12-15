@@ -27,13 +27,36 @@ android {
             localProperties.load(localPropertiesFile.inputStream())
         }
         val mapsApiKey = localProperties.getProperty("MAPS_API_KEY") ?: ""
+        val releaseAdMobAppId = localProperties.getProperty("ADMOB_APP_ID")
+            ?: "ca-app-pub-3940256099942544~3347511713"
+        val releaseRewardedCloudSaveId = localProperties.getProperty("ADMOB_REWARDED_CLOUD_SAVE_ID")
+            ?: "ca-app-pub-3940256099942544/5224354917"
+        val releaseRewardedPdfExportId = localProperties.getProperty("ADMOB_REWARDED_PDF_EXPORT_ID")
+            ?: "ca-app-pub-3940256099942544/5224354917"
 
         // Expose API key safely to Manifest and Kotlin BuildConfig (for Places SDK init)
         manifestPlaceholders["MAPS_API_KEY"] = mapsApiKey
+        manifestPlaceholders["ADMOB_APP_ID"] = releaseAdMobAppId
         buildConfigField("String", "MAPS_API_KEY", "\"$mapsApiKey\"")
+        buildConfigField("String", "ADMOB_REWARDED_CLOUD_SAVE_ID", "\"$releaseRewardedCloudSaveId\"")
+        buildConfigField("String", "ADMOB_REWARDED_PDF_EXPORT_ID", "\"$releaseRewardedPdfExportId\"")
     }
 
     buildTypes {
+        debug {
+            // Always use Google's official AdMob test IDs in debug builds to prevent invalid traffic.
+            manifestPlaceholders["ADMOB_APP_ID"] = "ca-app-pub-3940256099942544~3347511713"
+            buildConfigField(
+                "String",
+                "ADMOB_REWARDED_CLOUD_SAVE_ID",
+                "\"ca-app-pub-3940256099942544/5224354917\""
+            )
+            buildConfigField(
+                "String",
+                "ADMOB_REWARDED_PDF_EXPORT_ID",
+                "\"ca-app-pub-3940256099942544/5224354917\""
+            )
+        }
         release {
             isMinifyEnabled = false
             proguardFiles(
@@ -75,6 +98,10 @@ dependencies {
     implementation(libs.maps.compose)
     implementation(libs.play.services.maps)
     implementation(libs.places)
+
+    // Google AdMob & UMP Consent SDK (Rewarded Ads only)
+    implementation(libs.play.services.ads)
+    implementation(libs.user.messaging.platform)
 
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")

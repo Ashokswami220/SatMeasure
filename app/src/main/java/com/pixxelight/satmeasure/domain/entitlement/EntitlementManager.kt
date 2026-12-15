@@ -5,6 +5,7 @@ import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.remote.PlotRepository
 import com.pixxelight.satmeasure.data.remote.UserRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
+import com.pixxelight.satmeasure.domain.model.BusinessProfile
 import com.pixxelight.satmeasure.domain.model.EntitlementState
 import com.pixxelight.satmeasure.domain.model.QuotaDecision
 import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
@@ -19,6 +20,7 @@ import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.combine
 import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
+import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
 import javax.inject.Inject
 import javax.inject.Singleton
@@ -42,6 +44,11 @@ class EntitlementManager @Inject constructor(
                 if (user == null) flowOf(null) else userRepository.observeUserProfile(user.firestoreUserKey())
             }
             .stateIn(scope, SharingStarted.Eagerly, null)
+
+    val businessProfile: StateFlow<BusinessProfile> =
+        userProfileFlow
+            .map { it?.businessProfile ?: BusinessProfile() }
+            .stateIn(scope, SharingStarted.Eagerly, BusinessProfile())
 
     private val savedPlotCountFlow: StateFlow<Int> =
         authRepository.currentUserFlow

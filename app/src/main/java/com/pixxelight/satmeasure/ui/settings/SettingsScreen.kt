@@ -1,5 +1,6 @@
 package com.pixxelight.satmeasure.ui.settings
 
+import android.app.Activity
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.compose.foundation.isSystemInDarkTheme
@@ -48,6 +49,8 @@ import com.pixxelight.satmeasure.ui.components.dialogs.DeleteDataWarningDialog
 import com.pixxelight.satmeasure.ui.settings.components.AccountCard
 import com.pixxelight.satmeasure.ui.settings.components.AppLanguageCard
 import com.pixxelight.satmeasure.ui.settings.components.AppearanceCard
+import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileDialog
+import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileSettingsCard
 import com.pixxelight.satmeasure.ui.settings.components.DebugProPreviewCard
 import com.pixxelight.satmeasure.ui.settings.components.HapticFeedbackCard
 import com.pixxelight.satmeasure.ui.settings.components.RemoveAdsCard
@@ -57,6 +60,7 @@ import com.pixxelight.satmeasure.utils.HapticHelper
 @Composable
 fun SettingsScreen(
     onBackClick: () -> Unit,
+    onOpenPaywall: () -> Unit = {},
     authViewModel: AuthViewModel,
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -73,15 +77,16 @@ fun SettingsScreen(
 
     val (showDeleteDataDialog, setShowDeleteDataDialog) = remember { mutableStateOf(false) }
     val (showDeleteAccountDialog, setShowDeleteAccountDialog) = remember { mutableStateOf(false) }
+    val (showBusinessProfileDialog, setShowBusinessProfileDialog) = remember { mutableStateOf(false) }
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
 
-    val msgPaywallComingSoon = stringResource(id = R.string.msg_paywall_coming_soon)
     val msgNoUserSignedIn = stringResource(id = R.string.error_no_user_signed_in)
     val msgDeletionRequested = stringResource(id = R.string.msg_deletion_request_submitted)
     val msgDeletionCancelled = stringResource(id = R.string.msg_deletion_request_cancelled)
     val msgDeletionFailed = stringResource(id = R.string.error_deletion_request_failed)
+    val msgBusinessProfileSaved = stringResource(id = R.string.msg_business_profile_saved)
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -154,10 +159,28 @@ fun SettingsScreen(
                         isPro = uiState.entitlement.isPro,
                         onClick = {
                             HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                            Toast.makeText(context, msgPaywallComingSoon, Toast.LENGTH_SHORT).show()
+                            onOpenPaywall()
                         },
                         modifier = Modifier.padding(
                             vertical = dimensionResource(id = R.dimen.text_sm)
+                        )
+                    )
+
+                    BusinessProfileSettingsCard(
+                        isPro = uiState.entitlement.isPro,
+                        businessProfile = uiState.businessProfile,
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            if (!uiState.entitlement.isPro) {
+                                onOpenPaywall()
+                            } else if (authState.currentUser == null) {
+                                Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
+                            } else {
+                                setShowBusinessProfileDialog(true)
+                            }
+                        },
+                        modifier = Modifier.padding(
+                            vertical = dimensionResource(id = R.dimen.spacing_xs)
                         )
                     )
 
@@ -186,6 +209,12 @@ fun SettingsScreen(
                         hasPendingDataRequest = uiState.pendingDataRequest != null,
                         hasPendingAccountRequest = uiState.pendingAccountRequest != null,
                         isBusy = uiState.isSubmittingRequest,
+                        showAdPrivacyOptions = uiState.isPrivacyOptionsRequired,
+                        onAdPrivacyOptionsClick = {
+                            (context as? Activity)?.let { act ->
+                                settingsViewModel.showPrivacyOptionsForm(act)
+                            }
+                        },
                         onDeleteDataClick = {
                             if (authState.currentUser == null) {
                                 Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
@@ -254,6 +283,28 @@ fun SettingsScreen(
                 }
             }
         }
+    }
+
+    if (showBusinessProfileDialog) {
+        BusinessProfileDialog(
+            initialProfile = uiState.businessProfile,
+            isSaving = uiState.isSubmittingRequest,
+            onDismiss = { setShowBusinessProfileDialog(false) },
+            onSave = { updated ->
+                settingsViewModel.saveBusinessProfile(updated) { ok, err ->
+                    if (ok) {
+                        setShowBusinessProfileDialog(false)
+                        Toast.makeText(context, msgBusinessProfileSaved, Toast.LENGTH_SHORT).show()
+                    } else {
+                        Toast.makeText(
+                            context,
+                            err ?: msgDeletionFailed,
+                            Toast.LENGTH_SHORT
+                        ).show()
+                    }
+                }
+            }
+        )
     }
 
     if (showDeleteDataDialog) {

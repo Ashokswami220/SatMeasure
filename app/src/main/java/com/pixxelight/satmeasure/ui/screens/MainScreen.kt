@@ -1,5 +1,6 @@
 package com.pixxelight.satmeasure.ui.screens
 
+import android.app.Activity
 import android.content.res.Configuration
 import android.widget.Toast
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -39,6 +40,8 @@ import androidx.compose.ui.unit.Dp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.google.android.gms.maps.GoogleMap
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.ads.AdPlacement
+import com.pixxelight.satmeasure.data.ads.RewardedAdOutcome
 import com.pixxelight.satmeasure.domain.model.QuotaDecision
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
@@ -89,12 +92,18 @@ fun MainScreen(
     val density = LocalDensity.current
     val authState by authViewModel.uiState.collectAsState()
     val mapUiState by mapViewModel.uiState.collectAsState()
+    val isLoadingAd by mapViewModel.isLoadingAd.collectAsState()
 
     val msgPdfExportedSuccessfully = stringResource(R.string.msg_pdf_exported_successfully)
     val msgFailedToSavePdf = stringResource(R.string.msg_failed_to_save_pdf)
     val msgGeneratingPdf = stringResource(R.string.msg_generating_pdf)
-    val msgPaywallComingSoon = stringResource(R.string.msg_paywall_coming_soon)
-    val msgAdUnlockPreview = stringResource(R.string.msg_ad_unlock_preview)
+    val msgAdIncomplete = stringResource(R.string.msg_ad_watch_incomplete)
+    val msgAdUnavailableGrace = stringResource(R.string.msg_ad_unavailable_grace)
+
+    // Preload rewarded ads when the map opens so quota unlocks feel instant
+    LaunchedEffect(Unit) {
+        mapViewModel.preloadRewardedAds()
+    }
 
     val (showSaveDialog, setShowSaveDialog) = remember { mutableStateOf(false) }
     val (showExportDialog, setShowExportDialog) = remember { mutableStateOf(false) }
@@ -235,23 +244,54 @@ fun MainScreen(
         )
     }
 
-    // Quota Limit Gate (Phase 2 preview hook -> Phase 3 connects AdMob Rewarded Ad & Paywall)
+    // Quota Limit Gate -> Real AdMob Rewarded Ad (with graceful fallback) & Paywall navigation
     quotaDialog?.let { payload ->
         QuotaLimitDialog(
             type = payload.type,
             currentCount = payload.currentCount,
             limit = payload.limit,
+            isLoadingAd = isLoadingAd,
             onWatchAdToUnlock = {
-                quotaDialog = null
-                Toast.makeText(context, msgAdUnlockPreview, Toast.LENGTH_SHORT).show()
-                when (payload.type) {
-                    QuotaLimitType.CLOUD_SAVE -> setShowSaveDialog(true)
-                    QuotaLimitType.MONTHLY_PDF -> setShowExportDialog(true)
+                val activity = context as? Activity
+                val placement = when (payload.type) {
+                    QuotaLimitType.CLOUD_SAVE -> AdPlacement.CLOUD_SAVE
+                    QuotaLimitType.MONTHLY_PDF -> AdPlacement.PDF_EXPORT
+                }
+                if (activity == null) {
+                    quotaDialog = null
+                    when (payload.type) {
+                        QuotaLimitType.CLOUD_SAVE -> setShowSaveDialog(true)
+                        QuotaLimitType.MONTHLY_PDF -> setShowExportDialog(true)
+                    }
+                    return@QuotaLimitDialog
+                }
+                mapViewModel.showRewardedAd(activity, placement) { outcome ->
+                    quotaDialog = null
+                    when (outcome) {
+                        RewardedAdOutcome.REWARDED -> {
+                            when (payload.type) {
+                                QuotaLimitType.CLOUD_SAVE -> setShowSaveDialog(true)
+                                QuotaLimitType.MONTHLY_PDF -> setShowExportDialog(true)
+                            }
+                        }
+
+                        RewardedAdOutcome.UNAVAILABLE_FALLBACK -> {
+                            Toast.makeText(context, msgAdUnavailableGrace, Toast.LENGTH_SHORT).show()
+                            when (payload.type) {
+                                QuotaLimitType.CLOUD_SAVE -> setShowSaveDialog(true)
+                                QuotaLimitType.MONTHLY_PDF -> setShowExportDialog(true)
+                            }
+                        }
+
+                        RewardedAdOutcome.DISMISSED_WITHOUT_REWARD -> {
+                            Toast.makeText(context, msgAdIncomplete, Toast.LENGTH_SHORT).show()
+                        }
+                    }
                 }
             },
             onUpgradePro = {
                 quotaDialog = null
-                Toast.makeText(context, msgPaywallComingSoon, Toast.LENGTH_SHORT).show()
+                onNavigate(SatMesRoutes.PAYWALL)
             },
             onDismiss = { quotaDialog = null }
         )

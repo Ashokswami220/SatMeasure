@@ -9,6 +9,8 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.lifecycle.lifecycleScope
+import com.pixxelight.satmeasure.data.ads.ConsentManager
+import com.pixxelight.satmeasure.data.ads.RewardedAdRepository
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
@@ -28,6 +30,12 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var authRepository: AuthRepository
 
+    @Inject
+    lateinit var consentManager: ConsentManager
+
+    @Inject
+    lateinit var rewardedAdRepository: RewardedAdRepository
+
     private val deepLinkParams = MutableStateFlow<Pair<String?, String?>>(null to null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
@@ -35,6 +43,16 @@ class MainActivity : AppCompatActivity() {
         enableEdgeToEdge()
 
         handleDeepLink(intent)
+
+        // Gather UMP consent (EEA/UK GDPR) and initialize/preload AdMob rewarded ads once allowed.
+        consentManager.gatherConsent(this) { canRequestAds ->
+            if (canRequestAds) {
+                rewardedAdRepository.initializeAndPreload()
+            }
+        }
+        if (consentManager.canRequestAds) {
+            rewardedAdRepository.initializeAndPreload()
+        }
 
         setContent {
             val themeMode by settingsRepository.themeModeFlow.collectAsState(

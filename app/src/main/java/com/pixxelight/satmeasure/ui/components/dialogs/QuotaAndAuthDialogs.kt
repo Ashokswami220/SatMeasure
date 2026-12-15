@@ -75,6 +75,7 @@ fun QuotaLimitDialog(
     type: QuotaLimitType,
     currentCount: Int,
     limit: Int,
+    isLoadingAd: Boolean = false,
     onWatchAdToUnlock: () -> Unit,
     onUpgradePro: () -> Unit,
     onDismiss: () -> Unit
@@ -97,7 +98,7 @@ fun QuotaLimitDialog(
     }
 
     AlertDialog(
-        onDismissRequest = onDismiss,
+        onDismissRequest = { if (!isLoadingAd) onDismiss() },
         title = { Text(text = title, fontWeight = FontWeight.Bold) },
         text = {
             Column(verticalArrangement = Arrangement.spacedBy(10.dp)) {
@@ -105,18 +106,30 @@ fun QuotaLimitDialog(
                 Spacer(modifier = Modifier.height(4.dp))
                 Button(
                     onClick = onWatchAdToUnlock,
+                    enabled = !isLoadingAd,
                     modifier = Modifier.fillMaxWidth()
                 ) {
-                    Icon(
-                        imageVector = Icons.Default.PlayCircleOutline,
-                        contentDescription = null,
-                        modifier = Modifier.size(18.dp)
-                    )
-                    Spacer(modifier = Modifier.width(8.dp))
-                    Text(stringResource(id = R.string.action_watch_ad_unlock_once))
+                    if (isLoadingAd) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(id = R.string.msg_loading_ad))
+                    } else {
+                        Icon(
+                            imageVector = Icons.Default.PlayCircleOutline,
+                            contentDescription = null,
+                            modifier = Modifier.size(18.dp)
+                        )
+                        Spacer(modifier = Modifier.width(8.dp))
+                        Text(stringResource(id = R.string.action_watch_ad_unlock_once))
+                    }
                 }
                 FilledTonalButton(
                     onClick = onUpgradePro,
+                    enabled = !isLoadingAd,
                     modifier = Modifier.fillMaxWidth()
                 ) {
                     Icon(
@@ -131,7 +144,7 @@ fun QuotaLimitDialog(
         },
         confirmButton = {},
         dismissButton = {
-            TextButton(onClick = onDismiss) {
+            TextButton(onClick = onDismiss, enabled = !isLoadingAd) {
                 Text(stringResource(id = R.string.action_cancel))
             }
         }

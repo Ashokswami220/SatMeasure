@@ -9,6 +9,7 @@ import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.model.PointData
 import com.pixxelight.satmeasure.data.pdf.PdfExporter
 import com.pixxelight.satmeasure.data.remote.UserRepository
+import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
 import com.pixxelight.satmeasure.domain.model.GeoPoint
 import com.pixxelight.satmeasure.ui.components.dialogs.PdfExportOptions
 import dagger.hilt.android.lifecycle.HiltViewModel
@@ -33,7 +34,8 @@ class ExportViewModel @Inject constructor(
     @param:ApplicationContext private val appContext: Context,
     private val pdfExporter: PdfExporter,
     private val userRepository: UserRepository,
-    private val authRepository: AuthRepository
+    private val authRepository: AuthRepository,
+    private val entitlementManager: EntitlementManager
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExportUiState())
@@ -53,6 +55,8 @@ class ExportViewModel @Inject constructor(
             _uiState.update { it.copy(isExporting = true) }
             try {
                 val pointDataList = points.map { PointData(it.latitude, it.longitude) }
+                val isPro = entitlementManager.state.value.isPro
+                val businessProfile = if (isPro) entitlementManager.businessProfile.value else null
                 val file = pdfExporter.generatePdf(
                     context = appContext,
                     options = options,
@@ -60,7 +64,9 @@ class ExportViewModel @Inject constructor(
                     perimeterMeters = perimeterMeters,
                     points = pointDataList,
                     googleMap = googleMap,
-                    bottomPaddingPx = bottomPaddingPx
+                    bottomPaddingPx = bottomPaddingPx,
+                    isPro = isPro,
+                    businessProfile = businessProfile
                 )
                 _uiState.update { it.copy(isExporting = false, pendingPdfFile = file) }
                 val safeName = options.name.trim().ifBlank { "measurement" }.replace(' ', '_')
