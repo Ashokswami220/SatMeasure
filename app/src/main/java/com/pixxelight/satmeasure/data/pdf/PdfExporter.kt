@@ -2,10 +2,13 @@ package com.pixxelight.satmeasure.data.pdf
 
 import android.content.Context
 import android.graphics.Bitmap
+import android.graphics.BitmapFactory
 import android.graphics.Canvas
 import android.graphics.Color
 import android.graphics.Paint
+import android.graphics.RectF
 import android.graphics.pdf.PdfDocument
+import android.util.Base64
 import androidx.core.graphics.scale
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
@@ -13,6 +16,7 @@ import com.google.android.gms.maps.model.LatLng
 import com.google.android.gms.maps.model.LatLngBounds
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.model.PointData
+import com.pixxelight.satmeasure.domain.model.BusinessProfile
 import com.pixxelight.satmeasure.ui.components.dialogs.PdfExportOptions
 import com.pixxelight.satmeasure.utils.AreaUnit
 import com.pixxelight.satmeasure.utils.MeasurementConverter
@@ -37,7 +41,9 @@ class PdfExporter {
         perimeterMeters: Double,
         points: List<PointData>,
         googleMap: GoogleMap?,
-        bottomPaddingPx: Int = 0
+        bottomPaddingPx: Int = 0,
+        isPro: Boolean = false,
+        businessProfile: BusinessProfile? = null
     ): File {
         val snapshotBitmap = if (googleMap != null) {
             captureMapSnapshot(googleMap, points, bottomPaddingPx)
@@ -52,7 +58,9 @@ class PdfExporter {
                 areaMeters = areaMeters,
                 perimeterMeters = perimeterMeters,
                 points = points,
-                snapshotBitmap = snapshotBitmap
+                snapshotBitmap = snapshotBitmap,
+                isPro = isPro,
+                businessProfile = businessProfile
             )
         }
     }
@@ -121,40 +129,125 @@ class PdfExporter {
         return Bitmap.createBitmap(bitmap, startX, startY, cropSize, cropSize)
     }
 
+    private fun decodeLogoBitmap(base64: String?): Bitmap? {
+        if (base64.isNullOrBlank()) return null
+        return try {
+            val bytes = Base64.decode(base64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
     private fun buildPdfDocument(
         context: Context,
         options: PdfExportOptions,
         areaMeters: Double,
         perimeterMeters: Double,
         points: List<PointData>,
-        snapshotBitmap: Bitmap?
+        snapshotBitmap: Bitmap?,
+        isPro: Boolean,
+        businessProfile: BusinessProfile?
     ): File {
+        val appName = context.getString(R.string.app_name)
+        val pageWidth = 595
+        val pageHeight = 842
         val document = PdfDocument()
-        val pageInfo = PdfDocument.PageInfo.Builder(595, 842, 1).create() // A4
+        val pageInfo = PdfDocument.PageInfo.Builder(pageWidth, pageHeight, 1).create() // A4
         var currentPage = document.startPage(pageInfo)
         var canvas: Canvas = currentPage.canvas
         val paint = Paint().apply { isAntiAlias = true }
 
+        val effectiveProfile = if (isPro) businessProfile else null
+        val hasBusinessBranding = effectiveProfile != null && (
+            effectiveProfile.agency.isNotBlank() ||
+                effectiveProfile.name.isNotBlank() ||
+                effectiveProfile.phone.isNotBlank() ||
+                effectiveProfile.logoBase64.isNotBlank()
+            )
+        val brandedProfile = if (hasBusinessBranding) effectiveProfile else null
+        val logoBitmap = decodeLogoBitmap(brandedProfile?.logoBase64)
+
         var currentY = 50f
 
+        fun finishCurrentPageWithChrome() {
+            if (!isPro) {
+                drawFreeWatermarkAndFooter(canvas, appName, pageWidth, pageHeight)
+            } else if (brandedProfile != null) {
+                drawProFooter(canvas, brandedProfile, pageWidth, pageHeight)
+            }
+            document.finishPage(currentPage)
+        }
+
         fun checkPageBreak(requiredHeight: Float) {
-            if (currentY + requiredHeight > 800f) {
-                document.finishPage(currentPage)
+            if (currentY + requiredHeight > 785f) {
+                finishCurrentPageWithChrome()
                 currentPage = document.startPage(pageInfo)
                 canvas = currentPage.canvas
                 currentY = 50f
             }
         }
 
-        // Header
-        paint.color = Color.BLACK
-        paint.textSize = 24f
-        paint.isFakeBoldText = true
-        canvas.drawText("SatMeasure - Measurement Report", 50f, currentY, paint)
-        currentY += 30f
+        // Pro Custom Business Header OR Standard Header
+        if (brandedProfile != null) {
+            val textStartX = if (logoBitmap != null) {
+                val logoSize = 48f
+                val destRect = RectF(50f, currentY - 12f, 50f + logoSize, currentY - 12f + logoSize)
+                canvas.drawBitmap(logoBitmap, null, destRect, paint)
+                50f + logoSize + 14f
+            } else {
+                50f
+            }
 
-        // Title & Date
-        paint.textSize = 16f
+            var headerTextY = currentY + 4f
+            val headline = brandedProfile.agency.ifBlank { brandedProfile.name }
+            if (headline.isNotBlank()) {
+                paint.color = Color.rgb(11, 115, 64)
+                paint.textSize = 20f
+                paint.isFakeBoldText = true
+                canvas.drawText(headline, textStartX, headerTextY, paint)
+                headerTextY += 18f
+            }
+
+            val subParts = buildList {
+                if (brandedProfile.agency.isNotBlank() && brandedProfile.name.isNotBlank()) {
+                    add(brandedProfile.name)
+                }
+                if (brandedProfile.phone.isNotBlank()) {
+                    add(brandedProfile.phone)
+                }
+            }
+            if (subParts.isNotEmpty()) {
+                paint.color = Color.DKGRAY
+                paint.textSize = 12f
+                paint.isFakeBoldText = false
+                canvas.drawText(subParts.joinToString("  •  "), textStartX, headerTextY, paint)
+                headerTextY += 14f
+            }
+
+            val dividerY = maxOf(headerTextY + 6f, if (logoBitmap != null) currentY + 44f else headerTextY + 6f)
+            paint.color = Color.LTGRAY
+            paint.strokeWidth = 1f
+            canvas.drawLine(50f, dividerY, pageWidth - 50f, dividerY, paint)
+
+            currentY = dividerY + 26f
+            paint.color = Color.BLACK
+            paint.textSize = 19f
+            paint.isFakeBoldText = true
+            canvas.drawText("Land Measurement Report", 50f, currentY, paint)
+            currentY += 26f
+        } else {
+            paint.color = Color.BLACK
+            paint.textSize = 24f
+            paint.isFakeBoldText = true
+            val title = if (isPro) "Land Measurement Report" else "$appName - Measurement Report"
+            canvas.drawText(title, 50f, currentY, paint)
+            currentY += 30f
+        }
+
+        // Plot Name & Date
+        paint.color = Color.BLACK
+        paint.textSize = 15f
         paint.isFakeBoldText = false
         if (options.name.isNotBlank()) {
             canvas.drawText("Name: ${options.name}", 50f, currentY, paint)
@@ -162,7 +255,7 @@ class PdfExporter {
         }
         val dateFormat = SimpleDateFormat("yyyy-MM-dd HH:mm", Locale.getDefault())
         canvas.drawText("Date: ${dateFormat.format(Date())}", 50f, currentY, paint)
-        currentY += 35f
+        currentY += 32f
 
         // Perimeter
         paint.textSize = 14f
@@ -212,6 +305,8 @@ class PdfExporter {
                 val itemsHeight = selectedInCat.size * 20f
                 checkPageBreak(headerHeight + itemsHeight)
 
+                paint.color = Color.BLACK
+                paint.textSize = 14f
                 paint.isFakeBoldText = true
                 canvas.drawText("--- $title ---", 50f, currentY, paint)
                 paint.isFakeBoldText = false
@@ -252,7 +347,7 @@ class PdfExporter {
             checkPageBreak(scaledHeight + 30f)
 
             val scaledBitmap = snapshotBitmap.scale(scaledWidth, scaledHeight)
-            val xPos = (595f - scaledWidth) / 2f
+            val xPos = (pageWidth - scaledWidth) / 2f
             canvas.drawBitmap(scaledBitmap, xPos, currentY, paint)
             currentY += scaledHeight + 30f
         }
@@ -260,6 +355,7 @@ class PdfExporter {
         // Coordinates List
         if (options.includeCoordinates) {
             checkPageBreak(40f)
+            paint.color = Color.BLACK
             paint.isFakeBoldText = true
             paint.textSize = 16f
             canvas.drawText("Coordinates (${points.size} points):", 50f, currentY, paint)
@@ -276,7 +372,7 @@ class PdfExporter {
             }
         }
 
-        document.finishPage(currentPage)
+        finishCurrentPageWithChrome()
 
         val safeName = options.name.trim().ifBlank { "measurement" }.replace(' ', '_')
         val file = File(context.cacheDir, "$safeName.pdf")
@@ -286,5 +382,71 @@ class PdfExporter {
         document.close()
 
         return file
+    }
+
+    private fun drawFreeWatermarkAndFooter(
+        canvas: Canvas,
+        appName: String,
+        pageWidth: Int,
+        pageHeight: Int
+    ) {
+        // Subtle diagonal page-wide watermark (cannot be easily cropped out, still keeps text readable)
+        val watermarkPaint = Paint().apply {
+            isAntiAlias = true
+            color = Color.argb(28, 15, 23, 42)
+            textSize = 40f
+            isFakeBoldText = true
+            textAlign = Paint.Align.CENTER
+        }
+        canvas.save()
+        canvas.rotate(-32f, pageWidth / 2f, pageHeight / 2f)
+        canvas.drawText("Measured with $appName", pageWidth / 2f, pageHeight / 2f, watermarkPaint)
+        canvas.restore()
+
+        // Clean bottom footer branding
+        val dividerPaint = Paint().apply {
+            color = Color.argb(60, 15, 23, 42)
+            strokeWidth = 0.8f
+        }
+        val footerY = pageHeight - 28f
+        canvas.drawLine(50f, footerY - 14f, pageWidth - 50f, footerY - 14f, dividerPaint)
+
+        val footerPaint = Paint().apply {
+            isAntiAlias = true
+            color = Color.argb(150, 51, 65, 85)
+            textSize = 10f
+            textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText(
+            "Measured with $appName  •  satmeasure.pixxelight.com",
+            pageWidth - 50f,
+            footerY,
+            footerPaint
+        )
+    }
+
+    private fun drawProFooter(
+        canvas: Canvas,
+        profile: BusinessProfile,
+        pageWidth: Int,
+        pageHeight: Int
+    ) {
+        val parts = listOf(profile.agency, profile.name, profile.phone).filter { it.isNotBlank() }
+        if (parts.isEmpty()) return
+
+        val dividerPaint = Paint().apply {
+            color = Color.argb(55, 15, 23, 42)
+            strokeWidth = 0.8f
+        }
+        val footerY = pageHeight - 28f
+        canvas.drawLine(50f, footerY - 14f, pageWidth - 50f, footerY - 14f, dividerPaint)
+
+        val footerPaint = Paint().apply {
+            isAntiAlias = true
+            color = Color.argb(160, 51, 65, 85)
+            textSize = 10f
+            textAlign = Paint.Align.RIGHT
+        }
+        canvas.drawText(parts.joinToString("  •  "), pageWidth - 50f, footerY, footerPaint)
     }
 }

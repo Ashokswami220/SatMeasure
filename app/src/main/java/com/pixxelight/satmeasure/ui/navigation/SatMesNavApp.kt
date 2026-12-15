@@ -31,6 +31,7 @@ import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.map.MapAction
 import com.pixxelight.satmeasure.ui.map.MapViewModel
 import com.pixxelight.satmeasure.ui.map.SearchedPlace
+import com.pixxelight.satmeasure.ui.paywall.PaywallScreen
 import com.pixxelight.satmeasure.ui.saved.SavedScreen
 import com.pixxelight.satmeasure.ui.screens.AboutUsScreen
 import com.pixxelight.satmeasure.ui.screens.HowToCoordinatesScreen
@@ -159,8 +160,14 @@ fun SatMesNavApp(
             composable(route = SatMesRoutes.SETTINGS) {
                 SettingsScreen(
                     onBackClick = { navController.popBackStack() },
+                    onOpenPaywall = { navController.navigate(SatMesRoutes.PAYWALL) },
                     authViewModel = authViewModel
                 )
+            }
+
+            // 4. PAYWALL SCREEN
+            composable(route = SatMesRoutes.PAYWALL) {
+                PaywallScreen(onBackClick = { navController.popBackStack() })
             }
 
             // 5. ABOUT US SCREEN

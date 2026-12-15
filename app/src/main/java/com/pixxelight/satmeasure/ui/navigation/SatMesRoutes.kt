@@ -8,4 +8,5 @@ object SatMesRoutes {
     const val TUTORIAL = "tutorial"
     const val SEARCH = "search"
     const val HOW_TO = "how_to"
+    const val PAYWALL = "paywall"
 }

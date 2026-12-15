@@ -1,7 +1,11 @@
 package com.pixxelight.satmeasure.ui.map
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixxelight.satmeasure.data.ads.AdPlacement
+import com.pixxelight.satmeasure.data.ads.RewardedAdOutcome
+import com.pixxelight.satmeasure.data.ads.RewardedAdRepository
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.model.PointData
@@ -115,7 +119,8 @@ class MapViewModel @Inject constructor(
     private val plotRepository: PlotRepository,
     private val entitlementManager: EntitlementManager,
     private val authRepository: AuthRepository,
-    private val lastLocationStore: LastLocationStore
+    private val lastLocationStore: LastLocationStore,
+    private val rewardedAdRepository: RewardedAdRepository
 ) : ViewModel() {
 
     companion object {
@@ -127,7 +132,28 @@ class MapViewModel @Inject constructor(
     private val _uiState = MutableStateFlow(MapUiState())
     val uiState: StateFlow<MapUiState> = _uiState.asStateFlow()
 
+    private val _isLoadingAd = MutableStateFlow(false)
+    val isLoadingAd: StateFlow<Boolean> = _isLoadingAd.asStateFlow()
+
     val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
+
+    fun preloadRewardedAds() {
+        rewardedAdRepository.preloadAll()
+    }
+
+    fun showRewardedAd(
+        activity: Activity,
+        placement: AdPlacement,
+        onOutcome: (RewardedAdOutcome) -> Unit
+    ) {
+        if (_isLoadingAd.value) return
+        viewModelScope.launch {
+            _isLoadingAd.value = true
+            val outcome = rewardedAdRepository.showRewardedAd(activity, placement)
+            _isLoadingAd.value = false
+            onOutcome(outcome)
+        }
+    }
 
     fun getCurrentPoints(): List<GeoPoint> {
         val state = _uiState.value

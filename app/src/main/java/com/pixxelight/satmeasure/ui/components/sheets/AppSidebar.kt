@@ -29,6 +29,7 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.filled.WorkspacePremium
 import androidx.compose.material3.ButtonDefaults.outlinedButtonColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -310,6 +311,22 @@ fun AppSidebar(
                         vertical = dimensionResource(id = R.dimen.spacing_xxs)
                     )
                 }
+
+                NavigationDrawerItem(
+                    label = {
+                        Text(
+                            stringResource(id = R.string.title_satmeasure_pro),
+                            modifier = Modifier.padding(
+                                start = dimensionResource(id = R.dimen.text_sm)
+                            )
+                        )
+                    },
+                    icon = { Icon(Icons.Default.WorkspacePremium, contentDescription = null) },
+                    selected = currentRoute == SatMesRoutes.PAYWALL,
+                    onClick = { onMenuSelect(SatMesRoutes.PAYWALL) },
+                    colors = itemColors,
+                    modifier = itemPadding
+                )
 
                 NavigationDrawerItem(
                     label = {

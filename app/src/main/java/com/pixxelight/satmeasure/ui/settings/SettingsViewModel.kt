@@ -1,16 +1,21 @@
 package com.pixxelight.satmeasure.ui.settings
 
+import android.app.Activity
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixxelight.satmeasure.data.ads.ConsentManager
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.remote.DeletionRequestRepository
+import com.pixxelight.satmeasure.data.remote.UserRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
+import com.pixxelight.satmeasure.domain.model.BusinessProfile
 import com.pixxelight.satmeasure.domain.model.DeletionRequest
 import com.pixxelight.satmeasure.domain.model.DeletionRequestType
 import com.pixxelight.satmeasure.domain.model.EntitlementState
+import com.pixxelight.satmeasure.utils.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -28,6 +33,8 @@ data class SettingsUiState(
     val dynamicColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val entitlement: EntitlementState = EntitlementState(),
+    val businessProfile: BusinessProfile = BusinessProfile(),
+    val isPrivacyOptionsRequired: Boolean = false,
     val pendingDataRequest: DeletionRequest? = null,
     val pendingAccountRequest: DeletionRequest? = null,
     val isSubmittingRequest: Boolean = false
@@ -38,7 +45,10 @@ data class SettingsUiState(
 class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
+    private val userRepository: UserRepository,
     private val deletionRequestRepository: DeletionRequestRepository,
+    private val consentManager: ConsentManager,
+    private val networkMonitor: NetworkMonitor,
     entitlementManager: EntitlementManager
 ) : ViewModel() {
 
@@ -58,17 +68,27 @@ class SettingsViewModel @Inject constructor(
         Triple(themeMode, dynamicColor, haptics)
     }
 
+    private val proAndPrivacyFlow = combine(
+        entitlementManager.state,
+        entitlementManager.businessProfile,
+        consentManager.isPrivacyOptionsRequired
+    ) { entitlement, businessProfile, privacyRequired ->
+        Triple(entitlement, businessProfile, privacyRequired)
+    }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         basePrefsFlow,
-        entitlementManager.state,
+        proAndPrivacyFlow,
         pendingRequestsFlow,
         isSubmittingFlow
-    ) { (themeMode, dynamicColor, haptics), entitlement, (dataReq, accountReq), submitting ->
+    ) { (themeMode, dynamicColor, haptics), (entitlement, businessProfile, privacyRequired), (dataReq, accountReq), submitting ->
         SettingsUiState(
             themeMode = themeMode,
             dynamicColor = dynamicColor,
             hapticsEnabled = haptics,
             entitlement = entitlement,
+            businessProfile = businessProfile,
+            isPrivacyOptionsRequired = privacyRequired,
             pendingDataRequest = dataReq,
             pendingAccountRequest = accountReq,
             isSubmittingRequest = submitting
@@ -93,6 +113,41 @@ class SettingsViewModel @Inject constructor(
 
     fun setDebugForcePro(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setDebugForcePro(enabled) }
+    }
+
+    fun showPrivacyOptionsForm(activity: Activity) {
+        consentManager.showPrivacyOptionsForm(activity)
+    }
+
+    fun isOnline(): Boolean = networkMonitor.isOnline()
+
+    fun saveBusinessProfile(
+        profile: BusinessProfile,
+        onOffline: () -> Unit,
+        onResult: (Boolean, String?) -> Unit
+    ) {
+        if (!networkMonitor.isOnline()) {
+            onOffline()
+            return
+        }
+        viewModelScope.launch {
+            if (!authRepository.validateSession()) {
+                onResult(false, "Please sign in with Google first.")
+                return@launch
+            }
+            val userKey = authRepository.currentFirestoreUserKey
+            if (userKey == null) {
+                onResult(false, "Please sign in with Google first.")
+                return@launch
+            }
+            isSubmittingFlow.value = true
+            val result = userRepository.updateBusinessProfile(userKey, profile)
+            isSubmittingFlow.value = false
+            result.fold(
+                onSuccess = { onResult(true, null) },
+                onFailure = { err -> onResult(false, err.localizedMessage) }
+            )
+        }
     }
 
     fun submitDeletionRequest(
