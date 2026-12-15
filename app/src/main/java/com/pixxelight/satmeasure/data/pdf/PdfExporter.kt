@@ -8,9 +8,9 @@ import android.graphics.Color
 import android.graphics.Paint
 import android.graphics.Path
 import android.graphics.RectF
+import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.util.Base64
-import androidx.core.graphics.scale
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
@@ -38,19 +38,21 @@ class PdfExporter {
     private companion object {
         const val PAGE_WIDTH = 595
         const val PAGE_HEIGHT = 842
-        const val MARGIN_X = 36f
+        const val MARGIN_X = 32f
         const val CONTENT_WIDTH = PAGE_WIDTH - (MARGIN_X * 2f)
-        const val FOOTER_TOP_Y = 796f
-        const val CONTENT_BOTTOM_LIMIT = 782f
+        const val FOOTER_TOP_Y = 804f
+        const val CONTENT_BOTTOM_LIMIT = 790f
 
-        val COLOR_BRAND = Color.rgb(11, 115, 64)       // Deep survey emerald
-        val COLOR_MINT_BG = Color.rgb(241, 248, 244)   // Soft sage/mint card fill
-        val COLOR_MINT_BORDER = Color.rgb(203, 228, 214)
-        val COLOR_INK = Color.rgb(15, 23, 42)          // Crisp dark slate
-        val COLOR_MUTED = Color.rgb(71, 85, 105)       // Muted label slate
-        val COLOR_SUBTLE = Color.rgb(100, 116, 139)    // Footer muted gray
-        val COLOR_ROW_ALT = Color.rgb(248, 250, 252)   // Zebra table stripe
-        val COLOR_BORDER = Color.rgb(226, 232, 240)    // Hairline card/table border
+        val COLOR_BRAND = Color.rgb(11, 115, 64)        // Deep survey emerald
+        val COLOR_BRAND_DARK = Color.rgb(6, 78, 44)     // Rich dark emerald
+        val COLOR_MINT_BG = Color.rgb(241, 248, 244)    // Soft sage tint
+        val COLOR_MINT_BORDER = Color.rgb(198, 226, 211)
+        val COLOR_INK = Color.rgb(15, 23, 42)           // Crisp charcoal ink
+        val COLOR_MUTED = Color.rgb(71, 85, 105)        // Slate gray
+        val COLOR_SUBTLE = Color.rgb(100, 116, 139)     // Footer muted
+        val COLOR_ROW_ALT = Color.rgb(248, 250, 252)    // Subtle zebra stripe
+        val COLOR_BORDER = Color.rgb(226, 232, 240)     // Hairline border
+        val COLOR_SURFACE = Color.rgb(252, 253, 252)
     }
 
     suspend fun generatePdf(
@@ -85,9 +87,9 @@ class PdfExporter {
     }
 
     /**
-     * Captures a free native snapshot directly from the active [GoogleMap].
-     * Temporarily frames the measured polygon, waits for tiles, snaps the rendered overlay
-     * with pixel-exact alignment, and restores the user's previous camera position.
+     * Captures a high-resolution native snapshot directly from the active [GoogleMap].
+     * Preserves full native pixel density (no downscaling) and crops cleanly to match
+     * the tall Page 1 map showcase frame.
      */
     private suspend fun captureMapSnapshot(
         googleMap: GoogleMap,
@@ -100,7 +102,7 @@ class PdfExporter {
                 try {
                     val builder = LatLngBounds.Builder()
                     points.forEach { builder.include(LatLng(it.lat, it.lng)) }
-                    googleMap.moveCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 100))
+                    googleMap.moveCamera(CameraUpdateFactory.newLatLngBounds(builder.build(), 120))
                 } catch (_: Exception) {
                     val avgLat = points.map { it.lat }.average()
                     val avgLng = points.map { it.lng }.average()
@@ -116,7 +118,7 @@ class PdfExporter {
                         }
                     }
                 }
-                delay(150L)
+                delay(180L)
             }
 
             val rawBitmap = withTimeoutOrNull(5000L) {
@@ -127,7 +129,7 @@ class PdfExporter {
                 }
             }
 
-            rawBitmap?.let { cropVisibleMapArea(it, bottomPaddingPx) }
+            rawBitmap?.let { cropForFullPageMap(it, bottomPaddingPx) }
         } catch (_: Exception) {
             null
         } finally {
@@ -138,23 +140,35 @@ class PdfExporter {
         }
     }
 
-    private fun cropVisibleMapArea(bitmap: Bitmap, bottomPaddingPx: Int): Bitmap {
+    /**
+     * Keeps full native pixel resolution and matches the tall portrait aspect ratio
+     * of Page 1's map frame (~0.84 width/height) so the satellite image stays razor-sharp.
+     */
+    private fun cropForFullPageMap(bitmap: Bitmap, bottomPaddingPx: Int): Bitmap {
         val safeBottom = bottomPaddingPx.coerceIn(0, bitmap.height / 2)
         val visibleHeight = (bitmap.height - safeBottom).coerceAtLeast(1)
-        // Wide 16:10 crop fits cleanly on Page 1 alongside summary cards and tables
-        val targetRatio = 1.55f
-        val cropWidth: Int
-        val cropHeight: Int
-        if (bitmap.width.toFloat() / visibleHeight > targetRatio) {
-            cropHeight = visibleHeight
-            cropWidth = (visibleHeight * targetRatio).toInt().coerceAtMost(bitmap.width)
+        val targetAspect = 0.84f
+        val currentAspect = bitmap.width.toFloat() / visibleHeight.toFloat()
+
+        val cropW: Int
+        val cropH: Int
+        if (currentAspect > targetAspect) {
+            cropH = visibleHeight
+            cropW = (visibleHeight * targetAspect).toInt().coerceAtMost(bitmap.width)
         } else {
-            cropWidth = bitmap.width
-            cropHeight = (bitmap.width / targetRatio).toInt().coerceAtMost(visibleHeight)
+            cropW = bitmap.width
+            cropH = (bitmap.width / targetAspect).toInt().coerceAtMost(visibleHeight)
         }
-        val startX = ((bitmap.width - cropWidth) / 2).coerceAtLeast(0)
-        val startY = ((visibleHeight - cropHeight) / 2).coerceAtLeast(0)
-        return Bitmap.createBitmap(bitmap, startX, startY, cropWidth.coerceAtLeast(1), cropHeight.coerceAtLeast(1))
+
+        val startX = ((bitmap.width - cropW) / 2).coerceAtLeast(0)
+        val startY = ((visibleHeight - cropH) / 2).coerceAtLeast(0)
+        return Bitmap.createBitmap(
+            bitmap,
+            startX,
+            startY,
+            cropW.coerceAtLeast(1),
+            cropH.coerceAtLeast(1)
+        )
     }
 
     private fun decodeLogoBitmap(base64: String?): Bitmap? {
@@ -180,6 +194,11 @@ class PdfExporter {
         val appName = context.getString(R.string.app_name)
         val document = PdfDocument()
 
+        val now = Date()
+        val dateStr = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(now)
+        val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(now)
+        val plotName = options.name.trim().ifBlank { "Measured Land Parcel" }
+
         val effectiveProfile = if (isPro) businessProfile else null
         val hasBusinessBranding = effectiveProfile != null && (
             effectiveProfile.agency.isNotBlank() ||
@@ -190,262 +209,233 @@ class PdfExporter {
         val brandedProfile = if (hasBusinessBranding) effectiveProfile else null
         val logoBitmap = decodeLogoBitmap(brandedProfile?.logoBase64)
 
-        var pageNumber = 1
-        var currentPage = document.startPage(
-            PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
-        )
-        var canvas: Canvas = currentPage.canvas
-        var currentY = 0f
-
-        fun finishCurrentPageWithChrome() {
-            drawPageFooter(
-                canvas = canvas,
-                pageNumber = pageNumber,
-                isPro = isPro,
-                appName = appName,
-                brandedProfile = brandedProfile
-            )
-            if (!isPro) {
-                drawFreeWatermark(canvas, appName)
-            }
-            document.finishPage(currentPage)
-        }
-
-        fun ensureSpace(requiredHeight: Float) {
-            if (currentY + requiredHeight > CONTENT_BOTTOM_LIMIT) {
-                finishCurrentPageWithChrome()
-                pageNumber += 1
-                currentPage = document.startPage(
-                    PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
-                )
-                canvas = currentPage.canvas
-                // Top accent line on continuation pages
-                val barPaint = Paint().apply { color = COLOR_BRAND }
-                canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 4f, barPaint)
-                currentY = 34f
-            }
-        }
-
-        // ─── 1. MODERN HEADER BANNER ───
-        currentY = drawReportHeader(
-            canvas = canvas,
-            appName = appName,
-            isPro = isPro,
-            brandedProfile = brandedProfile,
-            logoBitmap = logoBitmap
-        )
-
-        // ─── 2. PLOT TITLE & METADATA STRIP ───
-        val plotTitle = options.name.trim().ifBlank { "Measured Land Parcel" }
-        val titlePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_INK
-            textSize = 15.5f
-            isFakeBoldText = true
-        }
-        canvas.drawText(plotTitle, MARGIN_X, currentY, titlePaint)
-        currentY += 16f
-
-        val metaParts = buildList {
-            if (points.isNotEmpty()) {
-                add("${points.size} boundary points")
-                val avgLat = points.map { it.lat }.average()
-                val avgLng = points.map { it.lng }.average()
-                add(String.format(Locale.US, "Center: %.5f, %.5f", avgLat, avgLng))
-            }
-        }
-        if (metaParts.isNotEmpty()) {
-            val metaPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_MUTED
-                textSize = 9.5f
-            }
-            canvas.drawText(metaParts.joinToString("   •   "), MARGIN_X, currentY, metaPaint)
-            currentY += 16f
-        } else {
-            currentY += 6f
-        }
-
-        // ─── 3. STRUCTURED KPI SUMMARY CARDS (4 COLUMNS) ───
         val areaSqFt = areaMeters * 10.7639
         val primaryUnit = options.selectedUnits.firstOrNull { it is AreaUnit.Bigha }
             ?: options.selectedUnits.firstOrNull { it == AreaUnit.Acre }
             ?: AreaUnit.Acre
-
-        val primaryLabel = when (primaryUnit) {
-            is AreaUnit.Bigha -> "BIGHA (${context.getString(primaryUnit.state.displayNameResId).uppercase(Locale.US)})"
-            else -> context.getString(primaryUnit.displayNameResId).uppercase(Locale.US)
+        val primaryTitle = when (primaryUnit) {
+            is AreaUnit.Bigha -> "Bigha (${context.getString(primaryUnit.state.displayNameResId)})"
+            else -> context.getString(primaryUnit.displayNameResId)
         }
-        val primaryValue = if (primaryUnit is AreaUnit.SquareMeter) {
+        val primaryVal = if (primaryUnit is AreaUnit.SquareMeter) {
             String.format(Locale.US, "%,.1f m²", areaMeters)
         } else {
             String.format(Locale.US, "%.2f", MeasurementConverter.convertArea(areaSqFt, primaryUnit))
         }
         val primarySub = when (primaryUnit) {
             is AreaUnit.Bigha -> {
-                val bighaVal = MeasurementConverter.convertArea(areaSqFt, primaryUnit)
-                val biswaVal = (bighaVal % 1.0) * 20.0
-                String.format(Locale.US, "%d Bigha %.1f Biswa", bighaVal.toInt(), biswaVal)
+                val bigha = MeasurementConverter.convertArea(areaSqFt, primaryUnit)
+                val biswa = (bigha % 1.0) * 20.0
+                String.format(Locale.US, "%d Bigha %.1f Biswa", bigha.toInt(), biswa)
             }
 
-            else -> "Selected Primary"
+            else -> "Primary Area"
         }
-
         val acreVal = MeasurementConverter.convertArea(areaSqFt, AreaUnit.Acre)
         val hectareVal = MeasurementConverter.convertArea(areaSqFt, AreaUnit.Hectare)
         val perimeterFeet = perimeterMeters * 3.28084
 
-        data class SummaryCard(val label: String, val value: String, val sub: String, val accent: Boolean)
-        val summaryCards = listOf(
-            SummaryCard(primaryLabel, primaryValue, primarySub, true),
-            SummaryCard(
-                "ACRES",
-                String.format(Locale.US, "%.3f", acreVal),
-                String.format(Locale.US, "%.3f Hectare", hectareVal),
-                false
-            ),
-            SummaryCard(
-                "SQUARE METERS",
-                String.format(Locale.US, "%,.1f", areaMeters),
-                String.format(Locale.US, "%,.0f sq ft", areaSqFt),
-                false
-            ),
-            SummaryCard(
-                "PERIMETER",
-                String.format(Locale.US, "%,.1f m", perimeterMeters),
-                String.format(Locale.US, "%,.0f ft", perimeterFeet),
-                false
-            )
+        // ═══════════════════════════════════════════════════════════════════════
+        // PAGE 1: BRANDED HEADER + FULL-SIZE HIGH-QUALITY SATELLITE MAP & SUMMARY
+        // ═══════════════════════════════════════════════════════════════════════
+        var pageNumber = 1
+        var currentPage = document.startPage(
+            PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
+        )
+        var canvas = currentPage.canvas
+
+        val page1HeaderBottom = drawPage1Header(
+            canvas = canvas,
+            appName = appName,
+            isPro = isPro,
+            brandedProfile = brandedProfile,
+            logoBitmap = logoBitmap,
+            plotName = plotName,
+            dateStr = dateStr,
+            timeStr = timeStr
         )
 
-        val cardGap = 8f
-        val cardWidth = (CONTENT_WIDTH - cardGap * 3f) / 4f
-        val cardHeight = 56f
-        summaryCards.forEachIndexed { idx, card ->
-            val left = MARGIN_X + idx * (cardWidth + cardGap)
-            drawSummaryCard(
-                canvas = canvas,
-                rect = RectF(left, currentY, left + cardWidth, currentY + cardHeight),
-                label = card.label,
-                value = card.value,
-                sub = card.sub,
-                highlighted = card.accent
-            )
-        }
-        currentY += cardHeight + 16f
+        // Full-size high-quality map container filling the rest of Page 1 cleanly
+        val mapCardTop = page1HeaderBottom + 14f
+        val mapCardBottom = FOOTER_TOP_Y - 14f
+        val mapCardRect = RectF(MARGIN_X, mapCardTop, MARGIN_X + CONTENT_WIDTH, mapCardBottom)
 
-        // ─── 4. FRAMED SATELLITE MAP SNAPSHOT ───
-        if (snapshotBitmap != null) {
-            val framePadding = 6f
-            val maxImgWidth = CONTENT_WIDTH - framePadding * 2f
-            val maxImgHeight = 232f
-            val scale = minOf(maxImgWidth / snapshotBitmap.width, maxImgHeight / snapshotBitmap.height)
-            val scaledW = (snapshotBitmap.width * scale).toInt().coerceAtLeast(1)
-            val scaledH = (snapshotBitmap.height * scale).toInt().coerceAtLeast(1)
-            val frameHeight = scaledH + framePadding * 2f + 16f
-
-            ensureSpace(frameHeight + 12f)
-
-            val frameRect = RectF(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + frameHeight)
-            val frameBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
-            val frameBorder = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Outer elevated card frame
+        canvas.drawRoundRect(
+            mapCardRect, 14f, 14f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        )
+        canvas.drawRoundRect(
+            mapCardRect, 14f, 14f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = COLOR_BORDER
                 style = Paint.Style.STROKE
-                strokeWidth = 1f
+                strokeWidth = 1.2f
             }
-            canvas.drawRoundRect(frameRect, 10f, 10f, frameBg)
-            canvas.drawRoundRect(frameRect, 10f, 10f, frameBorder)
+        )
 
-            val scaledBitmap = snapshotBitmap.scale(scaledW, scaledH)
-            val imgLeft = MARGIN_X + (CONTENT_WIDTH - scaledW) / 2f
-            val imgTop = currentY + framePadding
-            val imgRect = RectF(imgLeft, imgTop, imgLeft + scaledW, imgTop + scaledH)
+        // Calculation bar anchored cleanly at the bottom of the Page 1 map card
+        val calcStripHeight = 72f
+        val pad = 8f
+        val imgRect = RectF(
+            mapCardRect.left + pad,
+            mapCardRect.top + pad,
+            mapCardRect.right - pad,
+            mapCardRect.bottom - calcStripHeight - pad
+        )
 
+        if (snapshotBitmap != null) {
             canvas.save()
-            val clipPath = Path().apply { addRoundRect(imgRect, 6f, 6f, Path.Direction.CW) }
-            canvas.clipPath(clipPath)
-            canvas.drawBitmap(scaledBitmap, imgLeft, imgTop, Paint(Paint.ANTI_ALIAS_FLAG))
+            val clip = Path().apply { addRoundRect(imgRect, 10f, 10f, Path.Direction.CW) }
+            canvas.clipPath(clip)
+
+            // Draw full-resolution bitmap center-cropped into imgRect with filtering ON (crisp quality)
+            val srcRect = computeCenterCropSrcRect(snapshotBitmap, imgRect.width() / imgRect.height())
+            val bmpPaint = Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            canvas.drawBitmap(snapshotBitmap, srcRect, imgRect, bmpPaint)
             canvas.restore()
 
-            val captionPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_SUBTLE
-                textSize = 8.5f
+            // Subtle border around satellite photo
+            canvas.drawRoundRect(
+                imgRect, 10f, 10f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = Color.argb(60, 15, 23, 42)
+                    style = Paint.Style.STROKE
+                    strokeWidth = 0.8f
+                }
+            )
+
+            // Crisp floating coordinate pill in top-left corner of satellite photo
+            if (points.isNotEmpty()) {
+                val avgLat = points.map { it.lat }.average()
+                val avgLng = points.map { it.lng }.average()
+                val coordText = String.format(
+                    Locale.US,
+                    "%.5f° N, %.5f° E  •  %d pts",
+                    avgLat,
+                    avgLng,
+                    points.size
+                )
+                val pillTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_INK
+                    textSize = 9f
+                    isFakeBoldText = true
+                }
+                val pillW = pillTextPaint.measureText(coordText) + 18f
+                val pillRect = RectF(imgRect.left + 10f, imgRect.top + 10f, imgRect.left + 10f + pillW, imgRect.top + 30f)
+                canvas.drawRoundRect(
+                    pillRect, 10f, 10f,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.argb(230, 255, 255, 255) }
+                )
+                canvas.drawText(coordText, pillRect.left + 9f, pillRect.top + 13.5f, pillTextPaint)
+            }
+        } else {
+            canvas.drawRoundRect(
+                imgRect, 10f, 10f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MINT_BG }
+            )
+            val emptyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_MUTED
+                textSize = 12f
                 textAlign = Paint.Align.CENTER
             }
             canvas.drawText(
-                "Satellite imagery snapshot  •  Visual reference only (not a legal land survey)",
-                PAGE_WIDTH / 2f,
-                imgTop + scaledH + 13f,
-                captionPaint
+                "Map preview unavailable",
+                imgRect.centerX(),
+                imgRect.centerY(),
+                emptyPaint
             )
-
-            currentY += frameHeight + 16f
         }
 
-        // ─── 5. STRUCTURED CONVERSION TABLES ───
+        // Headline Calculations Strip inside the bottom of Page 1's map card
+        val stripTop = imgRect.bottom + 8f
+        val stripRect = RectF(
+            mapCardRect.left + pad,
+            stripTop,
+            mapCardRect.right - pad,
+            mapCardRect.bottom - pad
+        )
+        drawPage1CalculationStrip(
+            canvas = canvas,
+            rect = stripRect,
+            primaryTitle = primaryTitle,
+            primaryVal = primaryVal,
+            primarySub = primarySub,
+            acreText = String.format(Locale.US, "%.3f ac", acreVal),
+            hectareText = String.format(Locale.US, "%.3f ha", hectareVal),
+            sqmText = String.format(Locale.US, "%,.1f m²", areaMeters),
+            sqftText = String.format(Locale.US, "%,.0f sq ft", areaSqFt),
+            perimeterM = String.format(Locale.US, "%,.1f m", perimeterMeters),
+            perimeterFt = String.format(Locale.US, "%,.0f ft", perimeterFeet)
+        )
+
+        drawPageFooter(canvas, pageNumber, isPro, appName, brandedProfile)
+        if (!isPro) drawFreeWatermark(canvas, appName)
+        document.finishPage(currentPage)
+
+        // ═══════════════════════════════════════════════════════════════════════
+        // PAGE 2+: STRUCTURED MEASUREMENTS, CONVERSION TABLES & COORDINATES
+        // ═══════════════════════════════════════════════════════════════════════
+        fun startContinuationPage(): Float {
+            pageNumber += 1
+            currentPage = document.startPage(
+                PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
+            )
+            canvas = currentPage.canvas
+            return drawPage2Header(
+                canvas = canvas,
+                plotName = plotName,
+                dateStr = dateStr,
+                timeStr = timeStr,
+                pageNumber = pageNumber,
+                brandedProfile = brandedProfile,
+                appName = appName,
+                isPro = isPro
+            )
+        }
+
+        fun finishContinuationPage() {
+            drawPageFooter(canvas, pageNumber, isPro, appName, brandedProfile)
+            if (!isPro) drawFreeWatermark(canvas, appName)
+            document.finishPage(currentPage)
+        }
+
+        var currentY = startContinuationPage()
+
+        fun ensureSpace(requiredHeight: Float) {
+            if (currentY + requiredHeight > CONTENT_BOTTOM_LIMIT) {
+                finishContinuationPage()
+                currentY = startContinuationPage()
+            }
+        }
+
+        // Top 4-Card Summary Strip on Page 2
+        val cardGap = 8f
+        val cardW = (CONTENT_WIDTH - cardGap * 3f) / 4f
+        val cardH = 58f
+        val kpis = listOf(
+            Quad(primaryTitle.uppercase(Locale.US), primaryVal, primarySub, true),
+            Quad("ACRES", String.format(Locale.US, "%.3f", acreVal), String.format(Locale.US, "%.3f Hectare", hectareVal), false),
+            Quad("SQUARE METERS", String.format(Locale.US, "%,.1f", areaMeters), String.format(Locale.US, "%,.0f sq ft", areaSqFt), false),
+            Quad("PERIMETER", String.format(Locale.US, "%,.1f m", perimeterMeters), String.format(Locale.US, "%,.0f ft", perimeterFeet), false)
+        )
+        kpis.forEachIndexed { i, kpi ->
+            val left = MARGIN_X + i * (cardW + cardGap)
+            drawKpiCard(
+                canvas = canvas,
+                rect = RectF(left, currentY, left + cardW, currentY + cardH),
+                label = kpi.first,
+                value = kpi.second,
+                sub = kpi.third,
+                highlighted = kpi.fourth
+            )
+        }
+        currentY += cardH + 18f
+
         val globalUnits =
             listOf(AreaUnit.SquareMeter, AreaUnit.SquareYard, AreaUnit.Acre, AreaUnit.Hectare)
         val bighaUnits = MeasurementConverter.getAllBighaUnits()
         val localUnits = MeasurementConverter.getOtherLocalUnits().map { it.second }
-
-        fun drawUnitTable(sectionTitle: String, rows: List<Pair<String, String>>) {
-            if (rows.isEmpty()) return
-            val headerH = 24f
-            val rowH = 20f
-            // Ensure header + at least 2 rows fit before starting section
-            ensureSpace(headerH + rowH * minOf(rows.size, 2) + 14f)
-
-            fun drawSectionHeader() {
-                val hRect = RectF(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + headerH)
-                canvas.drawRoundRect(hRect, 6f, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MINT_BG })
-                canvas.drawRoundRect(
-                    hRect, 6f, 6f,
-                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = COLOR_MINT_BORDER
-                        style = Paint.Style.STROKE
-                        strokeWidth = 0.8f
-                    }
-                )
-                val hPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = COLOR_BRAND
-                    textSize = 9.5f
-                    isFakeBoldText = true
-                }
-                canvas.drawText(sectionTitle.uppercase(Locale.US), MARGIN_X + 10f, currentY + 15.5f, hPaint)
-                currentY += headerH + 2f
-            }
-
-            drawSectionHeader()
-
-            val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_INK
-                textSize = 10.5f
-            }
-            val valPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_INK
-                textSize = 10.5f
-                isFakeBoldText = true
-                textAlign = Paint.Align.RIGHT
-            }
-            val altBg = Paint().apply { color = COLOR_ROW_ALT }
-            val linePaint = Paint().apply {
-                color = COLOR_BORDER
-                strokeWidth = 0.6f
-            }
-
-            rows.forEachIndexed { idx, (label, value) ->
-                if (currentY + rowH > CONTENT_BOTTOM_LIMIT) {
-                    ensureSpace(headerH + rowH + 10f)
-                    drawSectionHeader()
-                }
-                if (idx % 2 == 1) {
-                    canvas.drawRect(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + rowH, altBg)
-                }
-                canvas.drawText(label, MARGIN_X + 10f, currentY + 14f, labelPaint)
-                canvas.drawText(value, MARGIN_X + CONTENT_WIDTH - 10f, currentY + 14f, valPaint)
-                canvas.drawLine(MARGIN_X, currentY + rowH, MARGIN_X + CONTENT_WIDTH, currentY + rowH, linePaint)
-                currentY += rowH
-            }
-            currentY += 14f
-        }
 
         fun formatAreaRows(units: List<AreaUnit>): List<Pair<String, String>> {
             return units.filter { options.selectedUnits.contains(it) }.map { unit ->
@@ -465,36 +455,146 @@ class PdfExporter {
             }
         }
 
-        drawUnitTable(context.getString(R.string.tab_global), formatAreaRows(globalUnits))
-        drawUnitTable(context.getString(R.string.tab_bigha), formatAreaRows(bighaUnits))
-        drawUnitTable(context.getString(R.string.tab_local_units), formatAreaRows(localUnits))
-
-        if (options.includePerimeter) {
-            val perimeterRows = listOf(
+        val globalRows = formatAreaRows(globalUnits)
+        val perimeterRows = if (options.includePerimeter) {
+            listOf(
                 "Meters" to String.format(Locale.US, "%,.2f m", perimeterMeters),
                 "Kilometers" to String.format(Locale.US, "%.4f km", perimeterMeters / 1000.0),
                 "Feet" to String.format(Locale.US, "%,.2f ft", perimeterFeet),
                 "Miles" to String.format(Locale.US, "%.4f mi", perimeterMeters * 0.000621371)
             )
-            drawUnitTable("Perimeter Measurements", perimeterRows)
+        } else {
+            emptyList()
         }
 
-        // ─── 6. COMPACT 2-COLUMN COORDINATES GRID ───
-        if (options.includeCoordinates && points.isNotEmpty()) {
-            val headerH = 24f
-            val rowH = 18f
-            val pairedRows = points.chunked(2)
-            ensureSpace(headerH + rowH * minOf(pairedRows.size, 2) + 12f)
+        // Side-by-side 2-column cards for Global Units + Perimeter when both are present
+        if (globalRows.isNotEmpty() && perimeterRows.isNotEmpty()) {
+            val colGap = 12f
+            val colW = (CONTENT_WIDTH - colGap) / 2f
+            val maxRows = maxOf(globalRows.size, perimeterRows.size)
+            val blockH = 28f + maxRows * 22f + 6f
+            ensureSpace(blockH + 14f)
 
-            fun drawCoordHeader() {
+            drawCardTable(
+                canvas = canvas,
+                left = MARGIN_X,
+                top = currentY,
+                width = colW,
+                title = context.getString(R.string.tab_global),
+                rows = globalRows
+            )
+            drawCardTable(
+                canvas = canvas,
+                left = MARGIN_X + colW + colGap,
+                top = currentY,
+                width = colW,
+                title = "Perimeter",
+                rows = perimeterRows
+            )
+            currentY += blockH + 14f
+        } else {
+            if (globalRows.isNotEmpty()) {
+                val h = 28f + globalRows.size * 22f + 6f
+                ensureSpace(h + 14f)
+                drawCardTable(canvas, MARGIN_X, currentY, CONTENT_WIDTH, context.getString(R.string.tab_global), globalRows)
+                currentY += h + 14f
+            }
+            if (perimeterRows.isNotEmpty()) {
+                val h = 28f + perimeterRows.size * 22f + 6f
+                ensureSpace(h + 14f)
+                drawCardTable(canvas, MARGIN_X, currentY, CONTENT_WIDTH, "Perimeter", perimeterRows)
+                currentY += h + 14f
+            }
+        }
+
+        // Multi-column table helper for larger lists (State Bigha, Local Units)
+        fun drawTwoColumnGridTable(title: String, rows: List<Pair<String, String>>) {
+            if (rows.isEmpty()) return
+            val paired = rows.chunked(2)
+            val headerH = 26f
+            val rowH = 22f
+            ensureSpace(headerH + rowH * minOf(paired.size, 2) + 16f)
+
+            fun drawHeaderBand() {
                 val hRect = RectF(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + headerH)
-                canvas.drawRoundRect(hRect, 6f, 6f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MINT_BG })
+                canvas.drawRoundRect(hRect, 7f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MINT_BG })
                 canvas.drawRoundRect(
-                    hRect, 6f, 6f,
+                    hRect, 7f, 7f,
                     Paint(Paint.ANTI_ALIAS_FLAG).apply {
                         color = COLOR_MINT_BORDER
                         style = Paint.Style.STROKE
-                        strokeWidth = 0.8f
+                        strokeWidth = 0.9f
+                    }
+                )
+                val hPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_BRAND
+                    textSize = 9.5f
+                    isFakeBoldText = true
+                }
+                canvas.drawText(title.uppercase(Locale.US), MARGIN_X + 12f, currentY + 16.5f, hPaint)
+                currentY += headerH + 2f
+            }
+
+            drawHeaderBand()
+
+            val halfW = CONTENT_WIDTH / 2f
+            val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MUTED; textSize = 9.8f }
+            val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_INK
+                textSize = 10f
+                isFakeBoldText = true
+                textAlign = Paint.Align.RIGHT
+            }
+            val altBg = Paint().apply { color = COLOR_ROW_ALT }
+            val linePaint = Paint().apply { color = COLOR_BORDER; strokeWidth = 0.6f }
+
+            paired.forEachIndexed { idx, pair ->
+                if (currentY + rowH > CONTENT_BOTTOM_LIMIT) {
+                    ensureSpace(headerH + rowH + 10f)
+                    drawHeaderBand()
+                }
+                if (idx % 2 == 1) {
+                    canvas.drawRect(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + rowH, altBg)
+                }
+
+                // Left cell
+                canvas.drawText(pair[0].first, MARGIN_X + 12f, currentY + 14.5f, labelPaint)
+                canvas.drawText(pair[0].second, MARGIN_X + halfW - 14f, currentY + 14.5f, valuePaint)
+
+                // Center vertical divider
+                canvas.drawLine(MARGIN_X + halfW, currentY + 3f, MARGIN_X + halfW, currentY + rowH - 3f, linePaint)
+
+                // Right cell
+                if (pair.size > 1) {
+                    canvas.drawText(pair[1].first, MARGIN_X + halfW + 12f, currentY + 14.5f, labelPaint)
+                    canvas.drawText(pair[1].second, MARGIN_X + CONTENT_WIDTH - 12f, currentY + 14.5f, valuePaint)
+                }
+
+                canvas.drawLine(MARGIN_X, currentY + rowH, MARGIN_X + CONTENT_WIDTH, currentY + rowH, linePaint)
+                currentY += rowH
+            }
+            currentY += 16f
+        }
+
+        drawTwoColumnGridTable(context.getString(R.string.tab_bigha), formatAreaRows(bighaUnits))
+        drawTwoColumnGridTable(context.getString(R.string.tab_local_units), formatAreaRows(localUnits))
+
+        // Boundary Coordinates Section (2-column pill-badged grid)
+        if (options.includeCoordinates && points.isNotEmpty()) {
+            val headerH = 26f
+            val rowH = 21f
+            val paired = points.chunked(2)
+            ensureSpace(headerH + rowH * minOf(paired.size, 2) + 14f)
+
+            fun drawCoordHeader() {
+                val hRect = RectF(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + headerH)
+                canvas.drawRoundRect(hRect, 7f, 7f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MINT_BG })
+                canvas.drawRoundRect(
+                    hRect, 7f, 7f,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = COLOR_MINT_BORDER
+                        style = Paint.Style.STROKE
+                        strokeWidth = 0.9f
                     }
                 )
                 val hPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
@@ -503,9 +603,9 @@ class PdfExporter {
                     isFakeBoldText = true
                 }
                 canvas.drawText(
-                    "BOUNDARY COORDINATES (${points.size} POINTS)",
-                    MARGIN_X + 10f,
-                    currentY + 15.5f,
+                    "BOUNDARY COORDINATES (${points.size} VERTICES)",
+                    MARGIN_X + 12f,
+                    currentY + 16.5f,
                     hPaint
                 )
                 currentY += headerH + 2f
@@ -513,43 +613,61 @@ class PdfExporter {
 
             drawCoordHeader()
 
+            val halfW = CONTENT_WIDTH / 2f
+            val badgeBg = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MINT_BG }
+            val badgeText = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_BRAND
+                textSize = 8f
+                isFakeBoldText = true
+                textAlign = Paint.Align.CENTER
+            }
             val coordPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_MUTED
-                textSize = 9.5f
+                color = COLOR_INK
+                textSize = 9.2f
+                typeface = Typeface.MONOSPACE
             }
             val altBg = Paint().apply { color = COLOR_ROW_ALT }
-            val halfW = CONTENT_WIDTH / 2f
+            val linePaint = Paint().apply { color = COLOR_BORDER; strokeWidth = 0.6f }
 
-            pairedRows.forEachIndexed { rowIdx, pair ->
+            paired.forEachIndexed { rIdx, pair ->
                 if (currentY + rowH > CONTENT_BOTTOM_LIMIT) {
                     ensureSpace(headerH + rowH + 8f)
                     drawCoordHeader()
                 }
-                if (rowIdx % 2 == 1) {
+                if (rIdx % 2 == 1) {
                     canvas.drawRect(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + rowH, altBg)
                 }
-                val leftIdx = rowIdx * 2 + 1
-                val leftPt = pair[0]
+
+                val leftNum = rIdx * 2 + 1
+                val bLeft = RectF(MARGIN_X + 10f, currentY + 4f, MARGIN_X + 34f, currentY + 17f)
+                canvas.drawRoundRect(bLeft, 4f, 4f, badgeBg)
+                canvas.drawText("P$leftNum", bLeft.centerX(), currentY + 13.5f, badgeText)
                 canvas.drawText(
-                    String.format(Locale.US, "P%d:  %.6f, %.6f", leftIdx, leftPt.lat, leftPt.lng),
-                    MARGIN_X + 10f,
-                    currentY + 13f,
+                    String.format(Locale.US, "%.6f, %.6f", pair[0].lat, pair[0].lng),
+                    bLeft.right + 8f,
+                    currentY + 14f,
                     coordPaint
                 )
+
                 if (pair.size > 1) {
-                    val rightPt = pair[1]
+                    val rightNum = leftNum + 1
+                    val bRight = RectF(MARGIN_X + halfW + 10f, currentY + 4f, MARGIN_X + halfW + 34f, currentY + 17f)
+                    canvas.drawRoundRect(bRight, 4f, 4f, badgeBg)
+                    canvas.drawText("P$rightNum", bRight.centerX(), currentY + 13.5f, badgeText)
                     canvas.drawText(
-                        String.format(Locale.US, "P%d:  %.6f, %.6f", leftIdx + 1, rightPt.lat, rightPt.lng),
-                        MARGIN_X + halfW + 10f,
-                        currentY + 13f,
+                        String.format(Locale.US, "%.6f, %.6f", pair[1].lat, pair[1].lng),
+                        bRight.right + 8f,
+                        currentY + 14f,
                         coordPaint
                     )
                 }
+
+                canvas.drawLine(MARGIN_X, currentY + rowH, MARGIN_X + CONTENT_WIDTH, currentY + rowH, linePaint)
                 currentY += rowH
             }
         }
 
-        finishCurrentPageWithChrome()
+        finishContinuationPage()
 
         val safeName = options.name.trim().ifBlank { "measurement" }.replace(' ', '_')
         val file = File(context.cacheDir, "$safeName.pdf")
@@ -561,128 +679,291 @@ class PdfExporter {
         return file
     }
 
-    private fun drawReportHeader(
+    private fun drawPage1Header(
         canvas: Canvas,
         appName: String,
         isPro: Boolean,
         brandedProfile: BusinessProfile?,
-        logoBitmap: Bitmap?
+        logoBitmap: Bitmap?,
+        plotName: String,
+        dateStr: String,
+        timeStr: String
     ): Float {
-        // Full-width top emerald accent stripe
-        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 5f, Paint().apply { color = COLOR_BRAND })
+        // Rich top emerald banner strip
+        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 6f, Paint().apply { color = COLOR_BRAND })
 
-        val topY = 24f
-        val dateStr = SimpleDateFormat("dd MMM yyyy  •  hh:mm a", Locale.getDefault()).format(Date())
+        val topY = 22f
+        val headerCardHeight = 84f
+        val headerRect = RectF(MARGIN_X, topY, MARGIN_X + CONTENT_WIDTH, topY + headerCardHeight)
 
-        // Right-aligned Report Badge + Date
-        val badgeText = "MEASUREMENT REPORT"
-        val badgeTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+        // Subtle tinted header card
+        canvas.drawRoundRect(
+            headerRect, 12f, 12f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_SURFACE }
+        )
+        canvas.drawRoundRect(
+            headerRect, 12f, 12f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_BORDER
+                style = Paint.Style.STROKE
+                strokeWidth = 1f
+            }
+        )
+
+        // ─── LEFT SIDE: LOGO + BRAND NAME + PERSON NAME + PHONE ───
+        val innerPad = 14f
+        var leftX = headerRect.left + innerPad
+
+        if (logoBitmap != null) {
+            val logoSize = 56f
+            val logoTop = headerRect.top + (headerCardHeight - logoSize) / 2f
+            val logoRect = RectF(leftX, logoTop, leftX + logoSize, logoTop + logoSize)
+            canvas.save()
+            val clip = Path().apply { addRoundRect(logoRect, 10f, 10f, Path.Direction.CW) }
+            canvas.clipPath(clip)
+            canvas.drawBitmap(
+                logoBitmap,
+                null,
+                logoRect,
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+            canvas.restore()
+            canvas.drawRoundRect(
+                logoRect, 10f, 10f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_BORDER
+                    style = Paint.Style.STROKE
+                    strokeWidth = 0.8f
+                }
+            )
+            leftX += logoSize + 14f
+        }
+
+        if (brandedProfile != null) {
+            val brandTitle = brandedProfile.agency.ifBlank { appName }
+            val personName = brandedProfile.name
+            val phone = brandedProfile.phone
+
+            var textY = headerRect.top + 28f
+            canvas.drawText(
+                brandTitle.take(30),
+                leftX,
+                textY,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_BRAND_DARK
+                    textSize = 17f
+                    isFakeBoldText = true
+                }
+            )
+            textY += 18f
+
+            if (personName.isNotBlank()) {
+                canvas.drawText(
+                    personName.take(34),
+                    leftX,
+                    textY,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = COLOR_INK
+                        textSize = 11.5f
+                        isFakeBoldText = true
+                    }
+                )
+                textY += 16f
+            }
+
+            if (phone.isNotBlank()) {
+                canvas.drawText(
+                    phone.take(28),
+                    leftX,
+                    textY,
+                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                        color = COLOR_MUTED
+                        textSize = 10.5f
+                    }
+                )
+            }
+        } else {
+            val brandTitle = if (isPro) "Land Measurement Report" else appName
+            canvas.drawText(
+                brandTitle,
+                leftX,
+                headerRect.top + 36f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_BRAND_DARK
+                    textSize = 19f
+                    isFakeBoldText = true
+                }
+            )
+            canvas.drawText(
+                if (isPro) "Satellite Area Survey" else "Satellite Land Area Measurement",
+                leftX,
+                headerRect.top + 54f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = COLOR_MUTED
+                    textSize = 10.5f
+                }
+            )
+        }
+
+        // ─── RIGHT SIDE: FILE / PLOT NAME + DATE + TIME ───
+        val rightX = headerRect.right - innerPad
+        val dividerX = headerRect.right - 188f
+        canvas.drawLine(
+            dividerX,
+            headerRect.top + 14f,
+            dividerX,
+            headerRect.bottom - 14f,
+            Paint().apply {
+                color = COLOR_BORDER
+                strokeWidth = 0.9f
+            }
+        )
+
+        val rightLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = COLOR_BRAND
             textSize = 8f
             isFakeBoldText = true
             textAlign = Paint.Align.RIGHT
         }
-        val badgeW = badgeTextPaint.measureText(badgeText) + 14f
-        val badgeRect = RectF(PAGE_WIDTH - MARGIN_X - badgeW, topY, PAGE_WIDTH - MARGIN_X, topY + 16f)
-        canvas.drawRoundRect(badgeRect, 8f, 8f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MINT_BG })
-        canvas.drawText(badgeText, PAGE_WIDTH - MARGIN_X - 7f, topY + 11f, badgeTextPaint)
+        canvas.drawText("REPORT FILE", rightX, headerRect.top + 22f, rightLabelPaint)
 
-        val datePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_MUTED
-            textSize = 9f
-            textAlign = Paint.Align.RIGHT
+        canvas.drawText(
+            plotName.take(24),
+            rightX,
+            headerRect.top + 40f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_INK
+                textSize = 13f
+                isFakeBoldText = true
+                textAlign = Paint.Align.RIGHT
+            }
+        )
+
+        canvas.drawText(
+            "Date: $dateStr",
+            rightX,
+            headerRect.top + 56f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_MUTED
+                textSize = 9.5f
+                textAlign = Paint.Align.RIGHT
+            }
+        )
+
+        canvas.drawText(
+            "Time: $timeStr",
+            rightX,
+            headerRect.top + 70f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_MUTED
+                textSize = 9.5f
+                textAlign = Paint.Align.RIGHT
+            }
+        )
+
+        return headerRect.bottom
+    }
+
+    private fun drawPage1CalculationStrip(
+        canvas: Canvas,
+        rect: RectF,
+        primaryTitle: String,
+        primaryVal: String,
+        primarySub: String,
+        acreText: String,
+        hectareText: String,
+        sqmText: String,
+        sqftText: String,
+        perimeterM: String,
+        perimeterFt: String
+    ) {
+        val gap = 7f
+        val colW = (rect.width() - gap * 3f) / 4f
+
+        val items = listOf(
+            Quad(primaryTitle.uppercase(Locale.US), primaryVal, primarySub, true),
+            Quad("ACRES / HA", acreText, hectareText, false),
+            Quad("AREA (M² / SQ FT)", sqmText, sqftText, false),
+            Quad("PERIMETER", perimeterM, perimeterFt, false)
+        )
+
+        items.forEachIndexed { i, item ->
+            val left = rect.left + i * (colW + gap)
+            drawKpiCard(
+                canvas = canvas,
+                rect = RectF(left, rect.top, left + colW, rect.bottom),
+                label = item.first,
+                value = item.second,
+                sub = item.third,
+                highlighted = item.fourth
+            )
         }
-        canvas.drawText(dateStr, PAGE_WIDTH - MARGIN_X, topY + 30f, datePaint)
+    }
 
-        // Left side: Pro Custom Agency Branding OR Standard Header
-        val bottomOfHeader: Float
-        if (brandedProfile != null) {
-            val textStartX = if (logoBitmap != null) {
-                val logoSize = 46f
-                val logoRect = RectF(MARGIN_X, topY, MARGIN_X + logoSize, topY + logoSize)
-                canvas.save()
-                val clip = Path().apply { addRoundRect(logoRect, 8f, 8f, Path.Direction.CW) }
-                canvas.clipPath(clip)
-                canvas.drawBitmap(logoBitmap, null, logoRect, Paint(Paint.ANTI_ALIAS_FLAG))
-                canvas.restore()
-                canvas.drawRoundRect(
-                    logoRect, 8f, 8f,
-                    Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                        color = COLOR_BORDER
-                        style = Paint.Style.STROKE
-                        strokeWidth = 0.8f
-                    }
-                )
-                MARGIN_X + logoSize + 12f
-            } else {
-                MARGIN_X
-            }
+    private fun drawPage2Header(
+        canvas: Canvas,
+        plotName: String,
+        dateStr: String,
+        timeStr: String,
+        pageNumber: Int,
+        brandedProfile: BusinessProfile?,
+        appName: String,
+        isPro: Boolean
+    ): Float {
+        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 5f, Paint().apply { color = COLOR_BRAND })
 
-            var textY = topY + 17f
-            val headline = brandedProfile.agency.ifBlank { brandedProfile.name }
-            if (headline.isNotBlank()) {
-                val agencyPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = COLOR_BRAND
-                    textSize = 17f
-                    isFakeBoldText = true
-                }
-                canvas.drawText(headline, textStartX, textY, agencyPaint)
-                textY += 15f
-            }
+        val topY = 24f
+        val headerLabel = brandedProfile?.agency?.ifBlank { brandedProfile.name }
+            ?: if (isPro) "Detailed Measurements" else "$appName  •  Detailed Measurements"
 
-            val subParts = buildList {
-                if (brandedProfile.agency.isNotBlank() && brandedProfile.name.isNotBlank()) {
-                    add(brandedProfile.name)
-                }
-                if (brandedProfile.phone.isNotBlank()) {
-                    add(brandedProfile.phone)
-                }
-            }
-            if (subParts.isNotEmpty()) {
-                val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = COLOR_MUTED
-                    textSize = 10f
-                }
-                canvas.drawText(subParts.joinToString("  •  "), textStartX, textY, subPaint)
-                textY += 12f
-            }
-
-            bottomOfHeader = maxOf(textY + 4f, if (logoBitmap != null) topY + 52f else topY + 42f)
-        } else {
-            val headerTitle = if (isPro) "Land Measurement Report" else appName
-            val brandPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = if (isPro) COLOR_INK else COLOR_BRAND
-                textSize = 20f
+        canvas.drawText(
+            headerLabel.uppercase(Locale.US),
+            MARGIN_X,
+            topY + 10f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_BRAND
+                textSize = 8.5f
                 isFakeBoldText = true
             }
-            canvas.drawText(headerTitle, MARGIN_X, topY + 19f, brandPaint)
+        )
 
-            if (!isPro) {
-                val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                    color = COLOR_MUTED
-                    textSize = 10f
-                }
-                canvas.drawText("Satellite Land Area Report", MARGIN_X, topY + 34f, subPaint)
+        canvas.drawText(
+            plotName,
+            MARGIN_X,
+            topY + 29f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_INK
+                textSize = 17f
+                isFakeBoldText = true
             }
-            bottomOfHeader = topY + 46f
-        }
+        )
 
-        // Clean hairline divider
+        canvas.drawText(
+            "$dateStr  •  $timeStr  •  Page $pageNumber",
+            PAGE_WIDTH - MARGIN_X,
+            topY + 26f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_MUTED
+                textSize = 9.5f
+                textAlign = Paint.Align.RIGHT
+            }
+        )
+
+        val lineY = topY + 40f
         canvas.drawLine(
             MARGIN_X,
-            bottomOfHeader,
+            lineY,
             PAGE_WIDTH - MARGIN_X,
-            bottomOfHeader,
+            lineY,
             Paint().apply {
                 color = COLOR_BORDER
                 strokeWidth = 1f
             }
         )
-
-        return bottomOfHeader + 22f
+        return lineY + 16f
     }
 
-    private fun drawSummaryCard(
+    private fun drawKpiCard(
         canvas: Canvas,
         rect: RectF,
         label: String,
@@ -690,42 +971,139 @@ class PdfExporter {
         sub: String,
         highlighted: Boolean
     ) {
-        val bgPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (highlighted) COLOR_MINT_BG else Color.WHITE
-        }
-        val borderPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (highlighted) COLOR_MINT_BORDER else COLOR_BORDER
-            style = Paint.Style.STROKE
-            strokeWidth = if (highlighted) 1.2f else 0.9f
-        }
-        canvas.drawRoundRect(rect, 8f, 8f, bgPaint)
-        canvas.drawRoundRect(rect, 8f, 8f, borderPaint)
-
-        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (highlighted) COLOR_BRAND else COLOR_SUBTLE
-            textSize = 7.2f
-            isFakeBoldText = true
-        }
-        val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = if (highlighted) COLOR_BRAND else COLOR_INK
-            textSize = 14f
-            isFakeBoldText = true
-        }
-        val subPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_MUTED
-            textSize = 7.8f
-        }
+        canvas.drawRoundRect(
+            rect, 9f, 9f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (highlighted) COLOR_MINT_BG else COLOR_SURFACE
+            }
+        )
+        canvas.drawRoundRect(
+            rect, 9f, 9f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (highlighted) COLOR_MINT_BORDER else COLOR_BORDER
+                style = Paint.Style.STROKE
+                strokeWidth = if (highlighted) 1.2f else 0.9f
+            }
+        )
 
         val padX = 9f
-        canvas.drawText(label.take(18), rect.left + padX, rect.top + 14f, labelPaint)
-        canvas.drawText(value, rect.left + padX, rect.top + 33f, valuePaint)
-        canvas.drawText(sub.take(22), rect.left + padX, rect.top + 47f, subPaint)
+        canvas.drawText(
+            label.take(18),
+            rect.left + padX,
+            rect.top + 15f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (highlighted) COLOR_BRAND else COLOR_SUBTLE
+                textSize = 7.2f
+                isFakeBoldText = true
+            }
+        )
+        canvas.drawText(
+            value.take(14),
+            rect.left + padX,
+            rect.top + 35f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = if (highlighted) COLOR_BRAND_DARK else COLOR_INK
+                textSize = 14.5f
+                isFakeBoldText = true
+            }
+        )
+        canvas.drawText(
+            sub.take(22),
+            rect.left + padX,
+            rect.top + 50f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_MUTED
+                textSize = 8f
+            }
+        )
+    }
+
+    private fun drawCardTable(
+        canvas: Canvas,
+        left: Float,
+        top: Float,
+        width: Float,
+        title: String,
+        rows: List<Pair<String, String>>
+    ) {
+        val headerH = 26f
+        val rowH = 22f
+        val totalH = headerH + rows.size * rowH + 4f
+        val cardRect = RectF(left, top, left + width, top + totalH)
+
+        canvas.drawRoundRect(
+            cardRect, 9f, 9f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        )
+        canvas.drawRoundRect(
+            cardRect, 9f, 9f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_BORDER
+                style = Paint.Style.STROKE
+                strokeWidth = 0.9f
+            }
+        )
+
+        // Header strip clipped to top rounded corners
+        canvas.save()
+        val cardClip = Path().apply { addRoundRect(cardRect, 9f, 9f, Path.Direction.CW) }
+        canvas.clipPath(cardClip)
+        canvas.drawRect(left, top, left + width, top + headerH, Paint().apply { color = COLOR_MINT_BG })
+        canvas.drawText(
+            title.uppercase(Locale.US),
+            left + 12f,
+            top + 16.5f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_BRAND
+                textSize = 9f
+                isFakeBoldText = true
+            }
+        )
+
+        val labelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MUTED; textSize = 9.8f }
+        val valuePaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_INK
+            textSize = 10f
+            isFakeBoldText = true
+            textAlign = Paint.Align.RIGHT
+        }
+        val altBg = Paint().apply { color = COLOR_ROW_ALT }
+        val linePaint = Paint().apply { color = COLOR_BORDER; strokeWidth = 0.6f }
+
+        var y = top + headerH
+        rows.forEachIndexed { idx, (k, v) ->
+            if (idx % 2 == 1) {
+                canvas.drawRect(left, y, left + width, y + rowH, altBg)
+            }
+            canvas.drawText(k, left + 12f, y + 14.5f, labelPaint)
+            canvas.drawText(v, left + width - 12f, y + 14.5f, valuePaint)
+            if (idx < rows.lastIndex) {
+                canvas.drawLine(left + 10f, y + rowH, left + width - 10f, y + rowH, linePaint)
+            }
+            y += rowH
+        }
+        canvas.restore()
+    }
+
+    private fun computeCenterCropSrcRect(bitmap: Bitmap, targetAspect: Float): android.graphics.Rect {
+        val bw = bitmap.width
+        val bh = bitmap.height
+        val srcAspect = bw.toFloat() / bh.toFloat()
+        return if (srcAspect > targetAspect) {
+            val newW = (bh * targetAspect).toInt().coerceAtMost(bw)
+            val left = (bw - newW) / 2
+            android.graphics.Rect(left, 0, left + newW, bh)
+        } else {
+            val newH = (bw / targetAspect).toInt().coerceAtMost(bh)
+            val top = (bh - newH) / 2
+            android.graphics.Rect(0, top, bw, top + newH)
+        }
     }
 
     private fun drawFreeWatermark(canvas: Canvas, appName: String) {
         val watermarkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
             color = Color.argb(24, 15, 23, 42)
-            textSize = 38f
+            textSize = 40f
             isFakeBoldText = true
             textAlign = Paint.Align.CENTER
         }
@@ -753,15 +1131,14 @@ class PdfExporter {
             }
         )
 
-        val leftPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_SUBTLE
-            textSize = 8f
-        }
         canvas.drawText(
             "Estimate only — not a legal land survey  •  Page $pageNumber",
             MARGIN_X,
             FOOTER_TOP_Y + 15f,
-            leftPaint
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_SUBTLE
+                textSize = 8f
+            }
         )
 
         val rightText = when {
@@ -775,13 +1152,24 @@ class PdfExporter {
             else -> ""
         }
         if (rightText.isNotBlank()) {
-            val rightPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = if (isPro) COLOR_MUTED else COLOR_BRAND
-                textSize = 8f
-                isFakeBoldText = !isPro
-                textAlign = Paint.Align.RIGHT
-            }
-            canvas.drawText(rightText, PAGE_WIDTH - MARGIN_X, FOOTER_TOP_Y + 15f, rightPaint)
+            canvas.drawText(
+                rightText,
+                PAGE_WIDTH - MARGIN_X,
+                FOOTER_TOP_Y + 15f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                    color = if (isPro) COLOR_MUTED else COLOR_BRAND
+                    textSize = 8f
+                    isFakeBoldText = !isPro
+                    textAlign = Paint.Align.RIGHT
+                }
+            )
         }
     }
+
+    private data class Quad<A, B, C, D>(
+        val first: A,
+        val second: B,
+        val third: C,
+        val fourth: D
+    )
 }
