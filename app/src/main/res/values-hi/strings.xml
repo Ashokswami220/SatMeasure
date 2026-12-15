@@ -273,4 +273,10 @@
     <string name="dialog_text_no_internet_ad">छोटा वीडियो देखकर अनलॉक करने के लिए कृपया मोबाइल डेटा या Wi-Fi चालू करें।</string>
     <string name="dialog_text_no_internet_save_branding">अपना बिज़नेस ब्रांडिंग विवरण सहेजने के लिए कृपया मोबाइल डेटा या Wi-Fi चालू करें।</string>
     <string name="action_ok">ठीक है</string>
+    <string name="dialog_text_sign_in_for_pro">अपग्रेड करने से पहले Google से साइन इन करें ताकि आपका Pro प्लान आपके खाते से जुड़ा रहे।</string>
+    <string name="dialog_text_no_internet_purchase">Pro प्लान खरीदने या पुनर्स्थापित करने के लिए कृपया मोबाइल डेटा या Wi-Fi चालू करें।</string>
+    <string name="msg_pro_unlocked">SatMeasure Pro में आपका स्वागत है!</string>
+    <string name="msg_pro_restored">आपका SatMeasure Pro प्लान पुनर्स्थापित हो गया है!</string>
+    <string name="msg_no_purchases_to_restore">इस Google Play खाते पर कोई सक्रिय Pro खरीदारी नहीं मिली।</string>
+    <string name="desc_pro_expires_in_days">Pro प्लान %1$d दिनों में समाप्त होगा — बिना रुकावट जारी रखने के लिए अभी नवीनीकरण करें।</string>
 </resources>

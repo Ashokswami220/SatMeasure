@@ -2,6 +2,7 @@ package com.pixxelight.satmeasure.domain.entitlement
 
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
+import com.pixxelight.satmeasure.data.billing.BillingRepository
 import com.pixxelight.satmeasure.data.remote.PlotRepository
 import com.pixxelight.satmeasure.data.remote.UserRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
@@ -27,6 +28,8 @@ import javax.inject.Singleton
 
 /**
  * Single source of truth for plan status, cloud save slots, and monthly PDF export quotas.
+ * Merges server-verified Firestore entitlements (written by RevenueCat webhook) with
+ * real-time RevenueCat SDK CustomerInfo so purchases unlock immediately on-device.
  */
 @OptIn(ExperimentalCoroutinesApi::class)
 @Singleton
@@ -34,7 +37,8 @@ class EntitlementManager @Inject constructor(
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
     private val plotRepository: PlotRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val billingRepository: BillingRepository
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -64,22 +68,37 @@ class EntitlementManager @Inject constructor(
         authRepository.currentUserFlow,
         userProfileFlow,
         savedPlotCountFlow,
-        settingsRepository.debugForceProFlow
-    ) { user, profile, plotCount, debugForcePro ->
+        settingsRepository.debugForceProFlow,
+        billingRepository.billingEntitlement
+    ) { user, profile, plotCount, debugForcePro, billing ->
         val currentMonth = EntitlementEvaluator.currentIstYearMonth()
-        val isPro = EntitlementEvaluator.isProActive(
+        val isProFromFirestore = EntitlementEvaluator.isProActive(
             profile = profile,
             debugForcePro = debugForcePro
         )
+        val isProFromBilling = user != null && billing.isProActive
+        val isPro = isProFromFirestore || isProFromBilling
+
+        val effectivePlan = when {
+            profile?.plan == SubscriptionPlan.LIFETIME -> SubscriptionPlan.LIFETIME
+            isProFromBilling && billing.plan == SubscriptionPlan.LIFETIME -> SubscriptionPlan.LIFETIME
+            isProFromFirestore && profile?.plan == SubscriptionPlan.PRO -> SubscriptionPlan.PRO
+            isProFromBilling -> billing.plan
+            debugForcePro -> SubscriptionPlan.PRO
+            else -> SubscriptionPlan.FREE
+        }
+
+        val effectiveExpiry = when {
+            effectivePlan == SubscriptionPlan.LIFETIME -> null
+            isProFromBilling && billing.expiresAtMillis != null -> billing.expiresAtMillis
+            else -> profile?.proExpiresAtMillis
+        }
+
         EntitlementState(
             isSignedIn = user != null,
             isPro = isPro,
-            plan = if (debugForcePro && (profile?.plan == null || profile.plan == SubscriptionPlan.FREE)) {
-                SubscriptionPlan.PRO
-            } else {
-                profile?.plan ?: SubscriptionPlan.FREE
-            },
-            proExpiresAtMillis = profile?.proExpiresAtMillis,
+            plan = effectivePlan,
+            proExpiresAtMillis = effectiveExpiry,
             savedPlotsCount = plotCount,
             freeCloudSaveLimit = EntitlementEvaluator.FREE_CLOUD_SAVE_LIMIT,
             monthlyPdfCount = EntitlementEvaluator.effectiveMonthlyPdfCount(

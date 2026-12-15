@@ -1,6 +1,7 @@
-const { onCall, HttpsError } = require("firebase-functions/v2/https");
+const { onCall, onRequest, HttpsError } = require("firebase-functions/v2/https");
 const { onSchedule } = require("firebase-functions/v2/scheduler");
 const { setGlobalOptions } = require("firebase-functions/v2");
+const crypto = require("crypto");
 const admin = require("firebase-admin");
 
 admin.initializeApp();
@@ -21,11 +22,42 @@ function resolveUserKey(email, uid) {
   return normalized || uid;
 }
 
+function safeTimingEqual(a, b) {
+  const bufA = Buffer.from(String(a || ""), "utf8");
+  const bufB = Buffer.from(String(b || ""), "utf8");
+  if (bufA.length !== bufB.length) return false;
+  return crypto.timingSafeEqual(bufA, bufB);
+}
+
+/**
+ * Deletes the RevenueCat subscriber record if a secret v1 API key is configured.
+ */
+async function deleteRevenueCatSubscriberIfConfigured(userKey) {
+  const secretKey = process.env.REVENUECAT_SECRET_API_KEY;
+  if (!secretKey || !userKey) return;
+  try {
+    const res = await fetch(
+      `https://api.revenuecat.com/v1/subscribers/${encodeURIComponent(userKey)}`,
+      {
+        method: "DELETE",
+        headers: {
+          Authorization: `Bearer ${secretKey}`,
+        },
+      }
+    );
+    if (!res.ok && res.status !== 404) {
+      console.warn(`RevenueCat subscriber delete returned ${res.status} for ${userKey}`);
+    }
+  } catch (err) {
+    console.warn(`RevenueCat subscriber delete error for ${userKey}:`, err);
+  }
+}
+
 /**
  * Executes the actual data or account deletion using Firebase Admin SDK.
  * Cleans both the readable `users/{email}` doc and any legacy `users/{uid}` doc,
- * and revokes refresh tokens before deleting Firebase Auth so active devices are
- * immediately invalidated on reload / token refresh.
+ * deletes the RevenueCat subscriber record (if configured), and revokes refresh
+ * tokens before deleting Firebase Auth.
  */
 async function executeDeletion(uid, userKey, type) {
   const db = admin.firestore();
@@ -39,6 +71,7 @@ async function executeDeletion(uid, userKey, type) {
     for (const key of keysToDelete) {
       await db.recursiveDelete(db.collection("users").doc(key));
     }
+    await deleteRevenueCatSubscriberIfConfigured(userKey);
     try {
       await admin.auth().revokeRefreshTokens(uid);
       await admin.auth().deleteUser(uid);
@@ -49,6 +82,141 @@ async function executeDeletion(uid, userKey, type) {
     }
   }
 }
+
+/**
+ * RevenueCat Webhook -> Firestore server-only entitlement sync (`users/{email}`).
+ * Configure this URL in RevenueCat Dashboard -> Integrations -> Webhooks with the
+ * Authorization header matching `REVENUECAT_WEBHOOK_AUTH` from `functions/.env`.
+ */
+exports.revenueCatWebhook = onRequest(async (req, res) => {
+  if (req.method !== "POST") {
+    res.status(405).json({ error: "Method Not Allowed" });
+    return;
+  }
+
+  const expectedAuth = process.env.REVENUECAT_WEBHOOK_AUTH;
+  const incomingAuth = req.get("authorization") || "";
+  if (!expectedAuth || !safeTimingEqual(incomingAuth, expectedAuth)) {
+    res.status(401).json({ error: "Unauthorized" });
+    return;
+  }
+
+  const event = req.body?.event;
+  if (!event || !event.type) {
+    res.status(400).json({ error: "Missing event payload" });
+    return;
+  }
+
+  const eventType = String(event.type).toUpperCase();
+  if (eventType === "TEST") {
+    res.status(200).json({ ok: true, test: true });
+    return;
+  }
+
+  const emailAttr = event.subscriber_attributes?.$email?.value;
+  const rawAppUserId = event.app_user_id || event.original_app_user_id || "";
+  const candidateKey = String(emailAttr || rawAppUserId).trim().toLowerCase();
+
+  if (!candidateKey || candidateKey.startsWith("$rcanonymousid:")) {
+    console.warn(`Skipping anonymous/empty RevenueCat event ${eventType}: ${rawAppUserId}`);
+    res.status(200).json({ ok: true, skipped: "anonymous_user" });
+    return;
+  }
+
+  const db = admin.firestore();
+  const userRef = db.collection("users").doc(candidateKey);
+  const productId = String(event.product_id || "");
+  const store = String(event.store || "");
+  const expirationMs = typeof event.expiration_at_ms === "number" ? event.expiration_at_ms : null;
+  const cancelReason = String(event.cancel_reason || "").toUpperCase();
+  const isLifetimeProduct =
+    productId.toLowerCase().includes("lifetime") ||
+    (eventType === "NON_RENEWING_PURCHASE" && expirationMs === null);
+
+  const nowTs = admin.firestore.Timestamp.now();
+
+  try {
+    if (
+      eventType === "INITIAL_PURCHASE" ||
+      eventType === "RENEWAL" ||
+      eventType === "UNCANCELLATION" ||
+      eventType === "PRODUCT_CHANGE" ||
+      eventType === "NON_RENEWING_PURCHASE"
+    ) {
+      const plan = isLifetimeProduct ? "lifetime" : "pro";
+      const proExpiresAt =
+        !isLifetimeProduct && expirationMs !== null
+          ? admin.firestore.Timestamp.fromMillis(expirationMs)
+          : null;
+
+      await userRef.set(
+        {
+          plan,
+          proExpiresAt,
+          revenueCatProductId: productId,
+          revenueCatStore: store,
+          billingUpdatedAt: nowTs,
+        },
+        { merge: true }
+      );
+    } else if (
+      eventType === "EXPIRATION" ||
+      eventType === "REFUND" ||
+      eventType === "REVOCATION"
+    ) {
+      // Never delete saved plots on expiry/refund — only downgrade plan to "free".
+      await userRef.set(
+        {
+          plan: "free",
+          proExpiresAt: null,
+          revenueCatProductId: productId,
+          billingUpdatedAt: nowTs,
+        },
+        { merge: true }
+      );
+    } else if (eventType === "CANCELLATION") {
+      // Refund / revocation by Google Play or support revokes immediately;
+      // normal user auto-renew cancellation keeps Pro until `expirationMs`.
+      const isRevoked =
+        cancelReason === "CUSTOMER_SUPPORT" ||
+        cancelReason === "DEVELOPER_INITIATED" ||
+        (expirationMs !== null && expirationMs <= Date.now());
+
+      if (isRevoked) {
+        await userRef.set(
+          {
+            plan: "free",
+            proExpiresAt: null,
+            billingUpdatedAt: nowTs,
+          },
+          { merge: true }
+        );
+      } else if (expirationMs !== null) {
+        await userRef.set(
+          {
+            plan: "pro",
+            proExpiresAt: admin.firestore.Timestamp.fromMillis(expirationMs),
+            billingUpdatedAt: nowTs,
+          },
+          { merge: true }
+        );
+      }
+    } else if (eventType === "BILLING_ISSUE") {
+      await userRef.set(
+        {
+          billingIssueDetectedAt: nowTs,
+          billingUpdatedAt: nowTs,
+        },
+        { merge: true }
+      );
+    }
+
+    res.status(200).json({ ok: true, userKey: candidateKey, eventType });
+  } catch (err) {
+    console.error(`Failed processing RevenueCat event ${eventType} for ${candidateKey}:`, err);
+    res.status(500).json({ error: "Internal Server Error" });
+  }
+});
 
 /**
  * Called by a signed-in user to submit a DATA or ACCOUNT deletion request.

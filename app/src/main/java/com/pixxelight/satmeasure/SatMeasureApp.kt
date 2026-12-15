@@ -2,6 +2,7 @@ package com.pixxelight.satmeasure
 
 import android.app.Application
 import com.google.android.libraries.places.api.Places
+import com.pixxelight.satmeasure.data.billing.BillingRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.utils.HapticHelper
 import dagger.hilt.android.HiltAndroidApp
@@ -13,9 +14,13 @@ class SatMeasureApp : Application() {
     @Inject
     lateinit var settingsRepository: SettingsRepository
 
+    @Inject
+    lateinit var billingRepository: BillingRepository
+
     override fun onCreate() {
         super.onCreate()
         HapticHelper.init(settingsRepository)
+        billingRepository.initialize()
 
         if (!Places.isInitialized() && BuildConfig.MAPS_API_KEY.isNotBlank()) {
             Places.initializeWithNewPlacesApiEnabled(applicationContext, BuildConfig.MAPS_API_KEY)

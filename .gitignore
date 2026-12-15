@@ -25,6 +25,8 @@ app/release/
 
 # Firebase Functions
 functions/node_modules/
+functions/.env
+functions/.env.*
 firebase-debug.log
 firebase-debug.*.log
 .firebase/

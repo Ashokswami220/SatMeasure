@@ -167,7 +167,10 @@ fun SatMesNavApp(
 
             // 4. PAYWALL SCREEN
             composable(route = SatMesRoutes.PAYWALL) {
-                PaywallScreen(onBackClick = { navController.popBackStack() })
+                PaywallScreen(
+                    onBackClick = { navController.popBackStack() },
+                    authViewModel = authViewModel
+                )
             }
 
             // 5. ABOUT US SCREEN
