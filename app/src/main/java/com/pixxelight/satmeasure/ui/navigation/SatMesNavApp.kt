@@ -74,6 +74,18 @@ fun SatMesNavApp(
     val navBackStackEntry by navController.currentBackStackEntryAsState()
     val currentRoute = navBackStackEntry?.destination?.route ?: SatMesRoutes.MAP
 
+    // Validate live Firebase Auth session whenever the user switches screens
+    LaunchedEffect(currentRoute) {
+        authViewModel.validateSession()
+    }
+
+    val msgSessionEnded = stringResource(id = R.string.msg_session_ended)
+    LaunchedEffect(Unit) {
+        authViewModel.sessionRevokedEvent.collect {
+            Toast.makeText(context, msgSessionEnded, Toast.LENGTH_LONG).show()
+        }
+    }
+
     val navigateToDest = { route: String ->
         if (currentRoute != route) {
             navController.navigate(route) {

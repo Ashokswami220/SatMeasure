@@ -279,4 +279,6 @@
     <string name="msg_pro_restored">आपका SatMeasure Pro प्लान पुनर्स्थापित हो गया है!</string>
     <string name="msg_no_purchases_to_restore">इस Google Play खाते पर कोई सक्रिय Pro खरीदारी नहीं मिली।</string>
     <string name="desc_pro_expires_in_days">Pro प्लान %1$d दिनों में समाप्त होगा — बिना रुकावट जारी रखने के लिए अभी नवीनीकरण करें।</string>
+    <string name="msg_session_ended">आपका खाता सत्र समाप्त हो गया है। कृपया पुनः साइन इन करें।</string>
+    <string name="disclaimer_satellite_estimate">सैटेलाइट क्षेत्रफल माप केवल संदर्भ के लिए अनुमान हैं और कानूनी भूमि सर्वेक्षण नहीं हैं।</string>
 </resources>

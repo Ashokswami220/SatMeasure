@@ -6,6 +6,7 @@ import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.ads.AdPlacement
 import com.pixxelight.satmeasure.data.ads.RewardedAdOutcome
 import com.pixxelight.satmeasure.data.ads.RewardedAdRepository
+import com.pixxelight.satmeasure.data.analytics.AnalyticsLogger
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.model.PointData
@@ -120,7 +121,8 @@ class MapViewModel @Inject constructor(
     private val entitlementManager: EntitlementManager,
     private val authRepository: AuthRepository,
     private val lastLocationStore: LastLocationStore,
-    private val rewardedAdRepository: RewardedAdRepository
+    private val rewardedAdRepository: RewardedAdRepository,
+    private val analyticsLogger: AnalyticsLogger
 ) : ViewModel() {
 
     companion object {
@@ -151,6 +153,7 @@ class MapViewModel @Inject constructor(
             _isLoadingAd.value = true
             val outcome = rewardedAdRepository.showRewardedAd(activity, placement)
             _isLoadingAd.value = false
+            analyticsLogger.logRewardedAdOutcome(placement.name.lowercase(), outcome.name.lowercase())
             onOutcome(outcome)
         }
     }
@@ -258,8 +261,10 @@ class MapViewModel @Inject constructor(
                 mapStyleId = mapStyleId
             )
 
+            val isUpdate = !_uiState.value.loadedMeasurementId.isNullOrBlank()
             val result = plotRepository.savePlot(activeUserKey, record)
             if (result.isSuccess) {
+                analyticsLogger.logPlotSaved(isUpdate = isUpdate, pointCount = pointDataList.size)
                 _uiState.update {
                     it.copy(
                         loadedMeasurementName = null,

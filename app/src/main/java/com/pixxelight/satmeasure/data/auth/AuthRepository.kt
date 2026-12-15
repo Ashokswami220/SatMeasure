@@ -1,6 +1,7 @@
 package com.pixxelight.satmeasure.data.auth
 
 import android.content.Context
+import androidx.credentials.ClearCredentialStateRequest
 import androidx.credentials.CredentialManager
 import androidx.credentials.CustomCredential
 import androidx.credentials.GetCredentialRequest
@@ -12,13 +13,20 @@ import com.google.firebase.auth.FirebaseAuthException
 import com.google.firebase.auth.FirebaseAuthInvalidUserException
 import com.google.firebase.auth.FirebaseUser
 import com.google.firebase.auth.GoogleAuthProvider
+import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.FirebaseFirestoreException
+import com.google.firebase.firestore.ListenerRegistration
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.remote.UserRepository
+import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
+import kotlinx.coroutines.flow.MutableSharedFlow
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
+import kotlinx.coroutines.flow.asSharedFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.tasks.await
@@ -36,7 +44,9 @@ fun FirebaseUser.firestoreUserKey(): String {
 
 @Singleton
 class AuthRepository @Inject constructor(
+    @param:ApplicationContext private val appContext: Context,
     private val auth: FirebaseAuth,
+    private val firestore: FirebaseFirestore,
     private val userRepository: UserRepository
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
@@ -44,23 +54,35 @@ class AuthRepository @Inject constructor(
     private val _currentUserFlow = MutableStateFlow(auth.currentUser)
     val currentUserFlow: StateFlow<FirebaseUser?> = _currentUserFlow.asStateFlow()
 
+    private val _sessionRevokedEvent = MutableSharedFlow<Unit>(extraBufferCapacity = 1)
+    val sessionRevokedEvent: SharedFlow<Unit> = _sessionRevokedEvent.asSharedFlow()
+
     val currentUser: FirebaseUser?
         get() = auth.currentUser
 
     val currentFirestoreUserKey: String?
         get() = auth.currentUser?.firestoreUserKey()
 
+    @Volatile
+    private var accountWatcher: ListenerRegistration? = null
+
+    @Volatile
+    private var watchedUserKey: String? = null
+
     private val authStateListener = FirebaseAuth.AuthStateListener { firebaseAuth ->
         val user = firebaseAuth.currentUser
         _currentUserFlow.value = user
         if (user != null) {
             scope.launch {
-                // Always verify the account still exists on Firebase Auth before writing to Firestore
-                // so a deleted account can never recreate its users/{key} document.
-                if (validateSession()) {
+                // Verify the account still exists on Firebase Auth before syncing identity
+                // or attaching the live deletion watcher.
+                if (validateSession(emitRevokedNotice = true)) {
                     userRepository.syncUserIdentity(user)
+                    startWatchingAccountDeletion(user)
                 }
             }
+        } else {
+            stopWatchingAccountDeletion()
         }
     }
 
@@ -69,12 +91,50 @@ class AuthRepository @Inject constructor(
     }
 
     /**
+     * Watches `users/{email}` in real time. If the server deletes the user's document (e.g. Super
+     * Admin approves an account deletion request while the app is open), immediately verifies the
+     * Firebase Auth session and signs the user out in real time without waiting for onResume.
+     */
+    private fun startWatchingAccountDeletion(user: FirebaseUser) {
+        val key = user.firestoreUserKey()
+        if (watchedUserKey == key && accountWatcher != null) return
+
+        stopWatchingAccountDeletion()
+        watchedUserKey = key
+
+        var sawDocExist = false
+        accountWatcher = firestore.collection("users").document(key)
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    if (error.code == FirebaseFirestoreException.Code.PERMISSION_DENIED) {
+                        scope.launch { validateSession(emitRevokedNotice = true) }
+                    }
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
+
+                if (snapshot.exists()) {
+                    sawDocExist = true
+                } else if (sawDocExist && !snapshot.metadata.isFromCache) {
+                    // Document previously existed and was removed on the server -> verify auth immediately
+                    scope.launch { validateSession(emitRevokedNotice = true) }
+                }
+            }
+    }
+
+    private fun stopWatchingAccountDeletion() {
+        accountWatcher?.remove()
+        accountWatcher = null
+        watchedUserKey = null
+    }
+
+    /**
      * Forces a live Firebase Auth check (`reload` + forced ID token refresh).
      * If the account was deleted or disabled on the server, signs the user out locally
      * immediately and returns `false`. Offline network errors return `true` so offline
      * users are not signed out unexpectedly.
      */
-    suspend fun validateSession(): Boolean {
+    suspend fun validateSession(emitRevokedNotice: Boolean = false): Boolean {
         val user = auth.currentUser ?: return false
         return try {
             user.reload().await()
@@ -82,8 +142,8 @@ class AuthRepository @Inject constructor(
             true
         } catch (_: FirebaseNetworkException) {
             true
-        } catch (e: FirebaseAuthInvalidUserException) {
-            signOut()
+        } catch (_: FirebaseAuthInvalidUserException) {
+            handleRevokedSession(emitRevokedNotice)
             false
         } catch (e: FirebaseAuthException) {
             val invalidCodes = setOf(
@@ -94,7 +154,7 @@ class AuthRepository @Inject constructor(
                 "ERROR_ACCOUNT_EXISTS_WITH_DIFFERENT_CREDENTIAL"
             )
             if (e.errorCode in invalidCodes) {
-                signOut()
+                handleRevokedSession(emitRevokedNotice)
                 false
             } else {
                 true
@@ -106,11 +166,18 @@ class AuthRepository @Inject constructor(
                 msg.contains("no user record", ignoreCase = true) ||
                 msg.contains("TOKEN_EXPIRED", ignoreCase = true)
             ) {
-                signOut()
+                handleRevokedSession(emitRevokedNotice)
                 false
             } else {
                 true
             }
+        }
+    }
+
+    private fun handleRevokedSession(emitRevokedNotice: Boolean) {
+        signOut()
+        if (emitRevokedNotice) {
+            _sessionRevokedEvent.tryEmit(Unit)
         }
     }
 
@@ -145,6 +212,7 @@ class AuthRepository @Inject constructor(
                     ?: return Result.failure(IllegalStateException("Sign-in succeeded without user"))
                 _currentUserFlow.value = user
                 userRepository.syncUserIdentity(user)
+                startWatchingAccountDeletion(user)
                 Result.success(user)
             } else {
                 Result.failure(
@@ -157,7 +225,14 @@ class AuthRepository @Inject constructor(
     }
 
     fun signOut() {
+        stopWatchingAccountDeletion()
         auth.signOut()
         _currentUserFlow.value = null
+        scope.launch {
+            runCatching {
+                CredentialManager.create(appContext)
+                    .clearCredentialState(ClearCredentialStateRequest())
+            }
+        }
     }
 }

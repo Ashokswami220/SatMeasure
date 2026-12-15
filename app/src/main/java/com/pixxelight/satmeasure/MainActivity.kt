@@ -87,7 +87,7 @@ class MainActivity : AppCompatActivity() {
         super.onResume()
         billingRepository.syncCustomerInfo()
         lifecycleScope.launch {
-            authRepository.validateSession()
+            authRepository.validateSession(emitRevokedNotice = true)
         }
     }
 

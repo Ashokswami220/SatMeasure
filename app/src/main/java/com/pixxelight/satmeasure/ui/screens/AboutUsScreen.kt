@@ -53,6 +53,7 @@ import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
@@ -450,4 +451,14 @@ fun SocialButtonsSection(openLink: (String) -> Unit) {
             )
         }
     }
+
+    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_lg)))
+
+    Text(
+        text = stringResource(id = R.string.disclaimer_satellite_estimate),
+        style = MaterialTheme.typography.bodySmall,
+        color = MaterialTheme.colorScheme.onSurfaceVariant,
+        textAlign = TextAlign.Center,
+        modifier = Modifier.fillMaxWidth()
+    )
 }

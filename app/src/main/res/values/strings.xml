@@ -287,4 +287,6 @@
     <string name="msg_pro_restored">Your SatMeasure Pro plan has been restored!</string>
     <string name="msg_no_purchases_to_restore">No active Pro purchases found for this Google Play account.</string>
     <string name="desc_pro_expires_in_days">Pro ends in %1$d days — renew anytime to avoid interruption.</string>
+    <string name="msg_session_ended">Your account session has ended. Please sign in again.</string>
+    <string name="disclaimer_satellite_estimate">Satellite area measurements are estimates for reference only and are not legally binding land surveys.</string>
 </resources>

@@ -5,6 +5,7 @@ import android.net.Uri
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.google.android.gms.maps.GoogleMap
+import com.pixxelight.satmeasure.data.analytics.AnalyticsLogger
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.model.PointData
 import com.pixxelight.satmeasure.data.pdf.PdfExporter
@@ -35,7 +36,8 @@ class ExportViewModel @Inject constructor(
     private val pdfExporter: PdfExporter,
     private val userRepository: UserRepository,
     private val authRepository: AuthRepository,
-    private val entitlementManager: EntitlementManager
+    private val entitlementManager: EntitlementManager,
+    private val analyticsLogger: AnalyticsLogger
 ) : ViewModel() {
 
     private val _uiState = MutableStateFlow(ExportUiState())
@@ -98,6 +100,10 @@ class ExportViewModel @Inject constructor(
                 false
             }
             if (ok) {
+                val isPro = entitlementManager.state.value.isPro
+                val bp = entitlementManager.businessProfile.value
+                val hasBranding = isPro && (bp.agency.isNotBlank() || bp.name.isNotBlank() || bp.logoBase64.isNotBlank())
+                analyticsLogger.logPdfExported(isPro = isPro, hasBranding = hasBranding)
                 if (authRepository.validateSession()) {
                     authRepository.currentFirestoreUserKey?.let { userKey ->
                         userRepository.incrementMonthlyPdfCount(userKey)

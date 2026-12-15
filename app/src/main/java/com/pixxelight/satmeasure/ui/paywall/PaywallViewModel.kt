@@ -5,6 +5,7 @@ import android.content.Context
 import android.telephony.TelephonyManager
 import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
+import com.pixxelight.satmeasure.data.analytics.AnalyticsLogger
 import com.pixxelight.satmeasure.data.billing.BillingActionResult
 import com.pixxelight.satmeasure.data.billing.BillingOfferingsState
 import com.pixxelight.satmeasure.data.billing.BillingRepository
@@ -40,7 +41,8 @@ class PaywallViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     entitlementManager: EntitlementManager,
     private val billingRepository: BillingRepository,
-    private val networkMonitor: NetworkMonitor
+    private val networkMonitor: NetworkMonitor,
+    private val analyticsLogger: AnalyticsLogger
 ) : ViewModel() {
 
     val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
@@ -53,6 +55,7 @@ class PaywallViewModel @Inject constructor(
 
     init {
         billingRepository.refreshOfferings()
+        analyticsLogger.logPaywallOpened("in_app")
     }
 
     fun selectPlan(option: PaywallPlanOption) {
@@ -75,6 +78,9 @@ class PaywallViewModel @Inject constructor(
             _uiState.update { it.copy(isProcessingPurchase = true) }
             val result = billingRepository.purchase(activity, plan)
             _uiState.update { it.copy(isProcessingPurchase = false) }
+            if (result is BillingActionResult.Success && result.isProActive) {
+                analyticsLogger.logPurchaseCompleted(plan.name.lowercase())
+            }
             onResult(result)
         }
     }

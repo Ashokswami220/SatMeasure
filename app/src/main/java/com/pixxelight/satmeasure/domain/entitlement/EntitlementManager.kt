@@ -1,5 +1,6 @@
 package com.pixxelight.satmeasure.domain.entitlement
 
+import com.pixxelight.satmeasure.data.analytics.AnalyticsLogger
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.billing.BillingRepository
@@ -38,7 +39,8 @@ class EntitlementManager @Inject constructor(
     private val userRepository: UserRepository,
     private val plotRepository: PlotRepository,
     private val settingsRepository: SettingsRepository,
-    private val billingRepository: BillingRepository
+    private val billingRepository: BillingRepository,
+    private val analyticsLogger: AnalyticsLogger
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
 
@@ -93,6 +95,12 @@ class EntitlementManager @Inject constructor(
             isProFromBilling && billing.expiresAtMillis != null -> billing.expiresAtMillis
             else -> profile?.proExpiresAtMillis
         }
+
+        analyticsLogger.setUserContext(
+            uid = user?.uid,
+            isPro = isPro,
+            plan = effectivePlan.name.lowercase()
+        )
 
         EntitlementState(
             isSignedIn = user != null,

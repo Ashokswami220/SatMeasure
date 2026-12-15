@@ -7,6 +7,7 @@ import com.google.firebase.auth.FirebaseUser
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharedFlow
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.flow.update
@@ -26,6 +27,8 @@ class AuthViewModel @Inject constructor(
 
     private val _uiState = MutableStateFlow(AuthUiState(currentUser = authRepository.currentUser))
     val uiState: StateFlow<AuthUiState> = _uiState.asStateFlow()
+
+    val sessionRevokedEvent: SharedFlow<Unit> = authRepository.sessionRevokedEvent
 
     init {
         viewModelScope.launch {
@@ -56,6 +59,12 @@ class AuthViewModel @Inject constructor(
 
     fun clearError() {
         _uiState.update { it.copy(error = null) }
+    }
+
+    fun validateSession() {
+        viewModelScope.launch {
+            authRepository.validateSession(emitRevokedNotice = true)
+        }
     }
 
     fun signOut() {
