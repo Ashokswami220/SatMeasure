@@ -46,6 +46,7 @@ import com.pixxelight.satmeasure.domain.model.DeletionRequestType
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.dialogs.DeleteAccountWarningDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.DeleteDataWarningDialog
+import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.ui.settings.components.AccountCard
 import com.pixxelight.satmeasure.ui.settings.components.AppLanguageCard
 import com.pixxelight.satmeasure.ui.settings.components.AppearanceCard
@@ -78,6 +79,7 @@ fun SettingsScreen(
     val (showDeleteDataDialog, setShowDeleteDataDialog) = remember { mutableStateOf(false) }
     val (showDeleteAccountDialog, setShowDeleteAccountDialog) = remember { mutableStateOf(false) }
     val (showBusinessProfileDialog, setShowBusinessProfileDialog) = remember { mutableStateOf(false) }
+    val (showNoInternetDialog, setShowNoInternetDialog) = remember { mutableStateOf(false) }
 
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -291,19 +293,30 @@ fun SettingsScreen(
             isSaving = uiState.isSubmittingRequest,
             onDismiss = { setShowBusinessProfileDialog(false) },
             onSave = { updated ->
-                settingsViewModel.saveBusinessProfile(updated) { ok, err ->
-                    if (ok) {
-                        setShowBusinessProfileDialog(false)
-                        Toast.makeText(context, msgBusinessProfileSaved, Toast.LENGTH_SHORT).show()
-                    } else {
-                        Toast.makeText(
-                            context,
-                            err ?: msgDeletionFailed,
-                            Toast.LENGTH_SHORT
-                        ).show()
+                settingsViewModel.saveBusinessProfile(
+                    profile = updated,
+                    onOffline = { setShowNoInternetDialog(true) },
+                    onResult = { ok, err ->
+                        if (ok) {
+                            setShowBusinessProfileDialog(false)
+                            Toast.makeText(context, msgBusinessProfileSaved, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(
+                                context,
+                                err ?: msgDeletionFailed,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
                     }
-                }
+                )
             }
+        )
+    }
+
+    if (showNoInternetDialog) {
+        NoInternetDialog(
+            message = stringResource(id = R.string.dialog_text_no_internet_save_branding),
+            onDismiss = { setShowNoInternetDialog(false) }
         )
     }
 

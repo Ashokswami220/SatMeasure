@@ -12,6 +12,7 @@ import com.google.android.gms.ads.RequestConfiguration
 import com.google.android.gms.ads.rewarded.RewardedAd
 import com.google.android.gms.ads.rewarded.RewardedAdLoadCallback
 import com.pixxelight.satmeasure.BuildConfig
+import com.pixxelight.satmeasure.utils.NetworkMonitor
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -36,18 +37,22 @@ enum class RewardedAdOutcome {
     REWARDED,
     /** User closed the ad early before earning the reward. */
     DISMISSED_WITHOUT_REWARD,
-    /** Ad failed to load, timed out, or failed to show — grant gracefully (never hard-block). */
+    /** Device has no active internet connection — prompt user to turn on internet (prevents offline bypass). */
+    OFFLINE,
+    /** Device IS online, but AdMob failed to load / timed out / no fill — grant gracefully (never hard-block). */
     UNAVAILABLE_FALLBACK
 }
 
 /**
  * Manages preloading and showing AdMob Rewarded Ads for Free-tier quota unlocks.
- * Never hard-blocks users if an ad fails to load (slow rural network / no fill / offline).
+ * Requires an active internet connection (so offline mode cannot bypass ads), while still
+ * granting a graceful fallback if the device is online and AdMob returns no fill.
  */
 @Singleton
 class RewardedAdRepository @Inject constructor(
     @param:ApplicationContext private val context: Context,
-    private val consentManager: ConsentManager
+    private val consentManager: ConsentManager,
+    private val networkMonitor: NetworkMonitor
 ) {
     companion object {
         private const val TAG = "RewardedAdRepository"
@@ -129,6 +134,10 @@ class RewardedAdRepository @Inject constructor(
         activity: Activity,
         placement: AdPlacement
     ): RewardedAdOutcome = withContext(Dispatchers.Main) {
+        if (!networkMonitor.isOnline()) {
+            return@withContext RewardedAdOutcome.OFFLINE
+        }
+
         if (!consentManager.canRequestAds) {
             return@withContext RewardedAdOutcome.UNAVAILABLE_FALLBACK
         }

@@ -276,4 +276,9 @@
     <string name="msg_business_profile_saved">Business branding saved.</string>
     <string name="title_ad_privacy_options">Ad Privacy Options</string>
     <string name="desc_ad_privacy_options">Manage your personalized ad consent</string>
+    <string name="dialog_title_no_internet">No Internet Connection</string>
+    <string name="dialog_text_no_internet_generic">Your internet appears to be off. Please turn on mobile data or Wi-Fi and try again.</string>
+    <string name="dialog_text_no_internet_ad">Please turn on mobile data or Wi-Fi to watch a short video and unlock this action.</string>
+    <string name="dialog_text_no_internet_save_branding">Please turn on mobile data or Wi-Fi to save your business branding details.</string>
+    <string name="action_ok">OK</string>
 </resources>

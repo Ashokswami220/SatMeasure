@@ -48,6 +48,7 @@ import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.bars.MainTopControls
 import com.pixxelight.satmeasure.ui.components.dialogs.ExportPdfDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
+import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.QuotaLimitDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.QuotaLimitType
 import com.pixxelight.satmeasure.ui.components.dialogs.SaveMeasurementDialog
@@ -108,6 +109,7 @@ fun MainScreen(
     val (showSaveDialog, setShowSaveDialog) = remember { mutableStateOf(false) }
     val (showExportDialog, setShowExportDialog) = remember { mutableStateOf(false) }
     var quotaDialog by remember { mutableStateOf<QuotaDialogPayload?>(null) }
+    var showNoInternetForAdDialog by remember { mutableStateOf(false) }
 
     var currentArea by remember { mutableDoubleStateOf(0.0) }
     var currentPerimeter by remember { mutableDoubleStateOf(0.0) }
@@ -283,6 +285,10 @@ fun MainScreen(
                             }
                         }
 
+                        RewardedAdOutcome.OFFLINE -> {
+                            showNoInternetForAdDialog = true
+                        }
+
                         RewardedAdOutcome.DISMISSED_WITHOUT_REWARD -> {
                             Toast.makeText(context, msgAdIncomplete, Toast.LENGTH_SHORT).show()
                         }
@@ -294,6 +300,13 @@ fun MainScreen(
                 onNavigate(SatMesRoutes.PAYWALL)
             },
             onDismiss = { quotaDialog = null }
+        )
+    }
+
+    if (showNoInternetForAdDialog) {
+        NoInternetDialog(
+            message = stringResource(id = R.string.dialog_text_no_internet_ad),
+            onDismiss = { showNoInternetForAdDialog = false }
         )
     }
 

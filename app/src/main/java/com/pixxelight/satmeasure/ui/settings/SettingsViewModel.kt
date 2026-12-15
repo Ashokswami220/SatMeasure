@@ -15,6 +15,7 @@ import com.pixxelight.satmeasure.domain.model.BusinessProfile
 import com.pixxelight.satmeasure.domain.model.DeletionRequest
 import com.pixxelight.satmeasure.domain.model.DeletionRequestType
 import com.pixxelight.satmeasure.domain.model.EntitlementState
+import com.pixxelight.satmeasure.utils.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.ExperimentalCoroutinesApi
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -47,6 +48,7 @@ class SettingsViewModel @Inject constructor(
     private val userRepository: UserRepository,
     private val deletionRequestRepository: DeletionRequestRepository,
     private val consentManager: ConsentManager,
+    private val networkMonitor: NetworkMonitor,
     entitlementManager: EntitlementManager
 ) : ViewModel() {
 
@@ -117,10 +119,17 @@ class SettingsViewModel @Inject constructor(
         consentManager.showPrivacyOptionsForm(activity)
     }
 
+    fun isOnline(): Boolean = networkMonitor.isOnline()
+
     fun saveBusinessProfile(
         profile: BusinessProfile,
+        onOffline: () -> Unit,
         onResult: (Boolean, String?) -> Unit
     ) {
+        if (!networkMonitor.isOnline()) {
+            onOffline()
+            return
+        }
         viewModelScope.launch {
             if (!authRepository.validateSession()) {
                 onResult(false, "Please sign in with Google first.")
