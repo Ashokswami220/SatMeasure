@@ -11,6 +11,8 @@ import android.graphics.RectF
 import android.graphics.Typeface
 import android.graphics.pdf.PdfDocument
 import android.util.Base64
+import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import com.google.android.gms.maps.CameraUpdateFactory
 import com.google.android.gms.maps.GoogleMap
 import com.google.android.gms.maps.model.LatLng
@@ -42,6 +44,9 @@ class PdfExporter {
         const val CONTENT_WIDTH = PAGE_WIDTH - (MARGIN_X * 2f)
         const val FOOTER_TOP_Y = 804f
         const val CONTENT_BOTTOM_LIMIT = 790f
+
+        // Replace with final Google Play Store URL once live
+        const val APP_DOWNLOAD_URL = "https://satmeasure.pixxelight.com"
 
         val COLOR_BRAND = Color.rgb(11, 115, 64)        // Deep survey emerald
         val COLOR_BRAND_DARK = Color.rgb(6, 78, 44)     // Rich dark emerald
@@ -208,6 +213,9 @@ class PdfExporter {
             )
         val brandedProfile = if (hasBusinessBranding) effectiveProfile else null
         val logoBitmap = decodeLogoBitmap(brandedProfile?.logoBase64)
+        val appIconBitmap = runCatching {
+            ContextCompat.getDrawable(context, R.mipmap.ic_launcher)?.toBitmap(144, 144)
+        }.getOrNull()
 
         val areaSqFt = areaMeters * 10.7639
         val primaryUnit = options.selectedUnits.firstOrNull { it is AreaUnit.Bigha }
@@ -249,7 +257,7 @@ class PdfExporter {
             appName = appName,
             isPro = isPro,
             brandedProfile = brandedProfile,
-            logoBitmap = logoBitmap,
+            logoBitmap = logoBitmap ?: appIconBitmap,
             plotName = plotName,
             dateStr = dateStr,
             timeStr = timeStr
@@ -669,6 +677,25 @@ class PdfExporter {
 
         finishContinuationPage()
 
+        // ═══════════════════════════════════════════════════════════════════════
+        // EXTRA FINAL PAGE (PAGE 3): APP PROMO CARD (~38% PAGE HEIGHT)
+        // "Want to create / Just Scan it" + QR Scanner + App Logo + Download Now
+        // ═══════════════════════════════════════════════════════════════════════
+        pageNumber += 1
+        currentPage = document.startPage(
+            PdfDocument.PageInfo.Builder(PAGE_WIDTH, PAGE_HEIGHT, pageNumber).create()
+        )
+        canvas = currentPage.canvas
+        drawAppPromoPage(
+            canvas = canvas,
+            appName = appName,
+            appIconBitmap = appIconBitmap,
+            pageNumber = pageNumber,
+            isPro = isPro,
+            brandedProfile = brandedProfile
+        )
+        document.finishPage(currentPage)
+
         val safeName = options.name.trim().ifBlank { "measurement" }.replace(' ', '_')
         val file = File(context.cacheDir, "$safeName.pdf")
         FileOutputStream(file).use { out ->
@@ -805,7 +832,7 @@ class PdfExporter {
             )
         }
 
-        // ─── RIGHT SIDE: FILE / PLOT NAME + DATE + TIME ───
+        // ─── RIGHT SIDE: JUST FILE NAME, DATE, TIME ───
         val rightX = headerRect.right - innerPad
         val dividerX = headerRect.right - 188f
         canvas.drawLine(
@@ -819,43 +846,35 @@ class PdfExporter {
             }
         )
 
-        val rightLabelPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
-            color = COLOR_BRAND
-            textSize = 8f
-            isFakeBoldText = true
-            textAlign = Paint.Align.RIGHT
-        }
-        canvas.drawText("REPORT FILE", rightX, headerRect.top + 22f, rightLabelPaint)
-
         canvas.drawText(
             plotName.take(24),
             rightX,
-            headerRect.top + 40f,
+            headerRect.top + 31f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = COLOR_INK
-                textSize = 13f
+                textSize = 13.5f
                 isFakeBoldText = true
                 textAlign = Paint.Align.RIGHT
             }
         )
 
         canvas.drawText(
-            "Date: $dateStr",
+            dateStr,
             rightX,
-            headerRect.top + 56f,
+            headerRect.top + 49f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
                 color = COLOR_MUTED
-                textSize = 9.5f
+                textSize = 10f
                 textAlign = Paint.Align.RIGHT
             }
         )
 
         canvas.drawText(
-            "Time: $timeStr",
+            timeStr,
             rightX,
-            headerRect.top + 70f,
+            headerRect.top + 65f,
             Paint(Paint.ANTI_ALIAS_FLAG).apply {
-                color = COLOR_MUTED
+                color = COLOR_SUBTLE
                 textSize = 9.5f
                 textAlign = Paint.Align.RIGHT
             }
@@ -1164,6 +1183,314 @@ class PdfExporter {
                 }
             )
         }
+    }
+
+    private fun drawAppPromoPage(
+        canvas: Canvas,
+        appName: String,
+        appIconBitmap: Bitmap?,
+        pageNumber: Int,
+        isPro: Boolean,
+        brandedProfile: BusinessProfile?
+    ) {
+        // Subtle top emerald accent bar
+        canvas.drawRect(0f, 0f, PAGE_WIDTH.toFloat(), 5f, Paint().apply { color = COLOR_BRAND })
+
+        // Promo card occupying ~36% of the A4 page height (~304pt)
+        val cardHeight = 304f
+        val cardTop = 44f
+        val cardRect = RectF(MARGIN_X, cardTop, MARGIN_X + CONTENT_WIDTH, cardTop + cardHeight)
+
+        // Soft sage/mint showcase container
+        canvas.drawRoundRect(
+            cardRect, 18f, 18f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_MINT_BG }
+        )
+        canvas.drawRoundRect(
+            cardRect, 18f, 18f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_MINT_BORDER
+                style = Paint.Style.STROKE
+                strokeWidth = 1.4f
+            }
+        )
+
+        val pad = 26f
+        val leftColX = cardRect.left + pad
+
+        // ─── TOP HALF: "Want to create" / "Just Scan it" (Left) + QR Scanner (Right) ───
+        canvas.drawText(
+            "Want to create?",
+            leftColX,
+            cardRect.top + 64f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_INK
+                textSize = 26f
+                isFakeBoldText = true
+            }
+        )
+
+        canvas.drawText(
+            "Just Scan it",
+            leftColX,
+            cardRect.top + 96f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_BRAND
+                textSize = 22f
+                isFakeBoldText = true
+            }
+        )
+
+        val descPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
+            color = COLOR_MUTED
+            textSize = 11f
+        }
+        canvas.drawText(
+            "Measure any land plot from Google satellite view",
+            leftColX,
+            cardRect.top + 126f,
+            descPaint
+        )
+        canvas.drawText(
+            "in Bigha, Biswa, Acre & Sq.m — export clean PDFs.",
+            leftColX,
+            cardRect.top + 143f,
+            descPaint
+        )
+
+        // Right-side QR Scanner Box
+        val qrBoxSize = 136f
+        val qrLeft = cardRect.right - pad - qrBoxSize
+        val qrTop = cardRect.top + 26f
+        val qrOuterRect = RectF(qrLeft, qrTop, qrLeft + qrBoxSize, qrTop + qrBoxSize)
+
+        canvas.drawRoundRect(
+            qrOuterRect, 14f, 14f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE }
+        )
+        canvas.drawRoundRect(
+            qrOuterRect, 14f, 14f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_MINT_BORDER
+                style = Paint.Style.STROKE
+                strokeWidth = 1.2f
+            }
+        )
+
+        // Draw crisp decorative QR matrix (replace with real Play Store QR once link is ready)
+        drawStylizedQrMatrix(
+            canvas = canvas,
+            rect = RectF(qrOuterRect.left + 14f, qrOuterRect.top + 14f, qrOuterRect.right - 14f, qrOuterRect.bottom - 14f)
+        )
+
+        // Caption below QR
+        canvas.drawText(
+            APP_DOWNLOAD_URL.removePrefix("https://"),
+            qrOuterRect.centerX(),
+            qrOuterRect.bottom + 15f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_SUBTLE
+                textSize = 8.5f
+                textAlign = Paint.Align.CENTER
+            }
+        )
+
+        // ─── DIVIDER BETWEEN TOP & BOTTOM ROW ───
+        val dividerY = cardRect.bottom - 94f
+        canvas.drawLine(
+            cardRect.left + pad,
+            dividerY,
+            cardRect.right - pad,
+            dividerY,
+            Paint().apply {
+                color = COLOR_MINT_BORDER
+                strokeWidth = 1f
+            }
+        )
+
+        // ─── BOTTOM ROW: APP LOGO (Left) + PLAY STORE "Download Now" BUTTON (Right) ───
+        val rowCenterY = dividerY + (cardRect.bottom - dividerY) / 2f
+        val iconSize = 46f
+        val iconRect = RectF(leftColX, rowCenterY - iconSize / 2f, leftColX + iconSize, rowCenterY + iconSize / 2f)
+
+        if (appIconBitmap != null) {
+            canvas.save()
+            val clip = Path().apply { addRoundRect(iconRect, 11f, 11f, Path.Direction.CW) }
+            canvas.clipPath(clip)
+            canvas.drawBitmap(
+                appIconBitmap,
+                null,
+                iconRect,
+                Paint(Paint.ANTI_ALIAS_FLAG or Paint.FILTER_BITMAP_FLAG)
+            )
+            canvas.restore()
+        } else {
+            canvas.drawRoundRect(
+                iconRect, 11f, 11f,
+                Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BRAND }
+            )
+        }
+
+        val appNameX = iconRect.right + 14f
+        canvas.drawText(
+            appName,
+            appNameX,
+            rowCenterY - 2f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_INK
+                textSize = 18f
+                isFakeBoldText = true
+            }
+        )
+        canvas.drawText(
+            "by Pixxelight  •  Android App",
+            appNameX,
+            rowCenterY + 15f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = COLOR_MUTED
+                textSize = 10f
+            }
+        )
+
+        // Sleek Google Play "Download Now" button on the right
+        val btnW = 176f
+        val btnH = 48f
+        val btnRect = RectF(
+            cardRect.right - pad - btnW,
+            rowCenterY - btnH / 2f,
+            cardRect.right - pad,
+            rowCenterY + btnH / 2f
+        )
+        canvas.drawRoundRect(
+            btnRect, 12f, 12f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(7, 17, 12) }
+        )
+
+        // 4-color Google Play triangle icon inside button
+        drawPlayStoreIcon(
+            canvas = canvas,
+            left = btnRect.left + 16f,
+            top = btnRect.top + 12f,
+            size = 24f
+        )
+
+        val btnTextX = btnRect.left + 49f
+        canvas.drawText(
+            "GET IT ON GOOGLE PLAY",
+            btnTextX,
+            btnRect.top + 18f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.argb(200, 255, 255, 255)
+                textSize = 7.2f
+                isFakeBoldText = true
+            }
+        )
+        canvas.drawText(
+            "Download Now",
+            btnTextX,
+            btnRect.top + 35f,
+            Paint(Paint.ANTI_ALIAS_FLAG).apply {
+                color = Color.WHITE
+                textSize = 14.5f
+                isFakeBoldText = true
+            }
+        )
+
+        drawPageFooter(canvas, pageNumber, isPro, appName, brandedProfile)
+    }
+
+    private fun drawStylizedQrMatrix(canvas: Canvas, rect: RectF) {
+        val matrix = arrayOf(
+            "111111101011001111111",
+            "100000100110101000001",
+            "101110101101001011101",
+            "101110100011101011101",
+            "101110101000101011101",
+            "100000101101001000001",
+            "111111101010101111111",
+            "000000001101000000000",
+            "110110110000011011010",
+            "011001010000001100101",
+            "101101100000010110110",
+            "110010010000001001011",
+            "011101100000011101100",
+            "000000001011010010111",
+            "111111100100101011001",
+            "100000101110110100110",
+            "101110100011001110101",
+            "101110101001100101010",
+            "101110101100111011101",
+            "100000100110010100110",
+            "111111101011101011011"
+        )
+        val n = matrix.size
+        val cell = rect.width() / n
+        val darkPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_INK }
+
+        for (r in 0 until n) {
+            for (c in 0 until n) {
+                if (matrix[r][c] == '1') {
+                    val l = rect.left + c * cell
+                    val t = rect.top + r * cell
+                    canvas.drawRoundRect(
+                        RectF(l, t, l + cell * 0.92f, t + cell * 0.92f),
+                        1.2f, 1.2f,
+                        darkPaint
+                    )
+                }
+            }
+        }
+
+        // Crisp center emerald square badge inside QR
+        val badgeSize = rect.width() * 0.24f
+        val cx = rect.centerX()
+        val cy = rect.centerY()
+        val badgeRect = RectF(cx - badgeSize / 2f, cy - badgeSize / 2f, cx + badgeSize / 2f, cy + badgeSize / 2f)
+        canvas.drawRoundRect(badgeRect, 5f, 5f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = COLOR_BRAND })
+        canvas.drawCircle(cx, cy, badgeSize * 0.22f, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.WHITE })
+    }
+
+    private fun drawPlayStoreIcon(canvas: Canvas, left: Float, top: Float, size: Float) {
+        val midY = top + size / 2f
+        val rightX = left + size * 0.92f
+        val splitX = left + size * 0.56f
+
+        // Green left triangle
+        val greenPath = Path().apply {
+            moveTo(left, top + 1f)
+            lineTo(splitX, midY)
+            lineTo(left, top + size - 1f)
+            close()
+        }
+        canvas.drawPath(greenPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(52, 168, 83) })
+
+        // Blue top wedge
+        val bluePath = Path().apply {
+            moveTo(left + 1f, top)
+            lineTo(left + size * 0.72f, top + size * 0.34f)
+            lineTo(splitX, midY)
+            close()
+        }
+        canvas.drawPath(bluePath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(66, 133, 244) })
+
+        // Red bottom wedge
+        val redPath = Path().apply {
+            moveTo(left + 1f, top + size)
+            lineTo(splitX, midY)
+            lineTo(left + size * 0.72f, top + size * 0.66f)
+            close()
+        }
+        canvas.drawPath(redPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(234, 67, 53) })
+
+        // Yellow right tip
+        val yellowPath = Path().apply {
+            moveTo(splitX, midY)
+            lineTo(left + size * 0.72f, top + size * 0.34f)
+            lineTo(rightX, midY)
+            lineTo(left + size * 0.72f, top + size * 0.66f)
+            close()
+        }
+        canvas.drawPath(yellowPath, Paint(Paint.ANTI_ALIAS_FLAG).apply { color = Color.rgb(251, 188, 4) })
     }
 
     private data class Quad<A, B, C, D>(
