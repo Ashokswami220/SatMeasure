@@ -3,10 +3,13 @@ package com.pixxelight.satmeasure.ui.navigation
 import android.app.Activity
 import android.widget.Toast
 import androidx.activity.compose.BackHandler
+import androidx.compose.animation.EnterTransition
+import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.slideInHorizontally
 import androidx.compose.animation.slideOutHorizontally
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.material3.Surface
 import androidx.compose.runtime.Composable
@@ -40,7 +43,7 @@ import com.pixxelight.satmeasure.ui.screens.TutorialScreen
 import com.pixxelight.satmeasure.ui.search.SearchScreen
 import com.pixxelight.satmeasure.ui.settings.SettingsScreen
 
-const val ANIM_DURATION = 400
+const val ANIM_DURATION = 260
 val ANIM_EASING = FastOutSlowInEasing
 
 @Composable
@@ -88,75 +91,98 @@ fun SatMesNavApp(
 
     val navigateToDest = { route: String ->
         if (currentRoute != route) {
-            navController.navigate(route) {
-                popUpTo(SatMesRoutes.MAP) { saveState = true }
-                launchSingleTop = true
-                restoreState = true
+            if (route == SatMesRoutes.MAP) {
+                navController.popBackStack(SatMesRoutes.MAP, inclusive = false)
+            } else {
+                navController.navigate(route) {
+                    popUpTo(SatMesRoutes.MAP) { saveState = true }
+                    launchSingleTop = true
+                    restoreState = true
+                }
             }
         }
     }
 
     Surface(modifier = Modifier.fillMaxSize()) {
+        Box(modifier = Modifier.fillMaxSize()) {
+            // Keep MainScreen (and its GoogleMap SurfaceView) permanently mounted and stationary
+            // so opening or returning from any secondary screen never tears down, reloads, or
+            // jitters the map.
+            MainScreen(
+                currentRoute = currentRoute,
+                onNavigate = navigateToDest,
+                mapViewModel = mapViewModel,
+                authViewModel = authViewModel,
+                useDarkTheme = useDarkTheme,
+                portraitPeekHeight = portraitPeekHeight,
+                portraitExpandedHeightRatio = portraitExpandedHeightRatio,
+                landscapePeekHeight = landscapePeekHeight,
+                landscapeExpandedHeightRatio = landscapeExpandedHeightRatio
+            )
 
-        NavHost(
-            navController = navController,
-            startDestination = SatMesRoutes.MAP,
-            modifier = Modifier.fillMaxSize(),
-            enterTransition = {
-                slideInHorizontally(
-                    initialOffsetX = { it },
-                    animationSpec = tween(ANIM_DURATION, easing = ANIM_EASING)
-                )
-            },
-            exitTransition = {
-                slideOutHorizontally(
-                    targetOffsetX = { -it / 3 },
-                    animationSpec = tween(ANIM_DURATION, easing = ANIM_EASING)
-                )
-            },
-            popEnterTransition = {
-                slideInHorizontally(
-                    initialOffsetX = { -it / 3 },
-                    animationSpec = tween(ANIM_DURATION, easing = ANIM_EASING)
-                )
-            },
-            popExitTransition = {
-                slideOutHorizontally(
-                    targetOffsetX = { it },
-                    animationSpec = tween(ANIM_DURATION, easing = ANIM_EASING)
-                )
-            }
-        ) {
-
-            // 1. MAP SCREEN
-            composable(route = SatMesRoutes.MAP) {
-                var backPressedTime by remember { mutableLongStateOf(0L) }
-
-                // Only intercept hardware back button on the MAP screen
-                val exitMessage = stringResource(id = R.string.msg_press_back_to_exit)
-                BackHandler(enabled = currentRoute == SatMesRoutes.MAP) {
-                    val currentTime = System.currentTimeMillis()
-                    if (currentTime - backPressedTime < 2000) {
-                        activity?.finish()
+            NavHost(
+                navController = navController,
+                startDestination = SatMesRoutes.MAP,
+                modifier = Modifier.fillMaxSize(),
+                enterTransition = {
+                    if (targetState.destination.route == SatMesRoutes.MAP) {
+                        EnterTransition.None
                     } else {
-                        backPressedTime = currentTime
-                        Toast.makeText(context, exitMessage, Toast.LENGTH_SHORT)
-                            .show()
+                        slideInHorizontally(
+                            initialOffsetX = { it },
+                            animationSpec = tween(ANIM_DURATION, easing = ANIM_EASING)
+                        )
+                    }
+                },
+                exitTransition = {
+                    if (initialState.destination.route == SatMesRoutes.MAP) {
+                        ExitTransition.None
+                    } else {
+                        slideOutHorizontally(
+                            targetOffsetX = { -it / 4 },
+                            animationSpec = tween(ANIM_DURATION, easing = ANIM_EASING)
+                        )
+                    }
+                },
+                popEnterTransition = {
+                    if (targetState.destination.route == SatMesRoutes.MAP) {
+                        EnterTransition.None
+                    } else {
+                        slideInHorizontally(
+                            initialOffsetX = { -it / 4 },
+                            animationSpec = tween(ANIM_DURATION, easing = ANIM_EASING)
+                        )
+                    }
+                },
+                popExitTransition = {
+                    if (initialState.destination.route == SatMesRoutes.MAP) {
+                        ExitTransition.None
+                    } else {
+                        slideOutHorizontally(
+                            targetOffsetX = { it },
+                            animationSpec = tween(ANIM_DURATION, easing = ANIM_EASING)
+                        )
                     }
                 }
+            ) {
 
-                MainScreen(
-                    currentRoute = currentRoute,
-                    onNavigate = navigateToDest,
-                    mapViewModel = mapViewModel,
-                    authViewModel = authViewModel,
-                    useDarkTheme = useDarkTheme,
-                    portraitPeekHeight = portraitPeekHeight,
-                    portraitExpandedHeightRatio = portraitExpandedHeightRatio,
-                    landscapePeekHeight = landscapePeekHeight,
-                    landscapeExpandedHeightRatio = landscapeExpandedHeightRatio
-                )
-            }
+                // 1. MAP SCREEN (transparent slot; actual MainScreen stays live underneath)
+                composable(route = SatMesRoutes.MAP) {
+                    var backPressedTime by remember { mutableLongStateOf(0L) }
+
+                    // Only intercept hardware back button on the MAP screen
+                    val exitMessage = stringResource(id = R.string.msg_press_back_to_exit)
+                    BackHandler(enabled = currentRoute == SatMesRoutes.MAP) {
+                        val currentTime = System.currentTimeMillis()
+                        if (currentTime - backPressedTime < 2000) {
+                            activity?.finish()
+                        } else {
+                            backPressedTime = currentTime
+                            Toast.makeText(context, exitMessage, Toast.LENGTH_SHORT)
+                                .show()
+                        }
+                    }
+                }
 
             // 2. HISTORY SCREEN
             composable(route = SatMesRoutes.HISTORY) {
@@ -211,9 +237,10 @@ fun SatMesNavApp(
                 )
             }
 
-            // 8. HOW TO GET COORDINATES SCREEN
-            composable(route = SatMesRoutes.HOW_TO) {
-                HowToCoordinatesScreen(onBackClick = { navController.popBackStack() })
+                // 8. HOW TO GET COORDINATES SCREEN
+                composable(route = SatMesRoutes.HOW_TO) {
+                    HowToCoordinatesScreen(onBackClick = { navController.popBackStack() })
+                }
             }
         }
     }

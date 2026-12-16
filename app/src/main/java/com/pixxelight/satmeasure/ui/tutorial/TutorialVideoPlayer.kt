@@ -26,6 +26,7 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.DisposableEffect
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -33,9 +34,7 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.viewinterop.AndroidView
 import androidx.lifecycle.Lifecycle
@@ -44,22 +43,37 @@ import androidx.lifecycle.compose.LocalLifecycleOwner
 
 /**
  * Lightweight, zero-dependency offline tutorial video player using [TextureView] + [MediaPlayer].
- * Uses TextureView (rather than SurfaceView) so rounded corners, LazyColumn scrolling, and
- * AnimatedVisibility expand/collapse clip cleanly without z-order artifacts.
+ * Minimal surface stage adapts cleanly to both Light and Dark themes, and immediately stops
+ * playback when [isActive] becomes false (e.g., when its parent card is collapsed).
  */
 @Composable
 fun TutorialVideoPlayer(
     @RawRes rawResId: Int,
+    isActive: Boolean = true,
     modifier: Modifier = Modifier
 ) {
-    val context = LocalContext.current
     val lifecycleOwner = LocalLifecycleOwner.current
 
     var mediaPlayer by remember(rawResId) { mutableStateOf<MediaPlayer?>(null) }
+    var isPrepared by remember(rawResId) { mutableStateOf(false) }
     var isPausedByUser by remember(rawResId) { mutableStateOf(false) }
 
-    // Pause when activity goes to background; resume if user hadn't manually paused
-    DisposableEffect(lifecycleOwner, mediaPlayer) {
+    // Immediately pause & reset when the card collapses; resume when re-expanded
+    LaunchedEffect(isActive, isPrepared, mediaPlayer) {
+        val mp = mediaPlayer ?: return@LaunchedEffect
+        if (!isPrepared) return@LaunchedEffect
+        runCatching {
+            if (!isActive) {
+                if (mp.isPlaying) mp.pause()
+                mp.seekTo(0)
+            } else if (!isPausedByUser && !mp.isPlaying) {
+                mp.start()
+            }
+        }
+    }
+
+    // Pause when activity goes to background; resume only if card is active and user didn't pause
+    DisposableEffect(lifecycleOwner, mediaPlayer, isActive) {
         val observer = LifecycleEventObserver { _, event ->
             val mp = mediaPlayer ?: return@LifecycleEventObserver
             when (event) {
@@ -67,7 +81,7 @@ fun TutorialVideoPlayer(
                     runCatching { if (mp.isPlaying) mp.pause() }
                 }
                 Lifecycle.Event.ON_RESUME -> {
-                    if (!isPausedByUser) {
+                    if (isActive && !isPausedByUser && isPrepared) {
                         runCatching { if (!mp.isPlaying) mp.start() }
                     }
                 }
@@ -80,7 +94,7 @@ fun TutorialVideoPlayer(
         }
     }
 
-    // Release MediaPlayer if composable leaves composition
+    // Release MediaPlayer cleanly when composable leaves composition or switches video
     DisposableEffect(rawResId) {
         onDispose {
             runCatching {
@@ -88,22 +102,19 @@ fun TutorialVideoPlayer(
                 mediaPlayer?.release()
             }
             mediaPlayer = null
+            isPrepared = false
         }
     }
 
-    // Dark showcase stage with centered 9:20 phone bezel frame
+    // Minimal adaptive stage (clean neutral surface in both Light & Dark mode)
     Box(
         modifier = modifier
             .fillMaxWidth()
             .clip(RoundedCornerShape(18.dp))
-            .background(
-                Brush.verticalGradient(
-                    colors = listOf(Color(0xFF0D1512), Color(0xFF13201B))
-                )
-            )
+            .background(MaterialTheme.colorScheme.surfaceContainer)
             .border(
                 width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f),
                 shape = RoundedCornerShape(18.dp)
             )
             .padding(vertical = 14.dp),
@@ -112,17 +123,18 @@ fun TutorialVideoPlayer(
         // Centered 9:20 phone frame
         Box(
             modifier = Modifier
-                .height(390.dp)
+                .height(386.dp)
                 .aspectRatio(9f / 20f)
                 .clip(RoundedCornerShape(16.dp))
                 .background(Color.Black)
                 .border(
-                    width = 1.5.dp,
-                    color = Color.White.copy(alpha = 0.18f),
+                    width = 1.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
                     shape = RoundedCornerShape(16.dp)
                 )
                 .clickable {
                     val mp = mediaPlayer ?: return@clickable
+                    if (!isPrepared) return@clickable
                     runCatching {
                         if (mp.isPlaying) {
                             mp.pause()
@@ -157,7 +169,8 @@ fun TutorialVideoPlayer(
                                     isLooping = true
                                     setVolume(0f, 0f)
                                     setOnPreparedListener { player ->
-                                        if (!isPausedByUser) {
+                                        isPrepared = true
+                                        if (isActive && !isPausedByUser) {
                                             player.start()
                                         }
                                     }
@@ -180,6 +193,7 @@ fun TutorialVideoPlayer(
                                     mediaPlayer?.release()
                                 }
                                 mediaPlayer = null
+                                isPrepared = false
                                 activeSurface?.release()
                                 activeSurface = null
                                 return true
@@ -191,30 +205,30 @@ fun TutorialVideoPlayer(
                 }
             )
 
-            // Paused overlay badge
             if (isPausedByUser) {
                 Box(
                     modifier = Modifier
-                        .size(52.dp)
+                        .size(50.dp)
                         .clip(CircleShape)
-                        .background(Color.Black.copy(alpha = 0.65f))
-                        .border(1.5.dp, Color(0xFF22D38A), CircleShape),
+                        .background(Color.Black.copy(alpha = 0.6f))
+                        .border(1.5.dp, MaterialTheme.colorScheme.primary, CircleShape),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
                         imageVector = Icons.Rounded.PlayArrow,
                         contentDescription = null,
                         tint = Color.White,
-                        modifier = Modifier.size(30.dp)
+                        modifier = Modifier.size(28.dp)
                     )
                 }
             }
         }
 
-        // Replay button in bottom-right of showcase stage
+        // Minimal Replay button in bottom-right of stage
         IconButton(
             onClick = {
                 val mp = mediaPlayer ?: return@IconButton
+                if (!isPrepared) return@IconButton
                 runCatching {
                     mp.seekTo(0)
                     if (!mp.isPlaying) {
@@ -228,12 +242,12 @@ fun TutorialVideoPlayer(
                 .padding(end = 10.dp)
                 .size(34.dp)
                 .clip(CircleShape)
-                .background(Color.Black.copy(alpha = 0.55f))
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.85f))
         ) {
             Icon(
                 imageVector = Icons.Rounded.Replay,
                 contentDescription = null,
-                tint = Color.White.copy(alpha = 0.9f),
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
                 modifier = Modifier.size(18.dp)
             )
         }
