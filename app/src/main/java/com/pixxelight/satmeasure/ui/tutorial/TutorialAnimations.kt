@@ -6,15 +6,51 @@ import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.infiniteRepeatable
 import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.background
+import androidx.compose.foundation.border
+import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxScope
+import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.Row
+import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.offset
+import androidx.compose.foundation.layout.padding
+import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.filled.List
+import androidx.compose.material.icons.filled.Calculate
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Edit
+import androidx.compose.material.icons.filled.Gesture
+import androidx.compose.material.icons.filled.Hexagon
+import androidx.compose.material.icons.filled.Lock
+import androidx.compose.material.icons.filled.Menu
+import androidx.compose.material.icons.filled.MyLocation
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Place
+import androidx.compose.material.icons.filled.Search
+import androidx.compose.material.icons.filled.Share
+import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.Surface
+import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.geometry.CornerRadius
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Path
 import androidx.compose.ui.graphics.PathEffect
@@ -22,564 +58,1052 @@ import androidx.compose.ui.graphics.StrokeCap
 import androidx.compose.ui.graphics.StrokeJoin
 import androidx.compose.ui.graphics.drawscope.DrawScope
 import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.vector.ImageVector
+import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.IntOffset
+import androidx.compose.ui.unit.dp
+import androidx.compose.ui.unit.sp
 import kotlin.math.PI
 import kotlin.math.cos
+import kotlin.math.roundToInt
 import kotlin.math.sin
 
-private fun DrawScope.drawMapBackdrop(
-    gridColor: Color,
-    roadColor: Color
-) {
-    val step = size.minDimension / 8f
+private val SAT_BG = Color(0xFF1C2B22)
+private val SAT_FIELD_1 = Color(0xFF263B2D)
+private val SAT_FIELD_2 = Color(0xFF2E4735)
+private val SAT_ROAD = Color(0xFFD6DDD8)
+private val BRAND_GREEN = Color(0xFF10B981)
+private val TAP_ACCENT = Color(0xFFF59E0B)
+
+@Composable
+private fun rememberLoopProgress(durationMs: Int = 6200): Float {
+    val infinite = rememberInfiniteTransition(label = "tut_loop")
+    val progress by infinite.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(durationMs, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "tut_progress"
+    )
+    return progress
+}
+
+private fun DrawScope.drawSatelliteBackdrop() {
+    drawRect(SAT_BG)
+    // Stylized satellite crop fields
+    drawRect(SAT_FIELD_1, Offset(0f, 0f), size = size.copy(width = size.width * 0.48f, height = size.height * 0.52f))
+    drawRect(SAT_FIELD_2, Offset(size.width * 0.5f, size.height * 0.08f), size = size.copy(width = size.width * 0.5f, height = size.height * 0.58f))
+    drawRect(SAT_FIELD_1, Offset(size.width * 0.08f, size.height * 0.55f), size = size.copy(width = size.width * 0.62f, height = size.height * 0.45f))
+
+    // Subtle field grid
+    val step = 28f
     var x = step
     while (x < size.width) {
-        drawLine(gridColor, Offset(x, 0f), Offset(x, size.height), strokeWidth = 1f)
+        drawLine(Color.White.copy(alpha = 0.05f), Offset(x, 0f), Offset(x, size.height), 1f)
         x += step
     }
     var y = step
     while (y < size.height) {
-        drawLine(gridColor, Offset(0f, y), Offset(size.width, y), strokeWidth = 1f)
+        drawLine(Color.White.copy(alpha = 0.05f), Offset(0f, y), Offset(size.width, y), 1f)
         y += step
     }
-    // Subtle rural road
+    // Rural road
     drawLine(
-        color = roadColor,
-        start = Offset(0f, size.height * 0.84f),
-        end = Offset(size.width, size.height * 0.68f),
-        strokeWidth = size.minDimension * 0.032f,
-        cap = StrokeCap.Round
+        color = SAT_ROAD.copy(alpha = 0.35f),
+        start = Offset(0f, size.height * 0.78f),
+        end = Offset(size.width, size.height * 0.58f),
+        strokeWidth = 5f
     )
 }
 
 /**
- * Step 1: Animated Pins Mode — crosshair glides to 4 corners, drops numbered pins,
- * closes polygon with snap pulse, and fills area.
+ * Shared mini phone viewport frame with live action caption pill and playback progress bar.
+ */
+@Composable
+private fun MiniPhoneVideoFrame(
+    progress: Float,
+    stepCaption: String,
+    modifier: Modifier = Modifier,
+    content: @Composable BoxScope.() -> Unit
+) {
+    Column(
+        modifier = modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .border(1.dp, MaterialTheme.colorScheme.outlineVariant, RoundedCornerShape(18.dp))
+            .background(SAT_BG)
+    ) {
+        Box(
+            modifier = Modifier
+                .fillMaxWidth()
+                .height(216.dp)
+                .clip(RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp))
+        ) {
+            content()
+        }
+
+        // Video player caption & progress strip
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .background(MaterialTheme.colorScheme.surfaceContainerHighest)
+        ) {
+            // Smooth linear progress bar
+            Box(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(2.5.dp)
+                    .background(MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
+            ) {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth(progress.coerceIn(0.02f, 1f))
+                        .fillMaxHeight()
+                        .background(MaterialTheme.colorScheme.primary)
+                )
+            }
+            Row(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .padding(horizontal = 12.dp, vertical = 7.dp),
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(7.dp)
+                        .clip(CircleShape)
+                        .background(BRAND_GREEN)
+                )
+                Text(
+                    text = stepCaption,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniTopBar(
+    highlightMenu: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .fillMaxWidth()
+            .padding(10.dp),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Surface(
+            shape = CircleShape,
+            color = if (highlightMenu) TAP_ACCENT else Color.White.copy(alpha = 0.92f),
+            shadowElevation = 2.dp
+        ) {
+            Icon(
+                imageVector = Icons.Default.Menu,
+                contentDescription = null,
+                tint = if (highlightMenu) Color.White else Color(0xFF0F172A),
+                modifier = Modifier
+                    .padding(7.dp)
+                    .size(16.dp)
+            )
+        }
+        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+            Surface(
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.9f),
+                shadowElevation = 2.dp
+            ) {
+                Icon(
+                    imageVector = Icons.Default.Search,
+                    contentDescription = null,
+                    tint = Color(0xFF0F172A),
+                    modifier = Modifier
+                        .padding(6.dp)
+                        .size(14.dp)
+                )
+            }
+            Surface(
+                shape = CircleShape,
+                color = Color.White.copy(alpha = 0.9f),
+                shadowElevation = 2.dp
+            ) {
+                Icon(
+                    imageVector = Icons.Default.MyLocation,
+                    contentDescription = null,
+                    tint = Color(0xFF0F172A),
+                    modifier = Modifier
+                        .padding(6.dp)
+                        .size(14.dp)
+                )
+            }
+        }
+    }
+}
+
+@Composable
+private fun MiniActionPill(
+    label: String,
+    icon: ImageVector,
+    highlighted: Boolean = false,
+    activeGreen: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    val bg = when {
+        highlighted -> TAP_ACCENT
+        activeGreen -> BRAND_GREEN
+        else -> Color.White.copy(alpha = 0.94f)
+    }
+    val fg = if (highlighted || activeGreen) Color.White else Color(0xFF0F172A)
+    Surface(
+        shape = RoundedCornerShape(10.dp),
+        color = bg,
+        shadowElevation = 3.dp,
+        modifier = modifier
+    ) {
+        Row(
+            modifier = Modifier.padding(horizontal = 9.dp, vertical = 5.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(4.dp)
+        ) {
+            Icon(imageVector = icon, contentDescription = null, tint = fg, modifier = Modifier.size(13.dp))
+            Text(text = label, color = fg, fontSize = 10.sp, fontWeight = FontWeight.Bold)
+        }
+    }
+}
+
+@Composable
+private fun MiniBottomSheetBar(
+    areaText: String,
+    highlightSave: Boolean = false,
+    highlightPdf: Boolean = false,
+    modifier: Modifier = Modifier
+) {
+    Surface(
+        shape = RoundedCornerShape(topStart = 14.dp, topEnd = 14.dp),
+        color = Color.White.copy(alpha = 0.96f),
+        shadowElevation = 4.dp,
+        modifier = modifier.fillMaxWidth()
+    ) {
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 12.dp, vertical = 8.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column {
+                Text("Calculation Details", fontSize = 9.sp, color = Color(0xFF64748B), fontWeight = FontWeight.Medium)
+                Text(areaText, fontSize = 12.sp, color = Color(0xFF0F172A), fontWeight = FontWeight.ExtraBold)
+            }
+            Row(horizontalArrangement = Arrangement.spacedBy(5.dp)) {
+                Surface(
+                    shape = CircleShape,
+                    color = if (highlightSave) TAP_ACCENT else Color(0xFFE6F4EC)
+                ) {
+                    Row(
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(3.dp)
+                    ) {
+                        Icon(
+                            imageVector = Icons.Outlined.CloudUpload,
+                            contentDescription = null,
+                            tint = if (highlightSave) Color.White else Color(0xFF0B7340),
+                            modifier = Modifier.size(11.dp)
+                        )
+                        Text(
+                            "Save",
+                            fontSize = 9.5.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = if (highlightSave) Color.White else Color(0xFF0B7340)
+                        )
+                    }
+                }
+                Surface(
+                    shape = CircleShape,
+                    color = if (highlightPdf) TAP_ACCENT else Color(0xFFE6F4EC)
+                ) {
+                    Text(
+                        "Export PDF",
+                        fontSize = 9.5.sp,
+                        fontWeight = FontWeight.Bold,
+                        color = if (highlightPdf) Color.White else Color(0xFF0B7340),
+                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun TouchRippleDot(
+    visible: Boolean,
+    modifier: Modifier = Modifier
+) {
+    if (!visible) return
+    Box(
+        modifier = modifier
+            .size(22.dp)
+            .clip(CircleShape)
+            .background(TAP_ACCENT.copy(alpha = 0.38f))
+            .border(2.dp, Color.White, CircleShape)
+    )
+}
+
+/**
+ * VIDEO 1: Pins Mode — Tap Calculate -> Pins -> Drop 4 numbered pins -> Done -> Area shown.
  */
 @Composable
 fun PinsTutorialAnimation(modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val surface = MaterialTheme.colorScheme.surface
-    val error = MaterialTheme.colorScheme.error
+    val t = rememberLoopProgress(6400)
+    val caption = when {
+        t < 0.16f -> "1. Tap Calculate on the map screen"
+        t < 0.30f -> "2. Select Pins mode"
+        t < 0.74f -> "3. Aim crosshair on each corner & tap Drop"
+        else -> "4. Tap Done — instant Bigha & Acre shown"
+    }
 
-    val infinite = rememberInfiniteTransition(label = "pins_anim")
-    val progress by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4800, easing = LinearEasing), RepeatMode.Restart),
-        label = "pins_t"
-    )
+    MiniPhoneVideoFrame(progress = t, stepCaption = caption, modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawSatelliteBackdrop()
 
-    Canvas(modifier = modifier.fillMaxSize()) {
-        drawMapBackdrop(
-            gridColor = onSurface.copy(alpha = 0.06f),
-            roadColor = surface.copy(alpha = 0.65f)
+            val corners = listOf(
+                Offset(size.width * 0.25f, size.height * 0.30f),
+                Offset(size.width * 0.66f, size.height * 0.26f),
+                Offset(size.width * 0.70f, size.height * 0.62f),
+                Offset(size.width * 0.28f, size.height * 0.66f)
+            )
+
+            val dropped = when {
+                t < 0.32f -> 0
+                t < 0.43f -> 1
+                t < 0.54f -> 2
+                t < 0.64f -> 3
+                else -> 4
+            }
+            val closed = t >= 0.74f
+
+            if (closed) {
+                val p = Path().apply {
+                    moveTo(corners[0].x, corners[0].y)
+                    for (i in 1 until corners.size) lineTo(corners[i].x, corners[i].y)
+                    close()
+                }
+                drawPath(p, BRAND_GREEN.copy(alpha = 0.34f))
+                drawPath(p, BRAND_GREEN, style = Stroke(3.5f, join = StrokeJoin.Round))
+            } else if (dropped >= 2) {
+                val p = Path().apply {
+                    moveTo(corners[0].x, corners[0].y)
+                    for (i in 1 until dropped) lineTo(corners[i].x, corners[i].y)
+                }
+                drawPath(p, BRAND_GREEN, style = Stroke(3f, cap = StrokeCap.Round))
+            }
+
+            // Crosshair while dropping pins
+            if (t in 0.30f..0.74f) {
+                val target = corners[dropped.coerceAtMost(3)]
+                drawLine(Color.Red, Offset(target.x - 10f, target.y), Offset(target.x + 10f, target.y), 2f)
+                drawLine(Color.Red, Offset(target.x, target.y - 10f), Offset(target.x, target.y + 10f), 2f)
+            }
+
+            for (i in 0 until dropped) {
+                drawCircle(Color.White, 8.5f, corners[i])
+                drawCircle(BRAND_GREEN, 6.5f, corners[i])
+            }
+        }
+
+        MiniTopBar(modifier = Modifier.align(Alignment.TopCenter))
+
+        // Right-side Calculate / Mode / Drop-Done buttons matching real home UI
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 10.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (t < 0.16f) {
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Calculate", Icons.Default.Calculate, highlighted = t > 0.06f)
+                    TouchRippleDot(visible = t in 0.07f..0.15f)
+                }
+            } else if (t < 0.30f) {
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Pins", Icons.Default.Place, highlighted = t > 0.20f)
+                    TouchRippleDot(visible = t in 0.21f..0.29f)
+                }
+                MiniActionPill("Shapes", Icons.Default.Hexagon)
+                MiniActionPill("Draw", Icons.Default.Gesture)
+            } else if (t < 0.78f) {
+                val tappingDrop = t in 0.34f..0.41f || t in 0.45f..0.52f || t in 0.56f..0.62f || t in 0.65f..0.71f
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Drop", Icons.Default.Place, highlighted = tappingDrop, activeGreen = !tappingDrop)
+                    TouchRippleDot(visible = tappingDrop)
+                }
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Done", Icons.Default.Check, highlighted = t in 0.72f..0.78f)
+                    TouchRippleDot(visible = t in 0.72f..0.78f)
+                }
+            }
+        }
+
+        MiniBottomSheetBar(
+            areaText = if (t >= 0.74f) "4.26 Bigha · 2.66 ac" else "0.00 m²",
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
-
-        val corners = listOf(
-            Offset(size.width * 0.24f, size.height * 0.28f),
-            Offset(size.width * 0.74f, size.height * 0.22f),
-            Offset(size.width * 0.80f, size.height * 0.68f),
-            Offset(size.width * 0.28f, size.height * 0.74f)
-        )
-
-        // 0..0.72: dropping 4 pins; 0.72..1.0: closed filled polygon
-        val droppedCount = when {
-            progress < 0.16f -> 1
-            progress < 0.34f -> 2
-            progress < 0.52f -> 3
-            else -> 4
-        }
-        val isClosed = progress >= 0.70f
-
-        if (isClosed) {
-            val fillAlpha = ((progress - 0.70f) / 0.12f).coerceIn(0f, 1f) * 0.26f
-            val path = Path().apply {
-                moveTo(corners[0].x, corners[0].y)
-                for (i in 1 until corners.size) lineTo(corners[i].x, corners[i].y)
-                close()
-            }
-            drawPath(path, primary.copy(alpha = fillAlpha))
-            drawPath(path, primary, style = Stroke(width = 4f, join = StrokeJoin.Round))
-        } else if (droppedCount >= 2) {
-            val linePath = Path().apply {
-                moveTo(corners[0].x, corners[0].y)
-                for (i in 1 until droppedCount) lineTo(corners[i].x, corners[i].y)
-            }
-            drawPath(linePath, primary, style = Stroke(width = 3.5f, cap = StrokeCap.Round))
-        }
-
-        // Animated crosshair gliding toward next corner
-        if (!isClosed) {
-            val targetIdx = droppedCount.coerceAtMost(corners.lastIndex)
-            val prevIdx = (targetIdx - 1).coerceAtLeast(0)
-            val segStart = prevIdx * 0.18f
-            val localT = ((progress - segStart) / 0.18f).coerceIn(0f, 1f)
-            val cx = corners[prevIdx].x + (corners[targetIdx].x - corners[prevIdx].x) * localT
-            val cy = corners[prevIdx].y + (corners[targetIdx].y - corners[prevIdx].y) * localT
-            val cross = Offset(cx, cy)
-
-            drawCircle(error.copy(alpha = 0.2f), radius = 18f, center = cross)
-            drawLine(error, Offset(cx - 14f, cy), Offset(cx + 14f, cy), strokeWidth = 2.5f)
-            drawLine(error, Offset(cx, cy - 14f), Offset(cx, cy + 14f), strokeWidth = 2.5f)
-        }
-
-        // Dropped pin circles
-        for (i in 0 until droppedCount) {
-            val pt = corners[i]
-            if (isClosed && i == 0) {
-                val ringScale = ((progress - 0.70f) / 0.30f).coerceIn(0f, 1f)
-                drawCircle(
-                    color = primary.copy(alpha = (1f - ringScale) * 0.45f),
-                    radius = 12f + ringScale * 24f,
-                    center = pt,
-                    style = Stroke(width = 2.5f)
-                )
-            }
-            drawCircle(surface, radius = 12f, center = pt)
-            drawCircle(primary, radius = 9.5f, center = pt)
-            drawCircle(surface, radius = 3.2f, center = pt)
-        }
     }
 }
 
 /**
- * Step 2: Animated Shapes Mode — hexagon smoothly scales, rotates, and translates
- * with center move handle & vertex corner handles.
+ * VIDEO 2: Shapes Mode — Tap Calculate -> Shapes -> Drag center & fit corner -> Tap Done.
  */
 @Composable
 fun ShapesTutorialAnimation(modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val surface = MaterialTheme.colorScheme.surface
-    val error = MaterialTheme.colorScheme.error
+    val t = rememberLoopProgress(6400)
+    val caption = when {
+        t < 0.16f -> "1. Tap Calculate on the map screen"
+        t < 0.30f -> "2. Choose Shapes (Hexagon / Square / Circle)"
+        t < 0.74f -> "3. Drag red center to move & corners to fit"
+        else -> "4. Tap Done — live area calculated"
+    }
 
-    val infinite = rememberInfiniteTransition(label = "shapes_anim")
-    val phase by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = (2 * PI).toFloat(),
-        animationSpec = infiniteRepeatable(tween(4600, easing = LinearEasing), RepeatMode.Restart),
-        label = "shapes_phase"
-    )
+    MiniPhoneVideoFrame(progress = t, stepCaption = caption, modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawSatelliteBackdrop()
 
-    Canvas(modifier = modifier.fillMaxSize()) {
-        drawMapBackdrop(
-            gridColor = onSurface.copy(alpha = 0.06f),
-            roadColor = surface.copy(alpha = 0.65f)
-        )
+            if (t >= 0.30f) {
+                val dragT = ((t - 0.34f) / 0.38f).coerceIn(0f, 1f)
+                val cx = size.width * (0.38f + 0.08f * dragT)
+                val cy = size.height * (0.44f + 0.04f * sin(dragT * PI).toFloat())
+                val r = size.minDimension * (0.20f + 0.06f * dragT)
 
-        val center = Offset(
-            x = size.width * 0.5f + cos(phase) * size.width * 0.04f,
-            y = size.height * 0.5f + sin(phase) * size.height * 0.03f
-        )
-        val radius = size.minDimension * (0.27f + 0.05f * sin(phase))
-        val rotationDeg = sin(phase) * 18f
+                val verts = List(6) { idx ->
+                    val a = (idx * 60.0 - 30.0) * PI / 180.0
+                    Offset(cx + (r * cos(a)).toFloat(), cy + (r * sin(a)).toFloat())
+                }
+                val path = Path().apply {
+                    moveTo(verts[0].x, verts[0].y)
+                    for (i in 1 until verts.size) lineTo(verts[i].x, verts[i].y)
+                    close()
+                }
+                drawPath(path, BRAND_GREEN.copy(alpha = 0.32f))
+                drawPath(path, BRAND_GREEN, style = Stroke(3.2f, join = StrokeJoin.Round))
 
-        rotate(degrees = rotationDeg, pivot = center) {
-            // Dashed rotation guide ring
-            drawCircle(
-                color = primary.copy(alpha = 0.22f),
-                radius = radius + 16f,
-                center = center,
-                style = Stroke(
-                    width = 2f,
-                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(10f, 8f))
-                )
-            )
-
-            val verts = List(6) { idx ->
-                val angle = (idx * 60.0 - 30.0) * PI / 180.0
-                Offset(
-                    x = center.x + (radius * cos(angle)).toFloat(),
-                    y = center.y + (radius * sin(angle)).toFloat()
-                )
+                if (t < 0.76f) {
+                    verts.forEach { v ->
+                        drawCircle(Color.White, 5.5f, v)
+                        drawCircle(BRAND_GREEN, 5.5f, v, style = Stroke(2f))
+                    }
+                    // Red center drag handle + active finger pulse
+                    val center = Offset(cx, cy)
+                    drawCircle(Color.White, 7f, center)
+                    drawCircle(Color.Red, 7f, center, style = Stroke(2.5f))
+                    if (t in 0.34f..0.70f) {
+                        drawCircle(TAP_ACCENT.copy(alpha = 0.4f), 15f, center)
+                    }
+                }
             }
-
-            val path = Path().apply {
-                moveTo(verts[0].x, verts[0].y)
-                for (i in 1 until verts.size) lineTo(verts[i].x, verts[i].y)
-                close()
-            }
-            drawPath(path, primary.copy(alpha = 0.24f))
-            drawPath(path, primary, style = Stroke(width = 4f, join = StrokeJoin.Round))
-
-            // Corner handles
-            verts.forEach { v ->
-                drawCircle(surface, radius = 8.5f, center = v)
-                drawCircle(primary, radius = 8.5f, center = v, style = Stroke(width = 3f))
-            }
-
-            // Center move handle (red)
-            drawCircle(surface, radius = 11f, center = center)
-            drawCircle(error, radius = 11f, center = center, style = Stroke(width = 3.5f))
-            drawCircle(error, radius = 4f, center = center)
         }
+
+        MiniTopBar(modifier = Modifier.align(Alignment.TopCenter))
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 10.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (t < 0.16f) {
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Calculate", Icons.Default.Calculate, highlighted = t > 0.06f)
+                    TouchRippleDot(visible = t in 0.07f..0.15f)
+                }
+            } else if (t < 0.30f) {
+                MiniActionPill("Pins", Icons.Default.Place)
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Shapes", Icons.Default.Hexagon, highlighted = t > 0.20f)
+                    TouchRippleDot(visible = t in 0.21f..0.29f)
+                }
+                MiniActionPill("Draw", Icons.Default.Gesture)
+            } else if (t < 0.80f) {
+                MiniActionPill("Hexagon", Icons.Default.Hexagon, activeGreen = true)
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Done", Icons.Default.Check, highlighted = t in 0.72f..0.80f)
+                    TouchRippleDot(visible = t in 0.72f..0.80f)
+                }
+            }
+        }
+
+        MiniBottomSheetBar(
+            areaText = if (t >= 0.74f) "3.12 Bigha · 1.95 ac" else "Adjusting shape…",
+            modifier = Modifier.align(Alignment.BottomCenter)
+        )
     }
 }
 
 /**
- * Step 3: Animated Freehand Draw — glowing touch indicator traces an organic farm
- * boundary and fills it smoothly upon completion.
+ * VIDEO 3: Freehand Draw — Tap Calculate -> Draw -> Lock to Draw -> Finger traces loop -> Done.
  */
 @Composable
 fun DrawTutorialAnimation(modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val surface = MaterialTheme.colorScheme.surface
-    val tertiary = MaterialTheme.colorScheme.tertiary
+    val t = rememberLoopProgress(6400)
+    val caption = when {
+        t < 0.15f -> "1. Tap Calculate on the map screen"
+        t < 0.28f -> "2. Select Draw mode"
+        t < 0.40f -> "3. Tap Lock to Draw to freeze the map"
+        t < 0.78f -> "4. Trace curved farm edges with your finger"
+        else -> "5. Path auto-smooths — tap Done"
+    }
 
-    val infinite = rememberInfiniteTransition(label = "draw_anim")
-    val t by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4400, easing = LinearEasing), RepeatMode.Restart),
-        label = "draw_t"
-    )
+    MiniPhoneVideoFrame(progress = t, stepCaption = caption, modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawSatelliteBackdrop()
 
-    Canvas(modifier = modifier.fillMaxSize()) {
-        drawMapBackdrop(
-            gridColor = onSurface.copy(alpha = 0.06f),
-            roadColor = surface.copy(alpha = 0.65f)
-        )
+            if (t >= 0.40f) {
+                val loopPts = List(32) { i ->
+                    val a = (i / 32f) * (2f * PI.toFloat())
+                    val rx = size.width * (0.22f + 0.03f * sin(a * 3f))
+                    val ry = size.height * (0.21f + 0.03f * cos(a * 2f))
+                    Offset(size.width * 0.44f + rx * cos(a), size.height * 0.47f + ry * sin(a))
+                }
+                val drawFrac = ((t - 0.40f) / 0.36f).coerceIn(0f, 1f)
+                val count = (drawFrac * loopPts.size).toInt().coerceAtLeast(2)
+                val finished = t >= 0.76f
 
-        val loopPoints = List(36) { idx ->
-            val a = (idx / 36f) * (2f * PI.toFloat())
-            val rx = size.width * (0.29f + 0.05f * sin(a * 3f))
-            val ry = size.height * (0.27f + 0.05f * cos(a * 2f))
-            Offset(
-                x = size.width * 0.5f + rx * cos(a),
-                y = size.height * 0.5f + ry * sin(a)
-            )
-        }
-
-        val drawFrac = (t / 0.72f).coerceIn(0f, 1f)
-        val count = (drawFrac * loopPoints.size).toInt().coerceAtLeast(2)
-        val isComplete = t >= 0.72f
-
-        val path = Path().apply {
-            moveTo(loopPoints[0].x, loopPoints[0].y)
-            for (i in 1 until count.coerceAtMost(loopPoints.size)) {
-                lineTo(loopPoints[i].x, loopPoints[i].y)
+                val path = Path().apply {
+                    moveTo(loopPts[0].x, loopPts[0].y)
+                    for (i in 1 until count.coerceAtMost(loopPts.size)) {
+                        lineTo(loopPts[i].x, loopPts[i].y)
+                    }
+                    if (finished) close()
+                }
+                if (finished) drawPath(path, BRAND_GREEN.copy(alpha = 0.34f))
+                drawPath(
+                    path = path,
+                    color = BRAND_GREEN,
+                    style = Stroke(
+                        width = 3.5f,
+                        cap = StrokeCap.Round,
+                        pathEffect = if (!finished) PathEffect.dashPathEffect(floatArrayOf(8f, 6f)) else null
+                    )
+                )
+                if (!finished) {
+                    val tip = loopPts[(count - 1).coerceIn(loopPts.indices)]
+                    drawCircle(TAP_ACCENT.copy(alpha = 0.42f), 14f, tip)
+                    drawCircle(Color.White, 5f, tip)
+                }
             }
-            if (isComplete) close()
         }
 
-        if (isComplete) {
-            val alpha = ((t - 0.72f) / 0.14f).coerceIn(0f, 1f) * 0.26f
-            drawPath(path, primary.copy(alpha = alpha))
+        MiniTopBar(modifier = Modifier.align(Alignment.TopCenter))
+
+        Column(
+            modifier = Modifier
+                .align(Alignment.CenterEnd)
+                .padding(end = 10.dp, bottom = 22.dp),
+            horizontalAlignment = Alignment.End,
+            verticalArrangement = Arrangement.spacedBy(5.dp)
+        ) {
+            if (t < 0.15f) {
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Calculate", Icons.Default.Calculate, highlighted = t > 0.06f)
+                    TouchRippleDot(visible = t in 0.07f..0.14f)
+                }
+            } else if (t < 0.28f) {
+                MiniActionPill("Pins", Icons.Default.Place)
+                MiniActionPill("Shapes", Icons.Default.Hexagon)
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Draw", Icons.Default.Gesture, highlighted = t > 0.19f)
+                    TouchRippleDot(visible = t in 0.20f..0.27f)
+                }
+            } else if (t < 0.84f) {
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill(
+                        label = if (t >= 0.38f) "Locked" else "Lock",
+                        icon = Icons.Default.Lock,
+                        highlighted = t in 0.31f..0.38f,
+                        activeGreen = t >= 0.38f
+                    )
+                    TouchRippleDot(visible = t in 0.31f..0.38f)
+                }
+                Box(contentAlignment = Alignment.Center) {
+                    MiniActionPill("Done", Icons.Default.Check, highlighted = t in 0.77f..0.84f)
+                    TouchRippleDot(visible = t in 0.77f..0.84f)
+                }
+            }
         }
 
-        drawPath(
-            path = path,
-            color = primary,
-            style = Stroke(
-                width = 4.5f,
-                cap = StrokeCap.Round,
-                join = StrokeJoin.Round,
-                pathEffect = if (!isComplete) PathEffect.dashPathEffect(floatArrayOf(12f, 8f)) else null
-            )
+        MiniBottomSheetBar(
+            areaText = if (t >= 0.76f) "5.84 Bigha · 3.65 ac" else "Trace boundary…",
+            modifier = Modifier.align(Alignment.BottomCenter)
         )
-
-        if (!isComplete) {
-            val tip = loopPoints[(count - 1).coerceIn(loopPoints.indices)]
-            drawCircle(tertiary.copy(alpha = 0.25f), radius = 20f, center = tip)
-            drawCircle(tertiary, radius = 8f, center = tip)
-            drawCircle(surface, radius = 3f, center = tip)
-        }
     }
 }
 
 /**
- * Step 4: Animated Cloud Save — measured parcel card rises toward a cloud icon
- * with animated upload pulse and green completion check.
+ * VIDEO 4: Save to Cloud — Tap Cloud Save on bottom sheet -> Save Sheet slides up -> Type name -> Save -> Saved!
  */
 @Composable
 fun CloudSaveTutorialAnimation(modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val surface = MaterialTheme.colorScheme.surface
+    val t = rememberLoopProgress(6200)
+    val caption = when {
+        t < 0.26f -> "1. Tap Cloud Save in the bottom sheet"
+        t < 0.56f -> "2. Enter plot name in Save Sheet"
+        t < 0.74f -> "3. Tap Save to upload to your Google account"
+        else -> "4. Plot safely synced to Cloud!"
+    }
 
-    val infinite = rememberInfiniteTransition(label = "cloud_anim")
-    val t by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3800, easing = LinearEasing), RepeatMode.Restart),
-        label = "cloud_t"
-    )
-
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val cx = size.width / 2f
-        val cloudCenter = Offset(cx, size.height * 0.34f)
-
-        // Soft cloud silhouette
-        val cloudR = size.minDimension * 0.14f
-        drawCircle(primaryContainer, radius = cloudR * 1.15f, center = cloudCenter)
-        drawCircle(primaryContainer, radius = cloudR * 0.85f, center = Offset(cx - cloudR * 1.1f, cloudCenter.y + cloudR * 0.28f))
-        drawCircle(primaryContainer, radius = cloudR * 0.82f, center = Offset(cx + cloudR * 1.1f, cloudCenter.y + cloudR * 0.28f))
-        drawRoundRect(
-            color = primaryContainer,
-            topLeft = Offset(cx - cloudR * 1.75f, cloudCenter.y + cloudR * 0.2f),
-            size = Size(cloudR * 3.5f, cloudR * 0.95f),
-            cornerRadius = CornerRadius(cloudR, cloudR)
-        )
-
-        // Upload arrow moving smoothly up into cloud
-        val uploadPhase = (t / 0.65f).coerceIn(0f, 1f)
-        val arrowY = size.height * (0.72f - uploadPhase * 0.36f)
-        val arrowAlpha = if (t < 0.68f) 1f else (1f - (t - 0.68f) / 0.12f).coerceIn(0f, 1f)
-
-        if (arrowAlpha > 0.05f) {
-            // Mini plot card travelling up
-            val cardW = size.width * 0.26f
-            val cardH = size.height * 0.18f
-            drawRoundRect(
-                color = surface.copy(alpha = arrowAlpha),
-                topLeft = Offset(cx - cardW / 2f, arrowY - cardH / 2f),
-                size = Size(cardW, cardH),
-                cornerRadius = CornerRadius(14f, 14f)
-            )
-            drawRoundRect(
-                color = primary.copy(alpha = arrowAlpha),
-                topLeft = Offset(cx - cardW / 2f, arrowY - cardH / 2f),
-                size = Size(cardW, cardH),
-                cornerRadius = CornerRadius(14f, 14f),
-                style = Stroke(width = 3f)
-            )
-            // Mini polygon inside card
-            val poly = Path().apply {
-                moveTo(cx - cardW * 0.25f, arrowY - cardH * 0.2f)
-                lineTo(cx + cardW * 0.22f, arrowY - cardH * 0.26f)
-                lineTo(cx + cardW * 0.28f, arrowY + cardH * 0.24f)
-                lineTo(cx - cardW * 0.2f, arrowY + cardH * 0.28f)
+    MiniPhoneVideoFrame(progress = t, stepCaption = caption, modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawSatelliteBackdrop()
+            val p = Path().apply {
+                moveTo(size.width * 0.24f, size.height * 0.28f)
+                lineTo(size.width * 0.68f, size.height * 0.24f)
+                lineTo(size.width * 0.74f, size.height * 0.58f)
+                lineTo(size.width * 0.28f, size.height * 0.62f)
                 close()
             }
-            drawPath(poly, primary.copy(alpha = 0.32f * arrowAlpha))
-            drawPath(poly, primary.copy(alpha = arrowAlpha), style = Stroke(width = 2.2f))
+            drawPath(p, BRAND_GREEN.copy(alpha = 0.32f))
+            drawPath(p, BRAND_GREEN, style = Stroke(3f, join = StrokeJoin.Round))
         }
 
-        // Checkmark inside cloud after upload completes
-        if (t >= 0.62f) {
-            val checkAlpha = ((t - 0.62f) / 0.15f).coerceIn(0f, 1f)
-            drawCircle(
-                color = primary.copy(alpha = checkAlpha),
-                radius = cloudR * 0.65f,
-                center = Offset(cx, cloudCenter.y + cloudR * 0.22f)
-            )
-            val checkPath = Path().apply {
-                moveTo(cx - cloudR * 0.26f, cloudCenter.y + cloudR * 0.22f)
-                lineTo(cx - cloudR * 0.06f, cloudCenter.y + cloudR * 0.42f)
-                lineTo(cx + cloudR * 0.30f, cloudCenter.y + cloudR * 0.04f)
+        MiniTopBar(modifier = Modifier.align(Alignment.TopCenter))
+
+        if (t < 0.28f) {
+            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                MiniBottomSheetBar(
+                    areaText = "4.26 Bigha · 2.66 ac",
+                    highlightSave = t > 0.12f
+                )
+                TouchRippleDot(
+                    visible = t in 0.13f..0.25f,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 86.dp)
+                )
             }
-            drawPath(
-                checkPath,
-                surface.copy(alpha = checkAlpha),
-                style = Stroke(width = 4.5f, cap = StrokeCap.Round, join = StrokeJoin.Round)
+        } else if (t < 0.76f) {
+            // Dimmed overlay + mini Save to Cloud Bottom Sheet
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+            )
+            Surface(
+                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(14.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .width(28.dp)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFCBD5E1))
+                            .align(Alignment.CenterHorizontally)
+                    )
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Text("Save Measurement", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                    Spacer(modifier = Modifier.height(6.dp))
+
+                    val fullName = "North Farm Plot"
+                    val typedLen = (((t - 0.30f) / 0.24f).coerceIn(0f, 1f) * fullName.length).roundToInt()
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, Color(0xFF0B7340)),
+                        color = Color(0xFFF8FAFC),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Text(
+                            text = fullName.take(typedLen).ifEmpty { "Enter name…" },
+                            fontSize = 11.sp,
+                            color = if (typedLen > 0) Color(0xFF0F172A) else Color(0xFF94A3B8),
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 7.dp)
+                        )
+                    }
+                    Spacer(modifier = Modifier.height(8.dp))
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Surface(
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (t >= 0.60f) TAP_ACCENT else Color(0xFF0B7340),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 7.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Outlined.CloudUpload, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text("Save", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        TouchRippleDot(visible = t in 0.61f..0.74f)
+                    }
+                }
+            }
+        } else {
+            // Success toast over map
+            Surface(
+                shape = CircleShape,
+                color = Color(0xFF0B7340),
+                shadowElevation = 6.dp,
+                modifier = Modifier.align(Alignment.Center)
+            ) {
+                Row(
+                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 8.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                ) {
+                    Icon(Icons.Default.Check, null, tint = Color.White, modifier = Modifier.size(15.dp))
+                    Text("Saved to Cloud!", color = Color.White, fontSize = 11.5.sp, fontWeight = FontWeight.Bold)
+                }
+            }
+            MiniBottomSheetBar(
+                areaText = "4.26 Bigha · 2.66 ac",
+                modifier = Modifier.align(Alignment.BottomCenter)
             )
         }
-
-        // Bottom phone sheet bar hint
-        drawRoundRect(
-            color = onSurface.copy(alpha = 0.08f),
-            topLeft = Offset(size.width * 0.18f, size.height * 0.78f),
-            size = Size(size.width * 0.64f, size.height * 0.12f),
-            cornerRadius = CornerRadius(16f, 16f)
-        )
     }
 }
 
 /**
- * Step 5: Animated Export PDF — A4 report pages fan out with satellite map card,
- * green header accent, unit rows, and completion badge.
+ * VIDEO 5: Export PDF — Tap Export PDF -> Sheet slides up -> Toggle switches & Area Units -> Export -> A4 PDF Ready!
  */
 @Composable
 fun ExportPdfTutorialAnimation(modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val surface = MaterialTheme.colorScheme.surface
+    val t = rememberLoopProgress(6400)
+    val caption = when {
+        t < 0.24f -> "1. Tap Export PDF in the bottom sheet"
+        t < 0.54f -> "2. Name file & tap Area Units to add Bigha"
+        t < 0.72f -> "3. Tap Export to generate A4 PDF"
+        else -> "4. Clean 3-page PDF ready to share on WhatsApp!"
+    }
 
-    val infinite = rememberInfiniteTransition(label = "pdf_anim")
-    val wave by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(3400, easing = LinearEasing), RepeatMode.Reverse),
-        label = "pdf_wave"
-    )
-
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val cx = size.width / 2f
-        val cy = size.height / 2f
-        val pageW = size.minDimension * 0.44f
-        val pageH = pageW * 1.38f
-
-        // Back page (Page 2 fanning out gently)
-        rotate(degrees = 6f + wave * 6f, pivot = Offset(cx, cy + pageH * 0.35f)) {
-            drawRoundRect(
-                color = primaryContainer.copy(alpha = 0.65f),
-                topLeft = Offset(cx - pageW / 2f + 10f, cy - pageH / 2f),
-                size = Size(pageW, pageH),
-                cornerRadius = CornerRadius(14f, 14f)
-            )
-            drawRoundRect(
-                color = primary.copy(alpha = 0.35f),
-                topLeft = Offset(cx - pageW / 2f + 10f, cy - pageH / 2f),
-                size = Size(pageW, pageH),
-                cornerRadius = CornerRadius(14f, 14f),
-                style = Stroke(width = 2f)
-            )
+    MiniPhoneVideoFrame(progress = t, stepCaption = caption, modifier = modifier) {
+        Canvas(modifier = Modifier.fillMaxSize()) {
+            drawSatelliteBackdrop()
+            val p = Path().apply {
+                moveTo(size.width * 0.26f, size.height * 0.26f)
+                lineTo(size.width * 0.70f, size.height * 0.22f)
+                lineTo(size.width * 0.74f, size.height * 0.56f)
+                lineTo(size.width * 0.28f, size.height * 0.60f)
+                close()
+            }
+            drawPath(p, BRAND_GREEN.copy(alpha = 0.32f))
+            drawPath(p, BRAND_GREEN, style = Stroke(3f, join = StrokeJoin.Round))
         }
 
-        // Front A4 Cover Page (Page 1)
-        val left = cx - pageW / 2f - 6f
-        val top = cy - pageH / 2f
-        drawRoundRect(
-            color = surface,
-            topLeft = Offset(left, top),
-            size = Size(pageW, pageH),
-            cornerRadius = CornerRadius(14f, 14f)
-        )
-        drawRoundRect(
-            color = onSurface.copy(alpha = 0.16f),
-            topLeft = Offset(left, top),
-            size = Size(pageW, pageH),
-            cornerRadius = CornerRadius(14f, 14f),
-            style = Stroke(width = 2.5f)
-        )
+        MiniTopBar(modifier = Modifier.align(Alignment.TopCenter))
 
-        // Emerald top header stripe
-        drawRoundRect(
-            color = primary,
-            topLeft = Offset(left + 12f, top + 14f),
-            size = Size(pageW * 0.48f, 9f),
-            cornerRadius = CornerRadius(5f, 5f)
-        )
-        drawRoundRect(
-            color = onSurface.copy(alpha = 0.15f),
-            topLeft = Offset(left + 12f, top + 28f),
-            size = Size(pageW * 0.65f, 6f),
-            cornerRadius = CornerRadius(3f, 3f)
-        )
+        if (t < 0.26f) {
+            Box(modifier = Modifier.align(Alignment.BottomCenter)) {
+                MiniBottomSheetBar(
+                    areaText = "4.26 Bigha · 2.66 ac",
+                    highlightPdf = t > 0.10f
+                )
+                TouchRippleDot(
+                    visible = t in 0.11f..0.24f,
+                    modifier = Modifier
+                        .align(Alignment.CenterEnd)
+                        .padding(end = 26.dp)
+                )
+            }
+        } else if (t < 0.74f) {
+            Box(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color.Black.copy(alpha = 0.42f))
+            )
+            Surface(
+                shape = RoundedCornerShape(topStart = 18.dp, topEnd = 18.dp),
+                color = Color.White,
+                modifier = Modifier
+                    .align(Alignment.BottomCenter)
+                    .fillMaxWidth()
+            ) {
+                Column(modifier = Modifier.padding(12.dp), verticalArrangement = Arrangement.spacedBy(6.dp)) {
+                    Box(
+                        modifier = Modifier
+                            .width(28.dp)
+                            .height(3.dp)
+                            .clip(CircleShape)
+                            .background(Color(0xFFCBD5E1))
+                            .align(Alignment.CenterHorizontally)
+                    )
+                    Text("Export PDF", fontSize = 12.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
 
-        // Satellite map block inside Page 1
-        val mapRectTop = top + 44f
-        val mapRectH = pageH * 0.48f
-        drawRoundRect(
-            color = primaryContainer,
-            topLeft = Offset(left + 12f, mapRectTop),
-            size = Size(pageW - 24f, mapRectH),
-            cornerRadius = CornerRadius(10f, 10f)
-        )
-        val poly = Path().apply {
-            moveTo(left + pageW * 0.25f, mapRectTop + mapRectH * 0.24f)
-            lineTo(left + pageW * 0.72f, mapRectTop + mapRectH * 0.18f)
-            lineTo(left + pageW * 0.78f, mapRectTop + mapRectH * 0.74f)
-            lineTo(left + pageW * 0.30f, mapRectTop + mapRectH * 0.80f)
-            close()
+                    // Area Units chips card highlighting Bigha selection
+                    val bighaAdded = t >= 0.42f
+                    Surface(
+                        shape = RoundedCornerShape(8.dp),
+                        border = BorderStroke(1.dp, if (t in 0.36f..0.48f) TAP_ACCENT else Color(0xFFD1E7DB)),
+                        color = Color(0xFFF4FAF6),
+                        modifier = Modifier.fillMaxWidth()
+                    ) {
+                        Row(
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 6.dp),
+                            horizontalArrangement = Arrangement.spacedBy(5.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            MiniUnitTag("Acre", selected = true)
+                            MiniUnitTag("Sq.m", selected = true)
+                            MiniUnitTag(
+                                if (bighaAdded) "Bigha (RJ) ✓" else "+ Bigha",
+                                selected = bighaAdded,
+                                highlight = t in 0.36f..0.46f
+                            )
+                        }
+                    }
+
+                    Box(modifier = Modifier.fillMaxWidth(), contentAlignment = Alignment.Center) {
+                        Surface(
+                            shape = RoundedCornerShape(9.dp),
+                            color = if (t >= 0.58f) TAP_ACCENT else Color(0xFF0B7340),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            Row(
+                                modifier = Modifier.padding(vertical = 7.dp),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(Icons.Default.PictureAsPdf, null, tint = Color.White, modifier = Modifier.size(13.dp))
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text("Export PDF", color = Color.White, fontSize = 11.sp, fontWeight = FontWeight.Bold)
+                            }
+                        }
+                        TouchRippleDot(visible = t in 0.59f..0.72f)
+                    }
+                }
+            }
+        } else {
+            // Crisp generated A4 PDF card preview
+            Surface(
+                shape = RoundedCornerShape(12.dp),
+                color = Color.White,
+                shadowElevation = 6.dp,
+                modifier = Modifier
+                    .align(Alignment.Center)
+                    .width(150.dp)
+            ) {
+                Column(modifier = Modifier.padding(10.dp), verticalArrangement = Arrangement.spacedBy(5.dp)) {
+                    Row(verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                        Icon(Icons.Default.PictureAsPdf, null, tint = Color(0xFF0B7340), modifier = Modifier.size(16.dp))
+                        Text("North_Farm.pdf", fontSize = 10.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                    }
+                    Box(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(54.dp)
+                            .clip(RoundedCornerShape(6.dp))
+                            .background(Color(0xFFE6F4EC)),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Text("4.26 Bigha · Page 1–3", fontSize = 9.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0B7340))
+                    }
+                }
+            }
         }
-        drawPath(poly, primary.copy(alpha = 0.32f))
-        drawPath(poly, primary, style = Stroke(width = 2.5f, join = StrokeJoin.Round))
+    }
+}
 
-        // Summary KPI row at bottom of Page 1
-        val kpiTop = mapRectTop + mapRectH + 10f
-        val kpiW = (pageW - 32f) / 2f
-        drawRoundRect(
-            color = primary.copy(alpha = 0.16f),
-            topLeft = Offset(left + 12f, kpiTop),
-            size = Size(kpiW, 24f),
-            cornerRadius = CornerRadius(6f, 6f)
-        )
-        drawRoundRect(
-            color = onSurface.copy(alpha = 0.08f),
-            topLeft = Offset(left + 20f + kpiW, kpiTop),
-            size = Size(kpiW, 24f),
-            cornerRadius = CornerRadius(6f, 6f)
+@Composable
+private fun MiniUnitTag(label: String, selected: Boolean, highlight: Boolean = false) {
+    Surface(
+        shape = RoundedCornerShape(6.dp),
+        color = when {
+            highlight -> TAP_ACCENT
+            selected -> Color(0xFF0B7340)
+            else -> Color.White
+        }
+    ) {
+        Text(
+            text = label,
+            fontSize = 9.sp,
+            fontWeight = FontWeight.Bold,
+            color = if (selected || highlight) Color.White else Color(0xFF0B7340),
+            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
         )
     }
 }
 
 /**
- * Step 6: Animated Access Saved Plots — sidebar drawer slides in and highlights
- * saved cloud plot cards with active Open / Share pulse.
+ * VIDEO 6: Access Saved Plots — Tap Menu (☰) -> Tap Saved Areas -> Open / Edit / Share plot card.
  */
 @Composable
 fun SavedPlotsTutorialAnimation(modifier: Modifier = Modifier) {
-    val primary = MaterialTheme.colorScheme.primary
-    val primaryContainer = MaterialTheme.colorScheme.primaryContainer
-    val onSurface = MaterialTheme.colorScheme.onSurface
-    val surface = MaterialTheme.colorScheme.surface
+    val t = rememberLoopProgress(6400)
+    val caption = when {
+        t < 0.24f -> "1. Tap Menu (☰) at top-left of the map"
+        t < 0.54f -> "2. Tap Saved Areas in the sidebar"
+        else -> "3. View, Edit corners, or Share any saved plot"
+    }
 
-    val infinite = rememberInfiniteTransition(label = "saved_anim")
-    val t by infinite.animateFloat(
-        initialValue = 0f,
-        targetValue = 1f,
-        animationSpec = infiniteRepeatable(tween(4200, easing = LinearEasing), RepeatMode.Restart),
-        label = "saved_t"
-    )
+    MiniPhoneVideoFrame(progress = t, stepCaption = caption, modifier = modifier) {
+        if (t < 0.56f) {
+            Canvas(modifier = Modifier.fillMaxSize()) { drawSatelliteBackdrop() }
+            MiniTopBar(highlightMenu = t in 0.08f..0.24f, modifier = Modifier.align(Alignment.TopCenter))
+            if (t in 0.09f..0.23f) {
+                TouchRippleDot(
+                    visible = true,
+                    modifier = Modifier
+                        .align(Alignment.TopStart)
+                        .padding(start = 14.dp, top = 14.dp)
+                )
+            }
 
-    Canvas(modifier = modifier.fillMaxSize()) {
-        val padX = size.width * 0.14f
-        val cardW = size.width - padX * 2f
-        val cardH = size.height * 0.19f
-        val gap = size.height * 0.045f
-        val startY = size.height * 0.16f
+            // Sliding Sidebar Drawer
+            if (t >= 0.24f) {
+                val slideFrac = ((t - 0.24f) / 0.12f).coerceIn(0f, 1f)
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .background(Color.Black.copy(alpha = 0.35f * slideFrac))
+                )
+                Surface(
+                    color = Color.White,
+                    modifier = Modifier
+                        .fillMaxHeight()
+                        .fillMaxWidth(0.56f)
+                        .offset { IntOffset((-120 * (1f - slideFrac)).roundToInt(), 0) }
+                ) {
+                    Column(
+                        modifier = Modifier.padding(12.dp),
+                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text("SatMeasure", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
+                        Spacer(modifier = Modifier.height(2.dp))
+                        Box(contentAlignment = Alignment.Center) {
+                            Surface(
+                                shape = RoundedCornerShape(10.dp),
+                                color = if (t >= 0.40f) TAP_ACCENT else Color(0xFFE6F4EC),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 8.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                ) {
+                                    Icon(
+                                        Icons.AutoMirrored.Filled.List,
+                                        null,
+                                        tint = if (t >= 0.40f) Color.White else Color(0xFF0B7340),
+                                        modifier = Modifier.size(15.dp)
+                                    )
+                                    Text(
+                                        "Saved Areas",
+                                        fontSize = 11.sp,
+                                        fontWeight = FontWeight.Bold,
+                                        color = if (t >= 0.40f) Color.White else Color(0xFF0B7340)
+                                    )
+                                }
+                            }
+                            TouchRippleDot(visible = t in 0.41f..0.53f)
+                        }
+                        Text("Tutorial", fontSize = 10.5.sp, color = Color(0xFF64748B), modifier = Modifier.padding(start = 10.dp))
+                        Text("Settings", fontSize = 10.5.sp, color = Color(0xFF64748B), modifier = Modifier.padding(start = 10.dp))
+                    }
+                }
+            }
+        } else {
+            // Saved Areas Screen mockup
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .background(Color(0xFFF8FAFC))
+                    .padding(12.dp),
+                verticalArrangement = Arrangement.spacedBy(8.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text("Saved Areas", fontSize = 12.5.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
+                    Surface(shape = CircleShape, color = Color(0xFFE6F4EC)) {
+                        Text(
+                            "2/3 Free",
+                            fontSize = 9.sp,
+                            fontWeight = FontWeight.Bold,
+                            color = Color(0xFF0B7340),
+                            modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
+                        )
+                    }
+                }
 
-        val activeIndex = when {
-            t < 0.33f -> 0
-            t < 0.66f -> 1
-            else -> 2
-        }
+                // Plot Card 1 (highlighted with Open / Edit / Share actions)
+                val highlightShare = t >= 0.80f
+                val highlightEdit = t in 0.68f..0.79f
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.2.dp, Color(0xFF0B7340)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Row(
+                        modifier = Modifier.padding(10.dp),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text("North Farm Plot", fontSize = 11.5.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                            Text("4.26 Bigha · 2.66 Acres", fontSize = 9.5.sp, color = Color(0xFF0B7340), fontWeight = FontWeight.SemiBold)
+                        }
+                        Row(horizontalArrangement = Arrangement.spacedBy(6.dp)) {
+                            Surface(
+                                shape = CircleShape,
+                                color = if (highlightEdit) TAP_ACCENT else Color(0xFFF1F5F9)
+                            ) {
+                                Icon(
+                                    Icons.Default.Edit,
+                                    null,
+                                    tint = if (highlightEdit) Color.White else Color(0xFF334155),
+                                    modifier = Modifier.padding(6.dp).size(13.dp)
+                                )
+                            }
+                            Surface(
+                                shape = CircleShape,
+                                color = if (highlightShare) TAP_ACCENT else Color(0xFFE6F4EC)
+                            ) {
+                                Icon(
+                                    Icons.Default.Share,
+                                    null,
+                                    tint = if (highlightShare) Color.White else Color(0xFF0B7340),
+                                    modifier = Modifier.padding(6.dp).size(13.dp)
+                                )
+                            }
+                        }
+                    }
+                }
 
-        for (i in 0..2) {
-            val y = startY + i * (cardH + gap)
-            val isActive = i == activeIndex
-            drawRoundRect(
-                color = if (isActive) primaryContainer else surface,
-                topLeft = Offset(padX, y),
-                size = Size(cardW, cardH),
-                cornerRadius = CornerRadius(14f, 14f)
-            )
-            drawRoundRect(
-                color = if (isActive) primary else onSurface.copy(alpha = 0.14f),
-                topLeft = Offset(padX, y),
-                size = Size(cardW, cardH),
-                cornerRadius = CornerRadius(14f, 14f),
-                style = Stroke(width = if (isActive) 3f else 1.8f)
-            )
-
-            // Thumbnail box on left of card
-            val thumbSize = cardH * 0.64f
-            val thumbLeft = padX + 12f
-            val thumbTop = y + (cardH - thumbSize) / 2f
-            drawRoundRect(
-                color = if (isActive) primary.copy(alpha = 0.22f) else onSurface.copy(alpha = 0.08f),
-                topLeft = Offset(thumbLeft, thumbTop),
-                size = Size(thumbSize, thumbSize),
-                cornerRadius = CornerRadius(8f, 8f)
-            )
-
-            // Plot title & area bars
-            val textX = thumbLeft + thumbSize + 14f
-            drawRoundRect(
-                color = if (isActive) primary else onSurface.copy(alpha = 0.55f),
-                topLeft = Offset(textX, thumbTop + 4f),
-                size = Size(cardW * 0.38f, 8f),
-                cornerRadius = CornerRadius(4f, 4f)
-            )
-            drawRoundRect(
-                color = onSurface.copy(alpha = 0.22f),
-                topLeft = Offset(textX, thumbTop + 18f),
-                size = Size(cardW * 0.26f, 6f),
-                cornerRadius = CornerRadius(3f, 3f)
-            )
-
-            // Action dot on right (Open / Share)
-            drawCircle(
-                color = if (isActive) primary else onSurface.copy(alpha = 0.18f),
-                radius = 9f,
-                center = Offset(padX + cardW - 22f, y + cardH / 2f)
-            )
+                // Plot Card 2
+                Surface(
+                    shape = RoundedCornerShape(12.dp),
+                    color = Color.White,
+                    border = BorderStroke(1.dp, Color(0xFFE2E8F0)),
+                    modifier = Modifier.fillMaxWidth()
+                ) {
+                    Column(modifier = Modifier.padding(10.dp)) {
+                        Text("Highway Plot", fontSize = 11.sp, fontWeight = FontWeight.Bold, color = Color(0xFF0F172A))
+                        Text("2.10 Bigha · 1.31 Acres", fontSize = 9.5.sp, color = Color(0xFF64748B))
+                    }
+                }
+            }
         }
     }
 }
