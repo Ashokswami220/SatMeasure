@@ -50,12 +50,8 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.unit.dp
 import com.pixxelight.satmeasure.R
-import com.pixxelight.satmeasure.ui.tutorial.CloudSaveTutorialAnimation
-import com.pixxelight.satmeasure.ui.tutorial.DrawTutorialAnimation
-import com.pixxelight.satmeasure.ui.tutorial.ExportPdfTutorialAnimation
-import com.pixxelight.satmeasure.ui.tutorial.PinsTutorialAnimation
 import com.pixxelight.satmeasure.ui.tutorial.SavedPlotsTutorialAnimation
-import com.pixxelight.satmeasure.ui.tutorial.ShapesTutorialAnimation
+import com.pixxelight.satmeasure.ui.tutorial.TutorialVideoPlayer
 import com.pixxelight.satmeasure.utils.HapticHelper
 
 private data class TutorialCardItem(
@@ -196,11 +192,11 @@ fun TutorialScreen(
                     },
                     videoContent = {
                         when (index) {
-                            0 -> PinsTutorialAnimation()
-                            1 -> ShapesTutorialAnimation()
-                            2 -> DrawTutorialAnimation()
-                            3 -> CloudSaveTutorialAnimation()
-                            4 -> ExportPdfTutorialAnimation()
+                            0 -> TutorialVideoPlayer(rawResId = R.raw.tutorial_pins)
+                            1 -> TutorialVideoPlayer(rawResId = R.raw.tutorial_shapes)
+                            2 -> TutorialVideoPlayer(rawResId = R.raw.tutorial_draw)
+                            3 -> TutorialVideoPlayer(rawResId = R.raw.tutorial_cloud_save)
+                            4 -> TutorialVideoPlayer(rawResId = R.raw.tutorial_export_pdf)
                             else -> SavedPlotsTutorialAnimation()
                         }
                     }
