@@ -1,40 +1,59 @@
 package com.pixxelight.satmeasure.ui.components.dialogs
 
 import android.content.res.Configuration
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedContent
 import androidx.compose.foundation.ExperimentalFoundationApi
+import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
+import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.ExperimentalLayoutApi
+import androidx.compose.foundation.layout.FlowRow
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
-import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.layout.wrapContentHeight
+import androidx.compose.foundation.lazy.grid.GridCells
+import androidx.compose.foundation.lazy.grid.LazyVerticalGrid
 import androidx.compose.foundation.pager.HorizontalPager
 import androidx.compose.foundation.pager.rememberPagerState
+import androidx.compose.foundation.rememberScrollState
+import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.KeyboardArrowDown
+import androidx.compose.material.icons.automirrored.rounded.ArrowBack
+import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.Tune
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material3.BottomSheetDefaults
 import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
-import androidx.compose.material3.Checkbox
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.FilledTonalButton
+import androidx.compose.material3.FilterChip
+import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.SecondaryTabRow
 import androidx.compose.material3.Surface
+import androidx.compose.material3.Switch
 import androidx.compose.material3.Tab
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
-import androidx.compose.material3.VerticalDivider
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -43,13 +62,13 @@ import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalConfiguration
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
-import androidx.compose.ui.window.Dialog
-import androidx.compose.ui.window.DialogProperties
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.utils.AreaUnit
 import com.pixxelight.satmeasure.utils.MeasurementConverter
@@ -62,7 +81,11 @@ data class PdfExportOptions(
     val selectedUnits: Set<AreaUnit> = setOf(AreaUnit.SquareMeter, AreaUnit.Acre, AreaUnit.Hectare)
 )
 
-@OptIn(ExperimentalFoundationApi::class)
+@OptIn(
+    ExperimentalMaterial3Api::class,
+    ExperimentalFoundationApi::class,
+    ExperimentalLayoutApi::class
+)
 @Composable
 fun ExportPdfDialog(
     initialOptions: PdfExportOptions,
@@ -76,14 +99,12 @@ fun ExportPdfDialog(
     var incPerimeter by remember { mutableStateOf(initialOptions.includePerimeter) }
     var incCoordinates by remember { mutableStateOf(initialOptions.includeCoordinates) }
     var selectedUnits by remember { mutableStateOf(initialOptions.selectedUnits) }
-
-    var showAdvancedOptions by remember { mutableStateOf(false) }
+    var showUnitPicker by remember { mutableStateOf(false) }
 
     val globalUnits =
         listOf(AreaUnit.SquareMeter, AreaUnit.SquareYard, AreaUnit.Acre, AreaUnit.Hectare)
     val bighaUnits = MeasurementConverter.getAllBighaUnits()
-    val localUnits = MeasurementConverter.getOtherLocalUnits()
-        .map { it.second }
+    val localUnits = MeasurementConverter.getOtherLocalUnits().map { it.second }
 
     val pages = listOf(
         stringResource(id = R.string.tab_global),
@@ -92,120 +113,206 @@ fun ExportPdfDialog(
     )
     val pagerState = rememberPagerState(pageCount = { pages.size })
     val coroutineScope = rememberCoroutineScope()
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
 
-    Dialog(
+    ModalBottomSheet(
         onDismissRequest = onDismiss,
-        properties = DialogProperties(usePlatformDefaultWidth = false)
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = { BottomSheetDefaults.DragHandle() }
     ) {
-        Surface(
-            shape = RoundedCornerShape(dimensionResource(id = R.dimen.corner_lg)),
-            color = MaterialTheme.colorScheme.surface,
-            tonalElevation = dimensionResource(id = R.dimen.spacing_sm),
+        AnimatedContent(
+            targetState = showUnitPicker,
+            label = "export_pdf_sheet_view",
             modifier = Modifier
-                .fillMaxWidth(if (isLandscape) 0.75f else 0.95f)
-                .then(
-                    if (showAdvancedOptions || isLandscape) Modifier.fillMaxHeight(
-                        if (isLandscape) 0.9f else 0.6f
-                    )
-                    else Modifier.wrapContentHeight()
-                )
-                .animateContentSize()
-        ) {
-            if (!showAdvancedOptions) {
-                // Main View
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+        ) { isUnitPicker ->
+            if (!isUnitPicker) {
+                // ─── MAIN EXPORT SHEET ───
                 Column(
                     modifier = Modifier
-                        .padding(dimensionResource(id = R.dimen.spacing_md))
                         .fillMaxWidth()
+                        .verticalScroll(rememberScrollState())
+                        .padding(horizontal = 24.dp)
+                        .padding(bottom = 24.dp)
                 ) {
+                    // Header Row
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
                     ) {
-                        Text(
-                            text = stringResource(id = R.string.dialog_title_export_pdf),
-                            fontSize = 20.sp,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface
-                        )
-                        Spacer(modifier = Modifier.weight(1f))
-                        OutlinedButton(
-                            onClick = { showAdvancedOptions = true },
-                            shape = RoundedCornerShape(50),
-                            contentPadding = PaddingValues(
-                                horizontal = dimensionResource(id = R.dimen.spacing_md_minus),
-                                vertical = dimensionResource(id = R.dimen.spacing_xs)
-                            ),
-                            modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_xl))
+                        Box(
+                            modifier = Modifier
+                                .size(44.dp)
+                                .clip(CircleShape)
+                                .background(MaterialTheme.colorScheme.primaryContainer),
+                            contentAlignment = Alignment.Center
                         ) {
-                            Text(
-                                stringResource(id = R.string.action_advanced_select_unit),
-                                fontSize = 12.sp
-                            )
-                            Spacer(
-                                modifier = Modifier.width(
-                                    dimensionResource(id = R.dimen.spacing_xs)
-                                )
-                            )
-
                             Icon(
-                                imageVector = Icons.Default.KeyboardArrowDown,
-                                contentDescription = stringResource(
-                                    id = R.string.cd_expand_options
-                                ),
-                                modifier = Modifier.size(
-                                    dimensionResource(id = R.dimen.spacing_md)
-                                ) // Scaled down to match the 12.sp text!
+                                imageVector = Icons.Outlined.PictureAsPdf,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.primary,
+                                modifier = Modifier.size(22.dp)
                             )
-
+                        }
+                        Spacer(modifier = Modifier.width(14.dp))
+                        Column(modifier = Modifier.weight(1f)) {
+                            Text(
+                                text = stringResource(id = R.string.dialog_title_export_pdf),
+                                style = MaterialTheme.typography.titleLarge,
+                                fontWeight = FontWeight.Bold,
+                                color = MaterialTheme.colorScheme.onSurface
+                            )
+                            Text(
+                                text = "${selectedUnits.size} units selected",
+                                style = MaterialTheme.typography.bodySmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                        }
+                        FilledTonalButton(
+                            onClick = { showUnitPicker = true },
+                            shape = RoundedCornerShape(12.dp),
+                            contentPadding = PaddingValues(horizontal = 12.dp, vertical = 6.dp),
+                            modifier = Modifier.height(36.dp)
+                        ) {
+                            Icon(
+                                imageVector = Icons.Default.Tune,
+                                contentDescription = stringResource(id = R.string.cd_expand_options),
+                                modifier = Modifier.size(16.dp)
+                            )
+                            Spacer(modifier = Modifier.width(6.dp))
+                            Text(
+                                text = stringResource(id = R.string.action_advanced_select_unit),
+                                fontSize = 12.sp,
+                                fontWeight = FontWeight.SemiBold
+                            )
                         }
                     }
-                    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_md)))
+
+                    Spacer(modifier = Modifier.height(18.dp))
+
+                    // Document Name Input
                     OutlinedTextField(
                         value = name,
-                        onValueChange = { name = it },
+                        onValueChange = { name = it.take(80) },
                         label = { Text(stringResource(id = R.string.label_document_name)) },
+                        placeholder = { Text(stringResource(id = R.string.hint_measurement_name)) },
+                        singleLine = true,
+                        trailingIcon = {
+                            if (name.isNotEmpty()) {
+                                IconButton(onClick = { name = "" }) {
+                                    Icon(
+                                        imageVector = Icons.Default.Close,
+                                        contentDescription = null,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                }
+                            }
+                        },
                         modifier = Modifier.fillMaxWidth(),
-                        shape = RoundedCornerShape(dimensionResource(id = R.dimen.corner_md)),
-                        singleLine = true
+                        shape = RoundedCornerShape(14.dp)
                     )
-                    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_md)))
 
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.SpaceEvenly
+                    Spacer(modifier = Modifier.height(16.dp))
+
+                    // Modern Toggle Card for Perimeter & Coordinates
+                    Surface(
+                        shape = RoundedCornerShape(16.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerLow,
+                        modifier = Modifier.fillMaxWidth()
                     ) {
-                        CheckboxRow(
-                            stringResource(id = R.string.checkbox_perimeter_details), incPerimeter,
-                            modifier = Modifier.weight(1f)
-                        ) { incPerimeter = it }
-                        CheckboxRow(
-                            stringResource(id = R.string.checkbox_coordinates_list), incCoordinates,
-                            modifier = Modifier.weight(1f)
-                        ) { incCoordinates = it }
-                    }
-                    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_md)))
-
-                    // Advanced Options button moved to top
-
-                    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_lg)))
-                    Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        horizontalArrangement = Arrangement.End
-                    ) {
-                        TextButton(onClick = onDismiss) {
-                            Text(
-                                stringResource(id = R.string.action_cancel)
+                        Column(modifier = Modifier.fillMaxWidth()) {
+                            ToggleOptionRow(
+                                label = stringResource(id = R.string.checkbox_perimeter_details),
+                                checked = incPerimeter,
+                                onCheckedChange = { incPerimeter = it }
+                            )
+                            HorizontalDivider(
+                                modifier = Modifier.padding(horizontal = 16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+                            )
+                            ToggleOptionRow(
+                                label = stringResource(id = R.string.checkbox_coordinates_list),
+                                checked = incCoordinates,
+                                onCheckedChange = { incCoordinates = it }
                             )
                         }
-                        Spacer(
-                            modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_sm))
-                        )
+                    }
+
+                    // Selected Units Preview Strip
+                    if (selectedUnits.isNotEmpty()) {
+                        Spacer(modifier = Modifier.height(14.dp))
+                        FlowRow(
+                            horizontalArrangement = Arrangement.spacedBy(6.dp),
+                            verticalArrangement = Arrangement.spacedBy(4.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            selectedUnits.take(6).forEach { unit ->
+                                val unitName = when (unit) {
+                                    is AreaUnit.Bigha -> "${stringResource(id = R.string.unit_bigha)} (${
+                                        stringResource(id = unit.state.displayNameResId)
+                                    })"
+
+                                    else -> stringResource(id = unit.displayNameResId)
+                                }
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.55f),
+                                    modifier = Modifier.clickable { showUnitPicker = true }
+                                ) {
+                                    Text(
+                                        text = unitName,
+                                        style = MaterialTheme.typography.labelSmall,
+                                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                            if (selectedUnits.size > 6) {
+                                Surface(
+                                    shape = RoundedCornerShape(8.dp),
+                                    color = MaterialTheme.colorScheme.surfaceContainerHighest,
+                                    modifier = Modifier.clickable { showUnitPicker = true }
+                                ) {
+                                    Text(
+                                        text = "+${selectedUnits.size - 6}",
+                                        style = MaterialTheme.typography.labelSmall,
+                                        fontWeight = FontWeight.Bold,
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                        modifier = Modifier.padding(horizontal = 8.dp, vertical = 4.dp)
+                                    )
+                                }
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(22.dp))
+
+                    // Action Buttons
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    ) {
+                        OutlinedButton(
+                            onClick = onDismiss,
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(0.38f)
+                                .height(50.dp)
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.action_cancel),
+                                fontWeight = FontWeight.SemiBold
+                            )
+                        }
                         Button(
                             onClick = {
                                 onExport(
                                     PdfExportOptions(
-                                        name = name,
+                                        name = name.trim(),
                                         includePerimeter = incPerimeter,
                                         includeCoordinates = incCoordinates,
                                         selectedUnits = selectedUnits
@@ -213,203 +320,163 @@ fun ExportPdfDialog(
                                 )
                             },
                             enabled = name.isNotBlank() && selectedUnits.isNotEmpty(),
-                            shape = RoundedCornerShape(dimensionResource(id = R.dimen.corner_xl))
+                            shape = RoundedCornerShape(14.dp),
+                            modifier = Modifier
+                                .weight(0.62f)
+                                .height(50.dp)
                         ) {
-                            Text(stringResource(id = R.string.action_export))
+                            Text(
+                                text = stringResource(id = R.string.action_export),
+                                fontWeight = FontWeight.Bold
+                            )
                         }
                     }
                 }
             } else {
-                // Advanced Options View
+                // ─── UNIT SELECTION VIEW INSIDE SHEET ───
                 Column(
                     modifier = Modifier
-                        .padding(dimensionResource(id = R.dimen.spacing_md_minus))
-                        .fillMaxSize()
+                        .fillMaxWidth()
+                        .padding(horizontal = 20.dp)
+                        .padding(bottom = 20.dp)
                 ) {
-                    if (!isLandscape) {
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        IconButton(onClick = { showUnitPicker = false }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBack,
+                                contentDescription = stringResource(id = R.string.cd_back)
+                            )
+                        }
                         Text(
                             text = stringResource(id = R.string.title_select_units_to_export),
-                            fontSize = 18.sp,
+                            style = MaterialTheme.typography.titleMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            modifier = Modifier.padding(
-                                bottom = dimensionResource(id = R.dimen.spacing_sm)
-                            )
+                            modifier = Modifier.weight(1f)
                         )
+                        val currentPageUnits = when (pagerState.currentPage) {
+                            0 -> globalUnits
+                            1 -> bighaUnits
+                            else -> localUnits
+                        }
+                        val allSelected = currentPageUnits.all { selectedUnits.contains(it) }
+                        TextButton(
+                            onClick = {
+                                selectedUnits = if (allSelected) {
+                                    selectedUnits - currentPageUnits.toSet()
+                                } else {
+                                    selectedUnits + currentPageUnits.toSet()
+                                }
+                            }
+                        ) {
+                            Text(
+                                text = if (allSelected) {
+                                    stringResource(id = R.string.action_deselect_all)
+                                } else {
+                                    stringResource(id = R.string.action_select_all)
+                                },
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
                     }
 
-                    val pagerContent = @Composable { modifier: Modifier ->
-                        HorizontalPager(
-                            state = pagerState,
-                            verticalAlignment = Alignment.Top,
-                            modifier = modifier
-                        ) { page ->
-                            val unitsForPage = when (page) {
-                                0 -> globalUnits
-                                1 -> bighaUnits
-                                else -> localUnits
-                            }
-                            Column(modifier = Modifier.fillMaxSize()) {
-                                Row(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .height(dimensionResource(id = R.dimen.spacing_xl)),
-                                    horizontalArrangement = Arrangement.End,
-                                    verticalAlignment = Alignment.CenterVertically
-                                ) {
-                                    val allSelected =
-                                        unitsForPage.all { selectedUnits.contains(it) }
+                    SecondaryTabRow(selectedTabIndex = pagerState.currentPage) {
+                        pages.forEachIndexed { index, title ->
+                            Tab(
+                                selected = pagerState.currentPage == index,
+                                onClick = {
+                                    coroutineScope.launch {
+                                        pagerState.animateScrollToPage(index)
+                                    }
+                                },
+                                text = {
                                     Text(
-                                        text = if (allSelected) stringResource(
-                                            id = R.string.action_deselect_all
-                                        ) else stringResource(id = R.string.action_select_all),
-                                        color = MaterialTheme.colorScheme.primary,
+                                        text = title,
                                         fontWeight = FontWeight.Bold,
-                                        fontSize = 14.sp,
-                                        modifier = Modifier
-                                            .clickable {
-                                                selectedUnits = if (allSelected) {
-                                                    selectedUnits - unitsForPage.toSet()
-                                                } else {
-                                                    selectedUnits + unitsForPage.toSet()
-                                                }
-                                            }
-                                            .padding(
-                                                horizontal = dimensionResource(
-                                                    id = R.dimen.spacing_sm
-                                                ), vertical = dimensionResource(
-                                                    id = R.dimen.spacing_xs
-                                                )
-                                            )
+                                        fontSize = 12.sp
                                     )
                                 }
-                                androidx.compose.foundation.lazy.grid.LazyVerticalGrid(
-                                    columns = androidx.compose.foundation.lazy.grid.GridCells.Fixed(
-                                        if (isLandscape) 3 else 2
-                                    ),
-                                    contentPadding = PaddingValues(
-                                        bottom = dimensionResource(id = R.dimen.corner_sm)
-                                    ),
-                                    modifier = Modifier.fillMaxSize()
-                                ) {
-                                    items(unitsForPage.size) { i ->
-                                        val unit = unitsForPage[i]
-                                        val displayName = when (unit) {
-                                            is AreaUnit.Bigha -> "${
-                                                stringResource(
-                                                    id = R.string.unit_bigha
-                                                )
-                                            } (${stringResource(id = unit.state.displayNameResId)})"
-
-                                            else -> stringResource(id = unit.displayNameResId)
-                                        }
-                                        CheckboxRow(
-                                            label = displayName,
-                                            checked = selectedUnits.contains(unit),
-                                            onCheckedChange = { isChecked ->
-                                                selectedUnits = if (isChecked) {
-                                                    selectedUnits + unit
-                                                } else {
-                                                    selectedUnits - unit
-                                                }
-                                            }
-                                        )
-                                    }
-                                }
-                            }
-                        }
-                    }
-
-                    if (isLandscape) {
-                        Row(
-                            modifier = Modifier
-                                .weight(1f)
-                                .fillMaxWidth()
-                        ) {
-                            Column(
-                                modifier = Modifier
-                                    .weight(0.35f)
-                                    .padding(top = dimensionResource(id = R.dimen.spacing_sm))
-                            ) {
-                                Text(
-                                    text = stringResource(
-                                        id = R.string.title_select_units_to_export
-                                    ),
-                                    fontSize = 16.sp,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onSurface,
-                                    modifier = Modifier.padding(
-                                        bottom = dimensionResource(id = R.dimen.spacing_md),
-                                        start = dimensionResource(id = R.dimen.spacing_sm)
-                                    )
-                                )
-                                pages.forEachIndexed { index, title ->
-                                    val isSelected = pagerState.currentPage == index
-                                    TextButton(
-                                        onClick = {
-                                            coroutineScope.launch {
-                                                pagerState.animateScrollToPage(
-                                                    index
-                                                )
-                                            }
-                                        },
-                                        modifier = Modifier.fillMaxWidth(),
-                                        colors = ButtonDefaults.textButtonColors(
-                                            contentColor = if (isSelected) MaterialTheme.colorScheme.primary else MaterialTheme.colorScheme.onSurfaceVariant
-                                        )
-                                    ) {
-                                        Text(title, fontWeight = FontWeight.Bold, fontSize = 14.sp)
-                                    }
-                                }
-                            }
-                            VerticalDivider(
-                                modifier = Modifier.padding(
-                                    horizontal = dimensionResource(id = R.dimen.corner_sm)
-                                )
                             )
-                            pagerContent(Modifier.weight(0.65f))
                         }
-                    } else {
-                        SecondaryTabRow(
-                            selectedTabIndex = pagerState.currentPage
-                        ) {
-                            pages.forEachIndexed { index, title ->
-                                Tab(
-                                    selected = pagerState.currentPage == index,
-                                    onClick = {
-                                        coroutineScope.launch {
-                                            pagerState.animateScrollToPage(
-                                                index
-                                            )
-                                        }
-                                    },
-                                    text = {
-                                        Text(
-                                            title, fontWeight = FontWeight.Bold, fontSize = 12.sp
-                                        )
-                                    }
-                                )
-                            }
-                        }
-                        pagerContent(
-                            Modifier
-                                .weight(1f)
-                                .padding(top = dimensionResource(id = R.dimen.corner_sm))
-                        )
                     }
 
-                    Spacer(
-                        modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_md_minus))
-                    )
-                    Button(
-                        onClick = { showAdvancedOptions = false },
+                    HorizontalPager(
+                        state = pagerState,
+                        verticalAlignment = Alignment.Top,
                         modifier = Modifier
                             .fillMaxWidth()
-                            .height(dimensionResource(id = R.dimen.spacing_xxl)),
-                        shape = RoundedCornerShape(dimensionResource(id = R.dimen.corner_md))
+                            .heightIn(min = 240.dp, max = if (isLandscape) 200.dp else 320.dp)
+                            .padding(top = 12.dp)
+                    ) { page ->
+                        val unitsForPage = when (page) {
+                            0 -> globalUnits
+                            1 -> bighaUnits
+                            else -> localUnits
+                        }
+                        LazyVerticalGrid(
+                            columns = GridCells.Fixed(if (isLandscape) 3 else 2),
+                            horizontalArrangement = Arrangement.spacedBy(8.dp),
+                            verticalArrangement = Arrangement.spacedBy(6.dp),
+                            contentPadding = PaddingValues(bottom = 8.dp),
+                            modifier = Modifier.fillMaxWidth()
+                        ) {
+                            items(unitsForPage.size) { i ->
+                                val unit = unitsForPage[i]
+                                val displayName = when (unit) {
+                                    is AreaUnit.Bigha -> "${stringResource(id = R.string.unit_bigha)} (${
+                                        stringResource(id = unit.state.displayNameResId)
+                                    })"
+
+                                    else -> stringResource(id = unit.displayNameResId)
+                                }
+                                val isChecked = selectedUnits.contains(unit)
+                                FilterChip(
+                                    selected = isChecked,
+                                    onClick = {
+                                        selectedUnits = if (isChecked) {
+                                            selectedUnits - unit
+                                        } else {
+                                            selectedUnits + unit
+                                        }
+                                    },
+                                    leadingIcon = if (isChecked) {
+                                        {
+                                            Icon(
+                                                imageVector = Icons.Default.Check,
+                                                contentDescription = null,
+                                                modifier = Modifier.size(16.dp)
+                                            )
+                                        }
+                                    } else {
+                                        null
+                                    },
+                                    label = {
+                                        Text(
+                                            text = displayName,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis,
+                                            fontSize = 12.sp
+                                        )
+                                    },
+                                    modifier = Modifier.fillMaxWidth()
+                                )
+                            }
+                        }
+                    }
+
+                    Spacer(modifier = Modifier.height(12.dp))
+
+                    Button(
+                        onClick = { showUnitPicker = false },
+                        shape = RoundedCornerShape(14.dp),
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .height(50.dp)
                     ) {
                         Text(
-                            stringResource(id = R.string.action_take_me_back), fontSize = 16.sp,
+                            text = stringResource(id = R.string.action_take_me_back),
                             fontWeight = FontWeight.Bold
                         )
                     }
@@ -420,29 +487,28 @@ fun ExportPdfDialog(
 }
 
 @Composable
-private fun CheckboxRow(
+private fun ToggleOptionRow(
     label: String,
     checked: Boolean,
-    modifier: Modifier = Modifier,
     onCheckedChange: (Boolean) -> Unit
 ) {
     Row(
-        modifier = modifier
+        modifier = Modifier
             .fillMaxWidth()
-            .padding(vertical = dimensionResource(id = R.dimen.spacing_xxs)),
-        verticalAlignment = Alignment.CenterVertically
+            .clickable { onCheckedChange(!checked) }
+            .padding(horizontal = 16.dp, vertical = 10.dp),
+        verticalAlignment = Alignment.CenterVertically,
+        horizontalArrangement = Arrangement.SpaceBetween
     ) {
-        Checkbox(
-            checked = checked,
-            onCheckedChange = onCheckedChange
-        )
-        Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_xs)))
         Text(
             text = label,
-            fontSize = 13.sp,
-            color = MaterialTheme.colorScheme.onSurface,
-            maxLines = 2,
-            lineHeight = 16.sp
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Medium,
+            color = MaterialTheme.colorScheme.onSurface
+        )
+        Switch(
+            checked = checked,
+            onCheckedChange = onCheckedChange
         )
     }
 }
