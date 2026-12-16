@@ -32,6 +32,7 @@ import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
+import androidx.compose.material.icons.outlined.CloudUpload
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -149,6 +150,13 @@ fun MainBottomSheet(
                                     vertical = dimensionResource(id = R.dimen.dimen_0)
                                 )
                             ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.CloudUpload,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSecondaryContainer,
+                                    modifier = Modifier.size(dimensionResource(id = R.dimen.text_lg))
+                                )
+                                Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_xs)))
                                 Text(
                                     stringResource(id = R.string.action_save),
                                     style = MaterialTheme.typography.labelMedium,
