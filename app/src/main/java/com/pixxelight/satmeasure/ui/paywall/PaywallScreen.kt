@@ -9,6 +9,7 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -66,6 +67,7 @@ import androidx.compose.ui.draw.shadow
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -244,38 +246,31 @@ fun PaywallScreen(
         PaywallPlanOption.LIFETIME -> stringResource(id = R.string.plan_lifetime_note)
     }
 
-    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
-    val bgTop = MaterialTheme.colorScheme.background
-    val bgMid = if (isDark) {
-        Color(0xFF10191D)
-    } else {
-        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
-    }
-    val bgBottom = if (isDark) {
-        Color(0xFF0D1418)
-    } else {
-        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.28f)
-    }
-    val screenGradient = Brush.verticalGradient(
-        colors = listOf(bgTop, bgMid, bgBottom)
+    val baseBg = MaterialTheme.colorScheme.background
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val isDark = baseBg.luminance() < 0.5f
+
+    // High atmospheric gradient anchored at the top, seamlessly dissolving into pure background
+    val topGlowGradient = Brush.verticalGradient(
+        colorStops = arrayOf(
+            0.00f to lerp(baseBg, primary, if (isDark) 0.24f else 0.16f),
+            0.22f to lerp(baseBg, tertiary, if (isDark) 0.10f else 0.08f),
+            0.52f to baseBg,
+            1.00f to baseBg
+        )
     )
 
     Box(
         modifier = Modifier
             .fillMaxSize()
-            .background(MaterialTheme.colorScheme.background)
-            .background(screenGradient)
+            .background(topGlowGradient)
     ) {
         Scaffold(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
-                    title = {
-                        Text(
-                            text = stringResource(id = R.string.title_satmeasure_pro),
-                            fontWeight = FontWeight.Bold
-                        )
-                    },
+                    title = {},
                     navigationIcon = {
                         IconButton(onClick = {
                             HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
@@ -411,11 +406,41 @@ fun PaywallScreen(
                     .fillMaxSize()
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
-                    .padding(horizontal = 16.dp, vertical = 10.dp),
-                verticalArrangement = Arrangement.spacedBy(26.dp)
+                    .padding(horizontal = 16.dp),
+                verticalArrangement = Arrangement.spacedBy(20.dp)
             ) {
-                // 1. Open Comparison Table directly on gradient background (no enclosing card)
-                PlanComparisonTable()
+                // Spacious minimal Hero Title (keeps top bar uncluttered and airy)
+                Row(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 4.dp, start = 4.dp, end = 4.dp),
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .size(36.dp)
+                            .clip(RoundedCornerShape(11.dp))
+                            .background(MaterialTheme.colorScheme.primaryContainer),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WorkspacePremium,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                    }
+                    Text(
+                        text = stringResource(id = R.string.title_satmeasure_pro),
+                        style = MaterialTheme.typography.headlineSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                }
+
+                // 1. Clean Comparison Card with generous breathing room
+                PlanComparisonCard(isDark = isDark)
 
                 // 2. Three Horizontal Premium Plan Cards (Monthly · Popular Yearly · Lifetime)
                 Row(
@@ -482,7 +507,7 @@ fun PaywallScreen(
 }
 
 @Composable
-private fun PlanComparisonTable() {
+private fun PlanComparisonCard(isDark: Boolean) {
     val rows = remember {
         listOf(
             PlanComparisonRow(
@@ -524,107 +549,121 @@ private fun PlanComparisonTable() {
         )
     }
 
-    Column(
-        modifier = Modifier
-            .fillMaxWidth()
-            .padding(horizontal = 4.dp, vertical = 4.dp)
-    ) {
-        // Header Row: "Choose your plan" | Free | [Premium]
-        Row(
-            modifier = Modifier.fillMaxWidth(),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            Text(
-                text = stringResource(id = R.string.paywall_choose_plan),
-                style = MaterialTheme.typography.labelLarge,
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis,
-                modifier = Modifier.weight(1f)
-            )
+    // 100% opaque surface color so corners blend cleanly against the gradient in both modes
+    val cardBg = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerLow
+    } else {
+        Color.White
+    }
 
-            Box(
-                modifier = Modifier.width(52.dp),
-                contentAlignment = Alignment.Center
+    Surface(
+        shape = RoundedCornerShape(24.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 18.dp)
+        ) {
+            // Header Row: "Choose your plan" | Free | [Premium]
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                verticalAlignment = Alignment.CenterVertically
             ) {
                 Text(
-                    text = stringResource(id = R.string.plan_free_title),
+                    text = stringResource(id = R.string.paywall_choose_plan),
                     style = MaterialTheme.typography.labelLarge,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
                 )
-            }
 
-            Spacer(modifier = Modifier.width(8.dp))
-
-            Box(
-                modifier = Modifier.width(78.dp),
-                contentAlignment = Alignment.Center
-            ) {
-                Surface(
-                    shape = RoundedCornerShape(10.dp),
-                    color = MaterialTheme.colorScheme.primaryContainer
+                Box(
+                    modifier = Modifier.width(50.dp),
+                    contentAlignment = Alignment.Center
                 ) {
                     Text(
-                        text = stringResource(id = R.string.title_satmeasure_pro),
-                        style = MaterialTheme.typography.labelMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimaryContainer,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                        text = stringResource(id = R.string.plan_free_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1
                     )
                 }
-            }
-        }
 
-        HorizontalDivider(
-            modifier = Modifier.padding(vertical = 14.dp),
-            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-        )
+                Spacer(modifier = Modifier.width(8.dp))
 
-        // Feature Rows
-        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
-            rows.forEach { row ->
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    verticalAlignment = Alignment.CenterVertically
+                Box(
+                    modifier = Modifier.width(76.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Row(
-                        modifier = Modifier.weight(1f),
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(12.dp)
+                    Surface(
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
-                        Icon(
-                            imageVector = row.icon,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                            modifier = Modifier.size(22.dp)
-                        )
                         Text(
-                            text = stringResource(id = row.titleRes),
-                            style = MaterialTheme.typography.bodyMedium,
-                            fontWeight = FontWeight.Medium,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            maxLines = 2,
-                            overflow = TextOverflow.Ellipsis
+                            text = stringResource(id = R.string.title_satmeasure_pro),
+                            style = MaterialTheme.typography.labelMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
+                }
+            }
 
-                    Box(
-                        modifier = Modifier.width(52.dp),
-                        contentAlignment = Alignment.Center
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 14.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            )
+
+            // Feature Rows
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                rows.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
                     ) {
-                        PlanStatusCircle(included = row.includedInFree)
-                    }
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = row.icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Text(
+                                text = stringResource(id = row.titleRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
 
-                    Spacer(modifier = Modifier.width(8.dp))
+                        Box(
+                            modifier = Modifier.width(50.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PlanStatusCircle(included = row.includedInFree)
+                        }
 
-                    Box(
-                        modifier = Modifier.width(78.dp),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        PlanStatusCircle(included = row.includedInPremium)
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Box(
+                            modifier = Modifier.width(76.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PlanStatusCircle(included = row.includedInPremium)
+                        }
                     }
                 }
             }
@@ -637,7 +676,7 @@ private fun PlanStatusCircle(included: Boolean) {
     if (included) {
         Box(
             modifier = Modifier
-                .size(24.dp)
+                .size(23.dp)
                 .clip(CircleShape)
                 .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
@@ -646,13 +685,13 @@ private fun PlanStatusCircle(included: Boolean) {
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
                 tint = MaterialTheme.colorScheme.onPrimary,
-                modifier = Modifier.size(15.dp)
+                modifier = Modifier.size(14.dp)
             )
         }
     } else {
         Box(
             modifier = Modifier
-                .size(24.dp)
+                .size(23.dp)
                 .clip(CircleShape)
                 .border(
                     width = 1.2.dp,
@@ -687,8 +726,8 @@ private fun PlanPackCard(
 ) {
     val cardScale by animateFloatAsState(
         targetValue = when {
-            selected && isPopular -> 1.04f
-            selected -> 1.03f
+            selected && isPopular -> 1.035f
+            selected -> 1.025f
             else -> 1f
         },
         animationSpec = tween(220, easing = FastOutSlowInEasing),
@@ -697,23 +736,27 @@ private fun PlanPackCard(
 
     val primary = MaterialTheme.colorScheme.primary
     val tertiary = MaterialTheme.colorScheme.tertiary
+    val surfaceLow = MaterialTheme.colorScheme.surfaceContainerLow
+    val surfaceMid = MaterialTheme.colorScheme.surfaceContainer
+    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
 
-    // High-contrast rich gradient when selected; soft layered gradient when unselected
+    // 100% OPAQUE gradient stops via lerp() so rounded corners NEVER bleed or show muddy boxes in dark/light mode
     val cardFillBrush = if (selected) {
         if (isDark) {
             Brush.verticalGradient(
                 colors = listOf(
-                    primary.copy(alpha = 0.34f),
-                    Color(0xFF17262E),
-                    Color(0xFF101A20)
+                    lerp(surfaceHigh, primary, 0.24f),
+                    lerp(surfaceMid, primary, 0.12f),
+                    lerp(surfaceLow, tertiary, 0.08f)
                 )
             )
         } else {
+            // Crisp light-luxury gradient harmonious with light theme (no harsh black card)
             Brush.verticalGradient(
                 colors = listOf(
-                    Color(0xFF1F2B33),
-                    Color(0xFF141D24),
-                    Color(0xFF0E151B)
+                    lerp(Color.White, primary, 0.16f),
+                    lerp(Color.White, primary, 0.07f),
+                    Color.White
                 )
             )
         }
@@ -721,15 +764,15 @@ private fun PlanPackCard(
         if (isDark) {
             Brush.verticalGradient(
                 colors = listOf(
-                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f)
+                    surfaceMid,
+                    surfaceLow
                 )
             )
         } else {
             Brush.verticalGradient(
                 colors = listOf(
-                    Color.White.copy(alpha = 0.96f),
-                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f)
+                    Color.White,
+                    surfaceLow
                 )
             )
         }
@@ -739,29 +782,33 @@ private fun PlanPackCard(
         Brush.linearGradient(
             colors = listOf(
                 primary,
-                tertiary.copy(alpha = 0.85f),
-                primary.copy(alpha = 0.65f)
+                lerp(primary, tertiary, 0.5f),
+                primary.copy(alpha = 0.7f)
             )
         )
     } else if (isPopular) {
         Brush.linearGradient(
             colors = listOf(
-                primary.copy(alpha = 0.55f),
+                primary.copy(alpha = 0.5f),
                 MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
             )
         )
     } else {
         Brush.linearGradient(
             colors = listOf(
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
-                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
             )
         )
     }
 
-    val titleColor = if (selected) Color.White.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant
-    val priceColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
-    val mutedColor = if (selected) Color.White.copy(alpha = 0.62f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val titleColor = if (selected) {
+        primary
+    } else {
+        MaterialTheme.colorScheme.onSurfaceVariant
+    }
+    val priceColor = MaterialTheme.colorScheme.onSurface
+    val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val cardShape = RoundedCornerShape(20.dp)
     val cardHeight = if (isPopular) 164.dp else 132.dp
@@ -774,16 +821,20 @@ private fun PlanPackCard(
             },
         contentAlignment = Alignment.TopCenter
     ) {
+        // Note: Use zero shadow in Dark mode (tonal elevation + border keeps corners razor-sharp with zero bleed)
+        val lightElevation = if (!isDark && selected) 4.dp else if (!isDark && isPopular) 2.dp else 0.dp
+
         Box(
             modifier = Modifier
                 .fillMaxWidth()
                 .padding(top = 11.dp)
                 .height(cardHeight)
-                .shadow(
-                    elevation = if (selected) 10.dp else if (isPopular) 4.dp else 1.dp,
-                    shape = cardShape,
-                    ambientColor = primary.copy(alpha = 0.35f),
-                    spotColor = primary.copy(alpha = 0.35f)
+                .then(
+                    if (lightElevation > 0.dp) {
+                        Modifier.shadow(elevation = lightElevation, shape = cardShape)
+                    } else {
+                        Modifier
+                    }
                 )
                 .clip(cardShape)
                 .background(cardFillBrush)
@@ -848,7 +899,7 @@ private fun PlanPackCard(
                             fontSize = 11.sp,
                             textDecoration = TextDecoration.LineThrough
                         ),
-                        color = mutedColor,
+                        color = mutedColor.copy(alpha = 0.75f),
                         maxLines = 1
                     )
                 } else {
@@ -880,16 +931,20 @@ private fun PlanPackCard(
                     Surface(
                         shape = CircleShape,
                         color = if (selected) {
-                            primary.copy(alpha = 0.25f)
+                            primary
                         } else {
-                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                            MaterialTheme.colorScheme.primaryContainer
                         }
                     ) {
                         Text(
                             text = "$perMonthLabel · $saveBadge",
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             fontWeight = FontWeight.Bold,
-                            color = if (selected) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
+                            color = if (selected) {
+                                MaterialTheme.colorScheme.onPrimary
+                            } else {
+                                MaterialTheme.colorScheme.onPrimaryContainer
+                            },
                             maxLines = 1,
                             overflow = TextOverflow.Ellipsis,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
@@ -903,7 +958,6 @@ private fun PlanPackCard(
         if (isPopular) {
             Box(
                 modifier = Modifier
-                    .shadow(3.dp, CircleShape)
                     .clip(CircleShape)
                     .background(
                         Brush.horizontalGradient(
