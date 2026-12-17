@@ -16,6 +16,7 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Vibration
@@ -47,6 +48,7 @@ import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
 import com.pixxelight.satmeasure.LocalOnChangeLanguage
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.settings.DebugPlanOverride
 import com.pixxelight.satmeasure.domain.model.EntitlementState
 import com.pixxelight.satmeasure.utils.HapticHelper
 
@@ -311,15 +313,27 @@ fun HapticFeedbackCard(
 }
 
 /**
- * Debug-only card for testing Free vs Pro quotas before Phase 4 Play Billing is connected.
+ * Debug-only entry card in Settings that opens [DebugToolsScreen] to simulate Free, Monthly,
+ * Yearly, Expiring Yearly, and Lifetime subscription states.
  */
 @Composable
 fun DebugProPreviewCard(
     entitlement: EntitlementState,
-    onToggleDebugPro: (Boolean) -> Unit,
+    activeOverride: DebugPlanOverride,
+    onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val overrideLabel = when (activeOverride) {
+        DebugPlanOverride.NONE -> "Off (Real)"
+        DebugPlanOverride.FREE -> "Free"
+        DebugPlanOverride.MONTHLY -> "Monthly"
+        DebugPlanOverride.YEARLY -> "Yearly"
+        DebugPlanOverride.YEARLY_EXPIRING -> "Yearly (4d)"
+        DebugPlanOverride.LIFETIME -> "Lifetime"
+    }
+
     Card(
+        onClick = onClick,
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg)),
@@ -331,7 +345,7 @@ fun DebugProPreviewCard(
         Row(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 12.dp),
+                .padding(horizontal = 16.dp, vertical = 14.dp),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -347,21 +361,21 @@ fun DebugProPreviewCard(
                 Spacer(modifier = Modifier.width(12.dp))
                 Column {
                     Text(
-                        text = "Debug: Simulate Pro Plan",
+                        text = "Debug: Plan Tester ($overrideLabel)",
                         style = MaterialTheme.typography.bodyMedium,
                         fontWeight = FontWeight.Bold
                     )
                     Text(
-                        text = "Plots: ${entitlement.savedPlotsCount}/${entitlement.freeCloudSaveLimit} · PDFs (${entitlement.currentIstMonth}): ${entitlement.monthlyPdfCount}/${entitlement.freeMonthlyPdfLimit}",
+                        text = "Plots: ${entitlement.savedPlotsCount}/${entitlement.freeCloudSaveLimit} · PDFs: ${entitlement.monthlyPdfCount}/${entitlement.freeMonthlyPdfLimit} · Tap to test plans",
                         style = MaterialTheme.typography.bodySmall,
                         color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
-            Switch(
-                checked = entitlement.debugForcePro,
-                onCheckedChange = onToggleDebugPro,
-                modifier = Modifier.scale(0.85f)
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant
             )
         }
     }

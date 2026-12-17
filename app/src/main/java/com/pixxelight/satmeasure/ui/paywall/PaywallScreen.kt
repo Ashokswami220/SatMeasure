@@ -85,6 +85,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.BuildConfig
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.billing.BillingActionResult
+import com.pixxelight.satmeasure.data.settings.DebugCurrencyOverride
+import com.pixxelight.satmeasure.data.settings.DebugPlanOverride
 import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
@@ -162,30 +164,38 @@ fun PaywallScreen(
     val entitlement by viewModel.entitlementState.collectAsState()
     val billingEntitlement by viewModel.billingEntitlementState.collectAsState()
     val offerings by viewModel.offeringsState.collectAsState()
+    val debugPlanOverride by viewModel.debugPlanOverrideState.collectAsState()
+    val debugCurrencyOverride by viewModel.debugCurrencyOverrideState.collectAsState()
     val authState by authViewModel.uiState.collectAsState()
 
     var pendingActionAfterSignIn by remember { mutableStateOf<PendingBillingAction?>(null) }
     var showNoInternetDialog by remember { mutableStateOf(false) }
 
-    val isIndia = uiState.isIndiaRegion
+    val isIndia = when {
+        BuildConfig.DEBUG && debugCurrencyOverride == DebugCurrencyOverride.INR -> true
+        BuildConfig.DEBUG && debugCurrencyOverride == DebugCurrencyOverride.USD -> false
+        else -> uiState.isIndiaRegion
+    }
     // In Release builds, Google Play Billing always returns exact localized currency (INR for India Play
     // accounts, USD/local outside India). In Debug builds, RevenueCat's Test Store always returns USD
-    // test prices ($1.99/$14.99/$29.99), so show India ₹ preview prices when testing on an Indian device.
-    val showDebugIndiaPreview = BuildConfig.DEBUG && isIndia
-    val monthlyPrice = if (showDebugIndiaPreview) {
-        "₹39"
+    // test prices ($1.99/$14.99/$29.99), so allow clean INR / USD preview based on region/debug switch.
+    val useDebugPreviewPrices = BuildConfig.DEBUG && (
+        debugCurrencyOverride != DebugCurrencyOverride.AUTO || isIndia
+    )
+    val monthlyPrice = if (useDebugPreviewPrices) {
+        if (isIndia) "₹39" else "$1.99"
     } else {
         offerings.monthlyPackage?.product?.price?.formatted
             ?: if (isIndia) "₹39" else "$1.99"
     }
-    val yearlyPrice = if (showDebugIndiaPreview) {
-        "₹299"
+    val yearlyPrice = if (useDebugPreviewPrices) {
+        if (isIndia) "₹299" else "$14.99"
     } else {
         offerings.yearlyPackage?.product?.price?.formatted
             ?: if (isIndia) "₹299" else "$14.99"
     }
-    val lifetimePrice = if (showDebugIndiaPreview) {
-        "₹799"
+    val lifetimePrice = if (useDebugPreviewPrices) {
+        if (isIndia) "₹799" else "$29.99"
     } else {
         offerings.lifetimePackage?.product?.price?.formatted
             ?: if (isIndia) "₹799" else "$29.99"
@@ -219,22 +229,40 @@ fun PaywallScreen(
         entitlement.plan,
         entitlement.proExpiresAtMillis,
         billingEntitlement.activeProductId,
-        daysUntilExpiry
+        daysUntilExpiry,
+        debugPlanOverride
     ) {
-        when {
-            !entitlement.isPro -> ActivePremiumTier.NONE
-            entitlement.plan == SubscriptionPlan.LIFETIME -> ActivePremiumTier.LIFETIME
-            else -> {
-                val productId = billingEntitlement.activeProductId.orEmpty().lowercase()
-                when {
-                    productId.contains("lifetime") -> ActivePremiumTier.LIFETIME
-                    productId.contains("year") || productId.contains("annual") -> ActivePremiumTier.YEARLY
-                    productId.contains("month") -> ActivePremiumTier.MONTHLY
-                    daysUntilExpiry != null && daysUntilExpiry <= 45L -> ActivePremiumTier.MONTHLY
-                    else -> ActivePremiumTier.YEARLY
+        if (BuildConfig.DEBUG && debugPlanOverride != DebugPlanOverride.NONE) {
+            when (debugPlanOverride) {
+                DebugPlanOverride.FREE -> ActivePremiumTier.NONE
+                DebugPlanOverride.MONTHLY -> ActivePremiumTier.MONTHLY
+                DebugPlanOverride.YEARLY,
+                DebugPlanOverride.YEARLY_EXPIRING -> ActivePremiumTier.YEARLY
+                DebugPlanOverride.LIFETIME -> ActivePremiumTier.LIFETIME
+                DebugPlanOverride.NONE -> ActivePremiumTier.NONE
+            }
+        } else {
+            when {
+                !entitlement.isPro -> ActivePremiumTier.NONE
+                entitlement.plan == SubscriptionPlan.LIFETIME -> ActivePremiumTier.LIFETIME
+                else -> {
+                    val productId = billingEntitlement.activeProductId.orEmpty().lowercase()
+                    when {
+                        productId.contains("lifetime") -> ActivePremiumTier.LIFETIME
+                        productId.contains("year") || productId.contains("annual") -> ActivePremiumTier.YEARLY
+                        productId.contains("month") -> ActivePremiumTier.MONTHLY
+                        daysUntilExpiry != null && daysUntilExpiry <= 45L -> ActivePremiumTier.MONTHLY
+                        else -> ActivePremiumTier.YEARLY
+                    }
                 }
             }
         }
+    }
+
+    val effectiveWillRenew = when {
+        BuildConfig.DEBUG && debugPlanOverride == DebugPlanOverride.MONTHLY -> true
+        BuildConfig.DEBUG && (debugPlanOverride == DebugPlanOverride.YEARLY || debugPlanOverride == DebugPlanOverride.YEARLY_EXPIRING) -> false
+        else -> billingEntitlement.willRenew
     }
 
     val isExpiringSoon = daysUntilExpiry != null && daysUntilExpiry <= 7L
@@ -640,7 +668,7 @@ fun PaywallScreen(
                         }
 
                         val statusSubtitle = when {
-                            formattedExpiryDate != null && billingEntitlement.willRenew ->
+                            formattedExpiryDate != null && effectiveWillRenew ->
                                 stringResource(id = R.string.paywall_renews_on, formattedExpiryDate)
                             formattedExpiryDate != null ->
                                 stringResource(id = R.string.paywall_valid_until, formattedExpiryDate)

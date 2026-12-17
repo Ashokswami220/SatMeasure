@@ -10,14 +10,19 @@ import com.pixxelight.satmeasure.data.billing.BillingActionResult
 import com.pixxelight.satmeasure.data.billing.BillingEntitlementState
 import com.pixxelight.satmeasure.data.billing.BillingOfferingsState
 import com.pixxelight.satmeasure.data.billing.BillingRepository
+import com.pixxelight.satmeasure.data.settings.DebugCurrencyOverride
+import com.pixxelight.satmeasure.data.settings.DebugPlanOverride
+import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
 import com.pixxelight.satmeasure.domain.model.EntitlementState
 import com.pixxelight.satmeasure.utils.NetworkMonitor
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import java.util.Locale
@@ -49,6 +54,7 @@ class PaywallViewModel @Inject constructor(
     @param:ApplicationContext private val context: Context,
     entitlementManager: EntitlementManager,
     private val billingRepository: BillingRepository,
+    settingsRepository: SettingsRepository,
     private val networkMonitor: NetworkMonitor,
     private val analyticsLogger: AnalyticsLogger
 ) : ViewModel() {
@@ -56,6 +62,10 @@ class PaywallViewModel @Inject constructor(
     val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
     val billingEntitlementState: StateFlow<BillingEntitlementState> = billingRepository.billingEntitlement
     val offeringsState: StateFlow<BillingOfferingsState> = billingRepository.offerings
+    val debugPlanOverrideState: StateFlow<DebugPlanOverride> = settingsRepository.debugPlanOverrideFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DebugPlanOverride.NONE)
+    val debugCurrencyOverrideState: StateFlow<DebugCurrencyOverride> = settingsRepository.debugCurrencyOverrideFlow
+        .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DebugCurrencyOverride.AUTO)
 
     private val _uiState = MutableStateFlow(
         PaywallUiState(isIndiaRegion = detectIndiaRegion(context))

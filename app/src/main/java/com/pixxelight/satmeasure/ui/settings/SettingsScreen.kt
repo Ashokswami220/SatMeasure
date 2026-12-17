@@ -64,6 +64,7 @@ import com.pixxelight.satmeasure.utils.HapticHelper
 fun SettingsScreen(
     onBackClick: () -> Unit,
     onOpenPaywall: () -> Unit = {},
+    onOpenDebugTools: () -> Unit = {},
     authViewModel: AuthViewModel,
     settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
@@ -191,7 +192,11 @@ fun SettingsScreen(
                     if (BuildConfig.DEBUG) {
                         DebugProPreviewCard(
                             entitlement = uiState.entitlement,
-                            onToggleDebugPro = settingsViewModel::setDebugForcePro,
+                            activeOverride = uiState.debugPlanOverride,
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                onOpenDebugTools()
+                            },
                             modifier = Modifier.padding(
                                 vertical = dimensionResource(id = R.dimen.spacing_xs)
                             )

@@ -9,4 +9,5 @@ object SatMesRoutes {
     const val SEARCH = "search"
     const val HOW_TO = "how_to"
     const val PAYWALL = "paywall"
+    const val DEBUG_TOOLS = "debug_tools"
 }

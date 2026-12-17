@@ -8,6 +8,8 @@ import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.remote.DeletionRequestRepository
 import com.pixxelight.satmeasure.data.remote.UserRepository
+import com.pixxelight.satmeasure.data.settings.DebugCurrencyOverride
+import com.pixxelight.satmeasure.data.settings.DebugPlanOverride
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
@@ -37,7 +39,9 @@ data class SettingsUiState(
     val isPrivacyOptionsRequired: Boolean = false,
     val pendingDataRequest: DeletionRequest? = null,
     val pendingAccountRequest: DeletionRequest? = null,
-    val isSubmittingRequest: Boolean = false
+    val isSubmittingRequest: Boolean = false,
+    val debugPlanOverride: DebugPlanOverride = DebugPlanOverride.NONE,
+    val debugCurrencyOverride: DebugCurrencyOverride = DebugCurrencyOverride.AUTO
 )
 
 @OptIn(ExperimentalCoroutinesApi::class)
@@ -76,12 +80,20 @@ class SettingsViewModel @Inject constructor(
         Triple(entitlement, businessProfile, privacyRequired)
     }
 
+    private val debugOverridesFlow = combine(
+        settingsRepository.debugPlanOverrideFlow,
+        settingsRepository.debugCurrencyOverrideFlow
+    ) { planOverride, currencyOverride ->
+        planOverride to currencyOverride
+    }
+
     val uiState: StateFlow<SettingsUiState> = combine(
         basePrefsFlow,
         proAndPrivacyFlow,
         pendingRequestsFlow,
-        isSubmittingFlow
-    ) { (themeMode, dynamicColor, haptics), (entitlement, businessProfile, privacyRequired), (dataReq, accountReq), submitting ->
+        isSubmittingFlow,
+        debugOverridesFlow
+    ) { (themeMode, dynamicColor, haptics), (entitlement, businessProfile, privacyRequired), (dataReq, accountReq), submitting, (debugPlan, debugCurrency) ->
         SettingsUiState(
             themeMode = themeMode,
             dynamicColor = dynamicColor,
@@ -91,7 +103,9 @@ class SettingsViewModel @Inject constructor(
             isPrivacyOptionsRequired = privacyRequired,
             pendingDataRequest = dataReq,
             pendingAccountRequest = accountReq,
-            isSubmittingRequest = submitting
+            isSubmittingRequest = submitting,
+            debugPlanOverride = debugPlan,
+            debugCurrencyOverride = debugCurrency
         )
     }.stateIn(
         scope = viewModelScope,
@@ -113,6 +127,14 @@ class SettingsViewModel @Inject constructor(
 
     fun setDebugForcePro(enabled: Boolean) {
         viewModelScope.launch { settingsRepository.setDebugForcePro(enabled) }
+    }
+
+    fun setDebugPlanOverride(override: DebugPlanOverride) {
+        viewModelScope.launch { settingsRepository.setDebugPlanOverride(override) }
+    }
+
+    fun setDebugCurrencyOverride(override: DebugCurrencyOverride) {
+        viewModelScope.launch { settingsRepository.setDebugCurrencyOverride(override) }
     }
 
     fun showPrivacyOptionsForm(activity: Activity) {

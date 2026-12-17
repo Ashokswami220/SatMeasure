@@ -1,11 +1,13 @@
 package com.pixxelight.satmeasure.domain.entitlement
 
+import com.pixxelight.satmeasure.BuildConfig
 import com.pixxelight.satmeasure.data.analytics.AnalyticsLogger
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.billing.BillingRepository
 import com.pixxelight.satmeasure.data.remote.PlotRepository
 import com.pixxelight.satmeasure.data.remote.UserRepository
+import com.pixxelight.satmeasure.data.settings.DebugPlanOverride
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.domain.model.BusinessProfile
 import com.pixxelight.satmeasure.domain.model.EntitlementState
@@ -24,6 +26,7 @@ import kotlinx.coroutines.flow.flatMapLatest
 import kotlinx.coroutines.flow.flowOf
 import kotlinx.coroutines.flow.map
 import kotlinx.coroutines.flow.stateIn
+import java.util.concurrent.TimeUnit
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -70,31 +73,58 @@ class EntitlementManager @Inject constructor(
         authRepository.currentUserFlow,
         userProfileFlow,
         savedPlotCountFlow,
-        settingsRepository.debugForceProFlow,
+        settingsRepository.debugPlanOverrideFlow,
         billingRepository.billingEntitlement
-    ) { user, profile, plotCount, debugForcePro, billing ->
+    ) { user, profile, plotCount, debugOverride, billing ->
         val currentMonth = EntitlementEvaluator.currentIstYearMonth()
-        val isProFromFirestore = EntitlementEvaluator.isProActive(
-            profile = profile,
-            debugForcePro = debugForcePro
-        )
-        val isProFromBilling = user != null && billing.isProActive
-        val isPro = isProFromFirestore || isProFromBilling
+        val now = System.currentTimeMillis()
+        val effectiveOverride = if (BuildConfig.DEBUG) debugOverride else DebugPlanOverride.NONE
 
-        val effectivePlan = when {
-            profile?.plan == SubscriptionPlan.LIFETIME -> SubscriptionPlan.LIFETIME
-            isProFromBilling && billing.plan == SubscriptionPlan.LIFETIME -> SubscriptionPlan.LIFETIME
-            isProFromFirestore && profile?.plan == SubscriptionPlan.PRO -> SubscriptionPlan.PRO
-            isProFromBilling -> billing.plan
-            debugForcePro -> SubscriptionPlan.PRO
-            else -> SubscriptionPlan.FREE
+        val (isPro, effectivePlan, effectiveExpiry) = when (effectiveOverride) {
+            DebugPlanOverride.FREE -> Triple(false, SubscriptionPlan.FREE, null)
+            DebugPlanOverride.MONTHLY -> Triple(
+                true,
+                SubscriptionPlan.PRO,
+                now + TimeUnit.DAYS.toMillis(30L)
+            )
+            DebugPlanOverride.YEARLY -> Triple(
+                true,
+                SubscriptionPlan.PRO,
+                now + TimeUnit.DAYS.toMillis(365L)
+            )
+            DebugPlanOverride.YEARLY_EXPIRING -> Triple(
+                true,
+                SubscriptionPlan.PRO,
+                now + TimeUnit.DAYS.toMillis(4L)
+            )
+            DebugPlanOverride.LIFETIME -> Triple(true, SubscriptionPlan.LIFETIME, null)
+            DebugPlanOverride.NONE -> {
+                val isProFromFirestore = EntitlementEvaluator.isProActive(
+                    profile = profile,
+                    debugForcePro = false
+                )
+                val isProFromBilling = user != null && billing.isProActive
+                val activePro = isProFromFirestore || isProFromBilling
+
+                val plan = when {
+                    profile?.plan == SubscriptionPlan.LIFETIME -> SubscriptionPlan.LIFETIME
+                    isProFromBilling && billing.plan == SubscriptionPlan.LIFETIME -> SubscriptionPlan.LIFETIME
+                    isProFromFirestore && profile?.plan == SubscriptionPlan.PRO -> SubscriptionPlan.PRO
+                    isProFromBilling -> billing.plan
+                    else -> SubscriptionPlan.FREE
+                }
+
+                val expiry = when {
+                    plan == SubscriptionPlan.LIFETIME -> null
+                    isProFromBilling && billing.expiresAtMillis != null -> billing.expiresAtMillis
+                    else -> profile?.proExpiresAtMillis
+                }
+                Triple(activePro, plan, expiry)
+            }
         }
 
-        val effectiveExpiry = when {
-            effectivePlan == SubscriptionPlan.LIFETIME -> null
-            isProFromBilling && billing.expiresAtMillis != null -> billing.expiresAtMillis
-            else -> profile?.proExpiresAtMillis
-        }
+        val isDebugForcePro = effectiveOverride != DebugPlanOverride.NONE &&
+            effectiveOverride != DebugPlanOverride.FREE
 
         analyticsLogger.setUserContext(
             uid = user?.uid,
@@ -115,7 +145,7 @@ class EntitlementManager @Inject constructor(
             ),
             freeMonthlyPdfLimit = EntitlementEvaluator.FREE_MONTHLY_PDF_LIMIT,
             currentIstMonth = currentMonth,
-            debugForcePro = debugForcePro
+            debugForcePro = isDebugForcePro
         )
     }.stateIn(
         scope = scope,
