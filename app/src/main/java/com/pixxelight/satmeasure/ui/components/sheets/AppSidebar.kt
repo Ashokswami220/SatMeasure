@@ -500,7 +500,7 @@ private fun PremiumWarpTitle(
             initialValue = 0f,
             targetValue = 1f,
             animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 4400, easing = LinearEasing),
+                animation = tween(durationMillis = 7200, easing = LinearEasing),
                 repeatMode = RepeatMode.Restart
             ),
             label = "warp_phase"
@@ -510,17 +510,14 @@ private fun PremiumWarpTitle(
         0.15f
     }
 
-    // Cohesive analogous luxury aurora palette (Sapphire -> Indigo -> Violet -> Rose -> Coral)
-    // Neighboring hues blend cleanly with zero muddiness in both Light and Dark mode.
-    val sapphire = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
-    val indigo = if (isDark) Color(0xFF818CF8) else Color(0xFF4F46E5)
-    val violet = if (isDark) Color(0xFFC084FC) else Color(0xFF9333EA)
-    val rose = if (isDark) Color(0xFFF472B6) else Color(0xFFDB2777)
-    val coral = if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)
+    // Quiet-luxury brushed champagne gold & warm platinum palette (subtle, non-neon, refined)
+    val deepTone = if (isDark) Color(0xFF9C8460) else Color(0xFF5A462C)
+    val midTone = if (isDark) Color(0xFFC4AB82) else Color(0xFF8C6E42)
+    val lightTone = if (isDark) Color(0xFFE2D0AE) else Color(0xFFB59560)
+    val sheenTone = if (isDark) Color(0xFFF5EBDA) else Color(0xFFD8BE8F)
 
     val ribbonPath1 = remember { Path() }
     val ribbonPath2 = remember { Path() }
-    val contourLinePath = remember { Path() }
 
     Text(
         text = text,
@@ -541,99 +538,82 @@ private fun PremiumWarpTitle(
                 val h = size.height.coerceAtLeast(1f)
                 val angle = phase * 2f * PI.toFloat()
 
-                // 2. Seamless flowing base aurora gradient masked inside text
+                // 2. Subtle slow-moving brushed champagne metallic base gradient
                 val shiftX = phase * w * 2f
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            indigo,
-                            violet,
-                            rose,
-                            coral,
-                            rose,
-                            violet,
-                            sapphire,
-                            indigo
+                            deepTone,
+                            midTone,
+                            lightTone,
+                            sheenTone,
+                            lightTone,
+                            midTone,
+                            deepTone
                         ),
                         start = Offset(shiftX - w * 2f, 0f),
-                        end = Offset(shiftX + w * 0.5f, h * 1.1f)
+                        end = Offset(shiftX + w * 0.6f, h * 1.1f)
                     ),
                     blendMode = BlendMode.SrcAtop
                 )
 
-                // 3. Fluid silk wave ribbon #1 (luminous violet -> sapphire gradient band)
+                // 3. Soft tonal silk wave #1 (gentle organic metallic depth)
                 ribbonPath1.reset()
-                val drift1 = (phase * w * 1.6f) % (w * 1.6f) - w * 0.4f
-                val waveY1 = h * (0.36f + 0.16f * sin(angle))
+                val drift1 = (phase * w * 1.4f) % (w * 1.4f) - w * 0.3f
+                val waveY1 = h * (0.38f + 0.14f * sin(angle))
                 ribbonPath1.moveTo(-w * 0.2f, waveY1)
                 ribbonPath1.cubicTo(
-                    drift1, h * (0.04f + 0.24f * cos(angle)),
-                    drift1 + w * 0.45f, h * (0.96f - 0.22f * sin(angle)),
-                    w * 1.25f, h * (0.34f + 0.2f * cos(angle))
+                    drift1, h * (0.12f + 0.18f * cos(angle)),
+                    drift1 + w * 0.48f, h * (0.88f - 0.18f * sin(angle)),
+                    w * 1.25f, h * (0.36f + 0.15f * cos(angle))
                 )
                 drawPath(
                     path = ribbonPath1,
                     brush = Brush.horizontalGradient(
                         colors = listOf(
-                            sapphire.copy(alpha = 0.72f),
-                            violet.copy(alpha = 0.82f),
-                            rose.copy(alpha = 0.72f)
+                            midTone.copy(alpha = 0.38f),
+                            lightTone.copy(alpha = 0.52f),
+                            midTone.copy(alpha = 0.38f)
                         )
                     ),
-                    style = Stroke(width = h * 0.42f, cap = StrokeCap.Round),
+                    style = Stroke(width = h * 0.44f, cap = StrokeCap.Round),
                     blendMode = BlendMode.SrcAtop
                 )
 
-                // 4. Fluid silk wave ribbon #2 (warm rose -> coral shimmer band)
+                // 4. Soft tonal silk wave #2 (warm highlight undertone)
                 ribbonPath2.reset()
-                val drift2 = ((1f - phase) * w * 1.5f) - w * 0.25f
-                val waveY2 = h * (0.72f + 0.18f * cos(angle))
+                val drift2 = ((1f - phase) * w * 1.4f) - w * 0.2f
+                val waveY2 = h * (0.70f + 0.14f * cos(angle))
                 ribbonPath2.moveTo(-w * 0.15f, waveY2)
                 ribbonPath2.cubicTo(
-                    drift2, h * (0.94f - 0.28f * sin(angle)),
-                    drift2 + w * 0.38f, h * (0.06f + 0.22f * cos(angle)),
-                    w * 1.2f, h * (0.68f - 0.2f * sin(angle))
+                    drift2, h * (0.88f - 0.22f * sin(angle)),
+                    drift2 + w * 0.42f, h * (0.14f + 0.18f * cos(angle)),
+                    w * 1.2f, h * (0.66f - 0.16f * sin(angle))
                 )
                 drawPath(
                     path = ribbonPath2,
                     brush = Brush.horizontalGradient(
                         colors = listOf(
-                            coral.copy(alpha = 0.68f),
-                            rose.copy(alpha = 0.76f),
-                            indigo.copy(alpha = 0.65f)
+                            deepTone.copy(alpha = 0.32f),
+                            sheenTone.copy(alpha = 0.46f),
+                            deepTone.copy(alpha = 0.32f)
                         )
                     ),
-                    style = Stroke(width = h * 0.30f, cap = StrokeCap.Round),
+                    style = Stroke(width = h * 0.28f, cap = StrokeCap.Round),
                     blendMode = BlendMode.SrcAtop
                 )
 
-                // 5. Delicate luminous silk highlight thread
-                contourLinePath.reset()
-                val contourY = h * (0.5f + 0.2f * sin(angle + 1.1f))
-                contourLinePath.moveTo(-w * 0.1f, contourY)
-                contourLinePath.cubicTo(
-                    w * 0.3f, h * (0.16f + 0.25f * cos(angle)),
-                    w * 0.7f, h * (0.84f - 0.25f * sin(angle)),
-                    w * 1.15f, h * (0.46f + 0.2f * cos(angle))
-                )
-                drawPath(
-                    path = contourLinePath,
-                    color = Color.White.copy(alpha = if (isDark) 0.35f else 0.26f),
-                    style = Stroke(width = h * 0.08f, cap = StrokeCap.Round),
-                    blendMode = BlendMode.SrcAtop
-                )
-
-                // 6. Smooth diagonal metallic glass light-sweep
-                val sweepCenter = (phase * 1.8f - 0.4f) * w
+                // 5. Calm diagonal brushed-metal light reflection sweeping softly across letters
+                val sweepCenter = (phase * 1.9f - 0.45f) * w
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = if (isDark) 0.44f else 0.34f),
+                            sheenTone.copy(alpha = if (isDark) 0.42f else 0.34f),
                             Color.Transparent
                         ),
-                        start = Offset(sweepCenter - h * 0.8f, 0f),
-                        end = Offset(sweepCenter + h * 0.8f, h)
+                        start = Offset(sweepCenter - h * 1.1f, 0f),
+                        end = Offset(sweepCenter + h * 1.1f, h)
                     ),
                     blendMode = BlendMode.SrcAtop
                 )
