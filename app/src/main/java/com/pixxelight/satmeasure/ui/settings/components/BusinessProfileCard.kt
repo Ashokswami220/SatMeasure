@@ -8,6 +8,13 @@ import android.util.Base64
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -16,8 +23,11 @@ import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
@@ -30,17 +40,20 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Lock
-import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.CircularProgressIndicator
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.OutlinedTextField
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextButton
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -63,11 +76,23 @@ import java.io.ByteArrayOutputStream
 
 @Composable
 fun BusinessProfileSettingsCard(
+    isDarkTheme: Boolean,
     isPro: Boolean,
     businessProfile: BusinessProfile,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
+    val infiniteTransition = rememberInfiniteTransition(label = "branding_wave_anim")
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "branding_wave_phase"
+    )
+
     val summary = when {
         !isPro -> stringResource(id = R.string.desc_business_branding_locked)
         businessProfile.agency.isNotBlank() || businessProfile.name.isNotBlank() ->
@@ -81,67 +106,79 @@ fun BusinessProfileSettingsCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
+            .height(dimensionResource(id = R.dimen.dimen_120))
             .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg)),
-        shape = RoundedCornerShape(dimensionResource(id = R.dimen.dimen_28)),
-        colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+        shape = WavyShape(phaseOffset = phase),
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
+        border = BorderStroke(
+            dimensionResource(id = R.dimen.spacing_xs),
+            MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
+                .fillMaxSize()
                 .clickable(onClick = onClick)
-                .padding(horizontal = 16.dp, vertical = 14.dp),
+                .padding(dimensionResource(id = R.dimen.text_lg)),
+            horizontalArrangement = Arrangement.SpaceBetween,
             verticalAlignment = Alignment.CenterVertically
         ) {
-            Box(
-                modifier = Modifier
-                    .size(dimensionResource(id = R.dimen.icon_xl))
-                    .clip(CircleShape)
-                    .background(MaterialTheme.colorScheme.background),
-                contentAlignment = Alignment.Center
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                modifier = Modifier.weight(1f)
             ) {
-                Icon(
-                    imageVector = if (isPro) Icons.Outlined.Badge else Icons.Outlined.Lock,
-                    contentDescription = null,
-                    tint = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.size(dimensionResource(id = R.dimen.text_xxxl))
-                )
-            }
-            Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_md)))
-            Column(modifier = Modifier.weight(1f)) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                Box(
+                    modifier = Modifier
+                        .size(dimensionResource(id = R.dimen.icon_xl))
+                        .clip(CircleShape)
+                        .background(
+                            if (isDarkTheme) MaterialTheme.colorScheme.inverseSurface
+                            else MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.9f)
+                        ),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Text(
-                        text = stringResource(id = R.string.title_business_branding),
-                        style = MaterialTheme.typography.titleMedium,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                    Icon(
+                        imageVector = if (isPro) Icons.Outlined.Badge else Icons.Outlined.Lock,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.surface,
+                        modifier = Modifier.size(dimensionResource(id = R.dimen.text_xxxl))
                     )
-                    if (!isPro) {
-                        Surface(
-                            shape = RoundedCornerShape(99.dp),
-                            color = MaterialTheme.colorScheme.primary
-                        ) {
-                            Text(
-                                text = stringResource(id = R.string.title_satmeasure_pro).uppercase(),
-                                style = MaterialTheme.typography.labelSmall,
-                                fontWeight = FontWeight.Bold,
-                                color = MaterialTheme.colorScheme.onPrimary,
-                                modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
-                            )
+                }
+                Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_md)))
+                Column(modifier = Modifier.weight(1f)) {
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                    ) {
+                        Text(
+                            text = stringResource(id = R.string.title_business_branding),
+                            style = MaterialTheme.typography.titleMedium,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                        if (!isPro) {
+                            Surface(
+                                shape = RoundedCornerShape(99.dp),
+                                color = MaterialTheme.colorScheme.primary
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.title_satmeasure_pro).uppercase(),
+                                    style = MaterialTheme.typography.labelSmall,
+                                    fontWeight = FontWeight.Bold,
+                                    color = MaterialTheme.colorScheme.onPrimary,
+                                    modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+                                )
+                            }
                         }
                     }
+                    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_xxs)))
+                    Text(
+                        text = summary,
+                        style = MaterialTheme.typography.bodySmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 2
+                    )
                 }
-                Spacer(modifier = Modifier.height(2.dp))
-                Text(
-                    text = summary,
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 2
-                )
             }
             Icon(
                 imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
@@ -152,18 +189,21 @@ fun BusinessProfileSettingsCard(
     }
 }
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
-fun BusinessProfileDialog(
+fun BusinessProfileBottomSheet(
     initialProfile: BusinessProfile,
     isSaving: Boolean,
     onDismiss: () -> Unit,
     onSave: (BusinessProfile) -> Unit
 ) {
     val context = LocalContext.current
-    var agency by remember { mutableStateOf(initialProfile.agency) }
-    var name by remember { mutableStateOf(initialProfile.name) }
-    var phone by remember { mutableStateOf(initialProfile.phone) }
-    var logoBase64 by remember { mutableStateOf(initialProfile.logoBase64) }
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    var agency by remember(initialProfile) { mutableStateOf(initialProfile.agency) }
+    var name by remember(initialProfile) { mutableStateOf(initialProfile.name) }
+    var phone by remember(initialProfile) { mutableStateOf(initialProfile.phone) }
+    var logoBase64 by remember(initialProfile) { mutableStateOf(initialProfile.logoBase64) }
 
     val decodedLogo = remember(logoBase64) {
         if (logoBase64.isBlank()) null
@@ -185,146 +225,216 @@ fun BusinessProfileDialog(
         }
     }
 
-    AlertDialog(
+    ModalBottomSheet(
         onDismissRequest = { if (!isSaving) onDismiss() },
-        title = {
-            Text(
-                text = stringResource(id = R.string.title_business_branding),
-                fontWeight = FontWeight.Bold
-            )
-        },
-        text = {
-            Column(
+        sheetState = sheetState,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+        containerColor = MaterialTheme.colorScheme.surface,
+        dragHandle = {
+            Box(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .verticalScroll(rememberScrollState()),
-                verticalArrangement = Arrangement.spacedBy(10.dp)
+                    .padding(top = 12.dp, bottom = 6.dp),
+                contentAlignment = Alignment.Center
             ) {
-                Text(
-                    text = stringResource(id = R.string.desc_business_branding_dialog),
-                    style = MaterialTheme.typography.bodySmall,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                Box(
+                    modifier = Modifier
+                        .width(40.dp)
+                        .height(4.dp)
+                        .clip(CircleShape)
+                        .background(MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.4f))
                 )
+            }
+        }
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .imePadding()
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 20.dp)
+                .padding(bottom = 20.dp),
+            verticalArrangement = Arrangement.spacedBy(12.dp)
+        ) {
+            Text(
+                text = stringResource(id = R.string.title_business_branding),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface
+            )
 
-                // Logo preview + picker
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(12.dp)
+            Text(
+                text = stringResource(id = R.string.desc_business_branding_dialog),
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            // Logo preview + picker
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                modifier = Modifier.padding(vertical = 4.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(62.dp)
+                        .clip(RoundedCornerShape(14.dp))
+                        .background(MaterialTheme.colorScheme.surfaceContainerHighest),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(56.dp)
-                            .clip(RoundedCornerShape(12.dp))
-                            .background(MaterialTheme.colorScheme.surfaceContainerHighest),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        if (decodedLogo != null) {
-                            Image(
-                                bitmap = decodedLogo.asImageBitmap(),
-                                contentDescription = null,
-                                contentScale = ContentScale.Crop,
-                                modifier = Modifier.size(56.dp)
-                            )
-                        } else {
-                            Icon(
-                                imageVector = Icons.Outlined.Image,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-
-                    Column {
-                        OutlinedButton(
-                            onClick = {
-                                pickLogoLauncher.launch(
-                                    PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
-                                )
-                            },
-                            enabled = !isSaving
-                        ) {
-                            Text(stringResource(id = R.string.action_choose_logo))
-                        }
-                        if (logoBase64.isNotBlank()) {
-                            TextButton(
-                                onClick = { logoBase64 = "" },
-                                enabled = !isSaving
-                            ) {
-                                Text(stringResource(id = R.string.action_remove_logo))
-                            }
-                        }
+                    if (decodedLogo != null) {
+                        Image(
+                            bitmap = decodedLogo.asImageBitmap(),
+                            contentDescription = null,
+                            contentScale = ContentScale.Crop,
+                            modifier = Modifier.size(62.dp)
+                        )
+                    } else {
+                        Icon(
+                            imageVector = Icons.Outlined.Image,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
+                        )
                     }
                 }
 
-                OutlinedTextField(
-                    value = agency,
-                    onValueChange = { agency = it.take(80) },
-                    label = { Text(stringResource(id = R.string.label_agency_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = name,
-                    onValueChange = { name = it.take(60) },
-                    label = { Text(stringResource(id = R.string.label_your_name)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                OutlinedTextField(
-                    value = phone,
-                    onValueChange = { phone = it.take(30) },
-                    label = { Text(stringResource(id = R.string.label_business_phone)) },
-                    singleLine = true,
-                    modifier = Modifier.fillMaxWidth()
-                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    horizontalArrangement = Arrangement.spacedBy(8.dp)
+                ) {
+                    OutlinedButton(
+                        onClick = {
+                            pickLogoLauncher.launch(
+                                PickVisualMediaRequest(ActivityResultContracts.PickVisualMedia.ImageOnly)
+                            )
+                        },
+                        enabled = !isSaving,
+                        shape = RoundedCornerShape(12.dp)
+                    ) {
+                        Text(stringResource(id = R.string.action_choose_logo))
+                    }
+                    if (logoBase64.isNotBlank()) {
+                        TextButton(
+                            onClick = { logoBase64 = "" },
+                            enabled = !isSaving
+                        ) {
+                            Text(stringResource(id = R.string.action_remove_logo))
+                        }
+                    }
+                }
             }
-        },
-        confirmButton = {
-            Button(
-                onClick = {
-                    onSave(
-                        BusinessProfile(
-                            agency = agency.trim(),
-                            name = name.trim(),
-                            phone = phone.trim(),
-                            logoBase64 = logoBase64
-                        )
-                    )
-                },
-                enabled = !isSaving
+
+            OutlinedTextField(
+                value = agency,
+                onValueChange = { agency = it.take(80) },
+                label = { Text(stringResource(id = R.string.label_agency_name)) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = name,
+                onValueChange = { name = it.take(60) },
+                label = { Text(stringResource(id = R.string.label_your_name)) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            OutlinedTextField(
+                value = phone,
+                onValueChange = { phone = it.take(30) },
+                label = { Text(stringResource(id = R.string.label_business_phone)) },
+                singleLine = true,
+                shape = RoundedCornerShape(14.dp),
+                modifier = Modifier.fillMaxWidth()
+            )
+
+            Spacer(modifier = Modifier.height(4.dp))
+
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(12.dp)
             ) {
-                Text(stringResource(id = R.string.action_save))
-            }
-        },
-        dismissButton = {
-            TextButton(onClick = onDismiss, enabled = !isSaving) {
-                Text(stringResource(id = R.string.action_cancel))
+                OutlinedButton(
+                    onClick = onDismiss,
+                    enabled = !isSaving,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1f)
+                        .height(50.dp)
+                ) {
+                    Text(stringResource(id = R.string.action_cancel))
+                }
+
+                Button(
+                    onClick = {
+                        onSave(
+                            BusinessProfile(
+                                agency = agency.trim(),
+                                name = name.trim(),
+                                phone = phone.trim(),
+                                logoBase64 = logoBase64
+                            )
+                        )
+                    },
+                    enabled = !isSaving,
+                    shape = RoundedCornerShape(14.dp),
+                    modifier = Modifier
+                        .weight(1.2f)
+                        .height(50.dp)
+                ) {
+                    if (isSaving) {
+                        CircularProgressIndicator(
+                            modifier = Modifier.size(18.dp),
+                            strokeWidth = 2.dp,
+                            color = MaterialTheme.colorScheme.onPrimary
+                        )
+                    } else {
+                        Text(
+                            text = stringResource(id = R.string.action_save),
+                            fontWeight = FontWeight.Bold
+                        )
+                    }
+                }
             }
         }
-    )
+    }
 }
 
 /**
  * Decodes and downscales a picked logo image to at most 200×200px JPEG (~10–25 KB)
- * encoded as Base64 for direct Firestore storage without Firebase Storage costs.
+ * encoded as Base64 so it stores neatly in the Firestore user document with zero Storage fees.
  */
 private fun encodeLogoToBase64(context: Context, uri: Uri): String? {
     return try {
-        val raw = context.contentResolver.openInputStream(uri)?.use { stream ->
+        val rawBitmap = context.contentResolver.openInputStream(uri)?.use { stream ->
             BitmapFactory.decodeStream(stream)
         } ?: return null
 
-        val maxDim = 200
-        val ratio = minOf(maxDim.toFloat() / raw.width, maxDim.toFloat() / raw.height, 1f)
-        val scaledW = (raw.width * ratio).toInt().coerceAtLeast(1)
-        val scaledH = (raw.height * ratio).toInt().coerceAtLeast(1)
-        val scaled = if (ratio < 1f) raw.scale(scaledW, scaledH) else raw
+        val maxSide = 200
+        val scale = minOf(
+            maxSide.toFloat() / rawBitmap.width.coerceAtLeast(1),
+            maxSide.toFloat() / rawBitmap.height.coerceAtLeast(1),
+            1f
+        )
+        val scaled = if (scale < 1f) {
+            rawBitmap.scale(
+                (rawBitmap.width * scale).toInt().coerceAtLeast(1),
+                (rawBitmap.height * scale).toInt().coerceAtLeast(1)
+            )
+        } else {
+            rawBitmap
+        }
 
-        val baos = ByteArrayOutputStream()
-        scaled.compress(Bitmap.CompressFormat.JPEG, 82, baos)
-        Base64.encodeToString(baos.toByteArray(), Base64.NO_WRAP)
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 82, out)
+        if (scaled !== rawBitmap) scaled.recycle()
+        rawBitmap.recycle()
+
+        Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
     } catch (_: Exception) {
         null
     }

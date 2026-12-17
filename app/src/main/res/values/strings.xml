@@ -254,6 +254,7 @@
     <string name="action_upgrade_with_price">Upgrade · %1$s</string>
     <string name="action_renew_with_price">Renew · %1$s</string>
     <string name="action_customize_pdf_branding">Customize PDF Branding</string>
+    <string name="action_pdf_branding_short">PDF Branding</string>
     <string name="action_manage_in_google_play">Manage in Google Play</string>
     <string name="badge_active_forever">Active Forever</string>
     <string name="badge_ends_in_days">Ends in %1$dd</string>

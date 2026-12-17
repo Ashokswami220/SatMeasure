@@ -52,7 +52,7 @@ import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.ui.settings.components.AccountCard
 import com.pixxelight.satmeasure.ui.settings.components.AppLanguageCard
 import com.pixxelight.satmeasure.ui.settings.components.AppearanceCard
-import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileDialog
+import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileBottomSheet
 import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileSettingsCard
 import com.pixxelight.satmeasure.ui.settings.components.DebugProPreviewCard
 import com.pixxelight.satmeasure.ui.settings.components.HapticFeedbackCard
@@ -159,19 +159,22 @@ fun SettingsScreen(
                         )
                     )
 
-                    RemoveAdsCard(
-                        isDarkTheme = isDarkTheme,
-                        isPro = uiState.entitlement.isPro,
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                            onOpenPaywall()
-                        },
-                        modifier = Modifier.padding(
-                            vertical = dimensionResource(id = R.dimen.text_sm)
+                    if (!uiState.entitlement.isPro) {
+                        RemoveAdsCard(
+                            isDarkTheme = isDarkTheme,
+                            isPro = false,
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                                onOpenPaywall()
+                            },
+                            modifier = Modifier.padding(
+                                vertical = dimensionResource(id = R.dimen.text_sm)
+                            )
                         )
-                    )
+                    }
 
                     BusinessProfileSettingsCard(
+                        isDarkTheme = isDarkTheme,
                         isPro = uiState.entitlement.isPro,
                         businessProfile = uiState.businessProfile,
                         onClick = {
@@ -185,7 +188,7 @@ fun SettingsScreen(
                             }
                         },
                         modifier = Modifier.padding(
-                            vertical = dimensionResource(id = R.dimen.spacing_xs)
+                            vertical = dimensionResource(id = R.dimen.text_sm)
                         )
                     )
 
@@ -296,7 +299,7 @@ fun SettingsScreen(
     }
 
     if (showBusinessProfileDialog) {
-        BusinessProfileDialog(
+        BusinessProfileBottomSheet(
             initialProfile = uiState.businessProfile,
             isSaving = uiState.isSubmittingRequest,
             onDismiss = { setShowBusinessProfileDialog(false) },

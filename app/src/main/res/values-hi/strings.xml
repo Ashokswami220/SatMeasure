@@ -246,6 +246,7 @@
     <string name="action_upgrade_with_price">अपग्रेड करें · %1$s</string>
     <string name="action_renew_with_price">रिन्यू करें · %1$s</string>
     <string name="action_customize_pdf_branding">PDF ब्रांडिंग सेट करें</string>
+    <string name="action_pdf_branding_short">PDF ब्रांडिंग</string>
     <string name="action_manage_in_google_play">Google Play में प्रबंधित करें</string>
     <string name="badge_active_forever">हमेशा सक्रिय</string>
     <string name="badge_ends_in_days">%1$d दिन शेष</string>

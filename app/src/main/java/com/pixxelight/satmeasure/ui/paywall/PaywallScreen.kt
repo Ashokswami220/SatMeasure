@@ -5,7 +5,12 @@ import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
 import androidx.compose.animation.core.animateFloatAsState
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
@@ -18,6 +23,7 @@ import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
@@ -44,12 +50,15 @@ import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.Card
+import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
 import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
@@ -74,6 +83,7 @@ import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
@@ -91,6 +101,8 @@ import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
+import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileBottomSheet
+import com.pixxelight.satmeasure.ui.settings.components.WavyShape
 import com.pixxelight.satmeasure.utils.HapticHelper
 import com.pixxelight.satmeasure.utils.findActivity
 import java.text.SimpleDateFormat
@@ -162,6 +174,7 @@ fun PaywallScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val entitlement by viewModel.entitlementState.collectAsState()
+    val businessProfile by viewModel.businessProfileState.collectAsState()
     val billingEntitlement by viewModel.billingEntitlementState.collectAsState()
     val offerings by viewModel.offeringsState.collectAsState()
     val debugPlanOverride by viewModel.debugPlanOverrideState.collectAsState()
@@ -170,6 +183,12 @@ fun PaywallScreen(
 
     var pendingActionAfterSignIn by remember { mutableStateOf<PendingBillingAction?>(null) }
     var showNoInternetDialog by remember { mutableStateOf(false) }
+    var showBrandingSheet by remember { mutableStateOf(false) }
+    var showNoInternetForBranding by remember { mutableStateOf(false) }
+
+    val msgNoUserSignedIn = stringResource(id = R.string.error_no_user_signed_in)
+    val msgBusinessProfileSaved = stringResource(id = R.string.msg_business_profile_saved)
+    val msgRequestFailed = stringResource(id = R.string.error_deletion_request_failed)
 
     val isIndia = when {
         BuildConfig.DEBUG && debugCurrencyOverride == DebugCurrencyOverride.INR -> true
@@ -361,6 +380,48 @@ fun PaywallScreen(
         )
     }
 
+    if (showNoInternetForBranding) {
+        NoInternetDialog(
+            message = stringResource(id = R.string.dialog_text_no_internet_save_branding),
+            onDismiss = { showNoInternetForBranding = false }
+        )
+    }
+
+    if (showBrandingSheet) {
+        BusinessProfileBottomSheet(
+            initialProfile = businessProfile,
+            isSaving = uiState.isSavingBranding,
+            onDismiss = { showBrandingSheet = false },
+            onSave = { updated ->
+                viewModel.saveBusinessProfile(
+                    profile = updated,
+                    onOffline = { showNoInternetForBranding = true },
+                    onResult = { ok, err ->
+                        if (ok) {
+                            showBrandingSheet = false
+                            Toast.makeText(context, msgBusinessProfileSaved, Toast.LENGTH_SHORT).show()
+                        } else {
+                            Toast.makeText(
+                                context,
+                                err ?: msgRequestFailed,
+                                Toast.LENGTH_SHORT
+                            ).show()
+                        }
+                    }
+                )
+            }
+        )
+    }
+
+    fun openBrandingSheet() {
+        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+        if (authState.currentUser == null) {
+            Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
+        } else {
+            showBrandingSheet = true
+        }
+    }
+
     val selectedPriceText = when (uiState.selectedPlan) {
         PaywallPlanOption.MONTHLY -> "$monthlyPrice ${stringResource(id = R.string.period_short_month)}"
         PaywallPlanOption.YEARLY -> "$yearlyPrice ${stringResource(id = R.string.period_short_year)}"
@@ -479,10 +540,7 @@ fun PaywallScreen(
                 ) {
                     if (activeTier == ActivePremiumTier.LIFETIME) {
                         Button(
-                            onClick = {
-                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                onOpenSettings()
-                            },
+                            onClick = { openBrandingSheet() },
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -492,13 +550,19 @@ fun PaywallScreen(
                                 .fillMaxWidth()
                                 .height(54.dp)
                         ) {
+                            Icon(
+                                imageVector = Icons.Outlined.Badge,
+                                contentDescription = null,
+                                modifier = Modifier.size(18.dp)
+                            )
+                            Spacer(modifier = Modifier.width(8.dp))
                             Text(
                                 text = stringResource(id = R.string.action_customize_pdf_branding),
                                 style = MaterialTheme.typography.titleSmall,
                                 fontWeight = FontWeight.Bold
                             )
                         }
-                    } else {
+                    } else if (activeTier == ActivePremiumTier.NONE) {
                         Button(
                             onClick = {
                                 HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
@@ -535,34 +599,104 @@ fun PaywallScreen(
                             }
                         }
 
-                        if (activeTier == ActivePremiumTier.NONE) {
-                            Text(
-                                text = selectedBillingNote,
-                                style = MaterialTheme.typography.labelSmall,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                                textAlign = TextAlign.Center
-                            )
-                        } else {
-                            // Active Monthly / Yearly member: quick Google Play management link
-                            TextButton(
-                                onClick = {
-                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                    openManageSubscriptions()
-                                }
+                        Text(
+                            text = selectedBillingNote,
+                            style = MaterialTheme.typography.labelSmall,
+                            color = MaterialTheme.colorScheme.onSurfaceVariant,
+                            textAlign = TextAlign.Center
+                        )
+                    } else {
+                        // Active Monthly / Yearly member: PDF Branding button side-by-side with Upgrade
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            OutlinedButton(
+                                onClick = { openBrandingSheet() },
+                                shape = RoundedCornerShape(16.dp),
+                                border = BorderStroke(
+                                    1.2.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.55f)
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier
+                                    .weight(1f)
+                                    .height(54.dp)
                             ) {
-                                Text(
-                                    text = stringResource(id = R.string.action_manage_in_google_play),
-                                    style = MaterialTheme.typography.labelMedium,
-                                    color = MaterialTheme.colorScheme.onSurfaceVariant
-                                )
-                                Spacer(modifier = Modifier.width(4.dp))
                                 Icon(
-                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    imageVector = Icons.Outlined.Badge,
                                     contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
-                                    modifier = Modifier.size(14.dp)
+                                    modifier = Modifier.size(18.dp)
+                                )
+                                Spacer(modifier = Modifier.width(6.dp))
+                                Text(
+                                    text = stringResource(id = R.string.action_pdf_branding_short),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    fontWeight = FontWeight.Bold,
+                                    maxLines = 1,
+                                    overflow = TextOverflow.Ellipsis
                                 )
                             }
+
+                            Button(
+                                onClick = {
+                                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                                    if (!viewModel.isOnline()) {
+                                        showNoInternetDialog = true
+                                    } else if (authState.currentUser == null) {
+                                        pendingActionAfterSignIn = PendingBillingAction.PURCHASE
+                                    } else {
+                                        launchPurchase()
+                                    }
+                                },
+                                enabled = !uiState.isProcessingPurchase && !uiState.isRestoring,
+                                shape = RoundedCornerShape(16.dp),
+                                colors = ButtonDefaults.buttonColors(
+                                    containerColor = MaterialTheme.colorScheme.primary,
+                                    contentColor = MaterialTheme.colorScheme.onPrimary
+                                ),
+                                contentPadding = PaddingValues(horizontal = 12.dp),
+                                modifier = Modifier
+                                    .weight(1.18f)
+                                    .height(54.dp)
+                            ) {
+                                if (uiState.isProcessingPurchase) {
+                                    CircularProgressIndicator(
+                                        modifier = Modifier.size(20.dp),
+                                        strokeWidth = 2.5.dp,
+                                        color = MaterialTheme.colorScheme.onPrimary
+                                    )
+                                } else {
+                                    Text(
+                                        text = primaryButtonLabel,
+                                        style = MaterialTheme.typography.labelLarge,
+                                        fontWeight = FontWeight.Bold,
+                                        maxLines = 1,
+                                        overflow = TextOverflow.Ellipsis
+                                    )
+                                }
+                            }
+                        }
+
+                        TextButton(
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                openManageSubscriptions()
+                            }
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.action_manage_in_google_play),
+                                style = MaterialTheme.typography.labelMedium,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant
+                            )
+                            Spacer(modifier = Modifier.width(4.dp))
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                modifier = Modifier.size(14.dp)
+                            )
                         }
                     }
                 }
@@ -777,46 +911,39 @@ private fun ActivePlanStatusCard(
     isExpiringWarning: Boolean,
     isDark: Boolean
 ) {
-    val primary = MaterialTheme.colorScheme.primary
-    val tertiary = MaterialTheme.colorScheme.tertiary
-    val surfaceLow = MaterialTheme.colorScheme.surfaceContainerLow
-    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
+    val infiniteTransition = rememberInfiniteTransition(label = "active_plan_wave_anim")
+    val phase by infiniteTransition.animateFloat(
+        initialValue = 0f,
+        targetValue = 1f,
+        animationSpec = infiniteRepeatable(
+            animation = tween(2500, easing = LinearEasing),
+            repeatMode = RepeatMode.Restart
+        ),
+        label = "active_plan_wave_phase"
+    )
 
-    val fillBrush = if (isDark) {
-        Brush.linearGradient(
-            colors = listOf(
-                lerp(surfaceHigh, primary, 0.24f),
-                lerp(surfaceLow, tertiary, 0.12f)
-            )
-        )
+    val cardBg = if (isDark) {
+        MaterialTheme.colorScheme.surfaceContainerLow
     } else {
-        Brush.linearGradient(
-            colors = listOf(
-                lerp(Color.White, primary, 0.14f),
-                Color.White
-            )
-        )
+        Color.White
     }
 
-    val borderBrush = Brush.linearGradient(
-        colors = listOf(
-            primary.copy(alpha = 0.85f),
-            lerp(primary, tertiary, 0.5f).copy(alpha = 0.55f)
-        )
-    )
-    val cardShape = RoundedCornerShape(22.dp)
-
-    Box(
+    Card(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(cardShape)
-            .background(fillBrush)
-            .border(width = 1.5.dp, brush = borderBrush, shape = cardShape)
-            .padding(horizontal = 18.dp, vertical = 18.dp)
+            .height(dimensionResource(id = R.dimen.dimen_120)),
+        shape = WavyShape(phaseOffset = phase),
+        colors = CardDefaults.cardColors(containerColor = cardBg),
+        border = BorderStroke(
+            dimensionResource(id = R.dimen.spacing_xs),
+            MaterialTheme.colorScheme.primary.copy(alpha = if (isDark) 0.5f else 0.35f)
+        )
     ) {
         Column(
-            modifier = Modifier.fillMaxWidth(),
-            verticalArrangement = Arrangement.spacedBy(6.dp)
+            modifier = Modifier
+                .fillMaxSize()
+                .padding(horizontal = 20.dp, vertical = 18.dp),
+            verticalArrangement = Arrangement.Center
         ) {
             Row(
                 modifier = Modifier.fillMaxWidth(),
@@ -857,6 +984,8 @@ private fun ActivePlanStatusCard(
                     )
                 }
             }
+
+            Spacer(modifier = Modifier.height(6.dp))
 
             Text(
                 text = subtitle,
