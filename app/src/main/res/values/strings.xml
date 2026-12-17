@@ -240,7 +240,8 @@
     <string name="plan_current_badge">Current</string>
     <string name="plan_active_badge">Active</string>
     <string name="plan_best_tag">BEST</string>
-    <string name="plan_recommended_badge">Recommended</string>
+    <string name="plan_recommended_badge">Popular</string>
+    <string name="plan_save_percent">Save %1$d%%</string>
     <string name="paywall_choose_plan">Choose your plan</string>
     <string name="period_short_month">/mo</string>
     <string name="period_short_year">/yr</string>

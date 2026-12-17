@@ -1,13 +1,17 @@
 package com.pixxelight.satmeasure.ui.paywall
 
 import android.widget.Toast
-import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -58,16 +62,22 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.shadow
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.ui.text.style.TextDecoration
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
+import com.pixxelight.satmeasure.BuildConfig
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.billing.BillingActionResult
 import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
@@ -109,12 +119,37 @@ fun PaywallScreen(
     var showNoInternetDialog by remember { mutableStateOf(false) }
 
     val isIndia = uiState.isIndiaRegion
-    val monthlyPrice = offerings.monthlyPackage?.product?.price?.formatted
-        ?: if (isIndia) "₹39" else "$1.99"
-    val yearlyPrice = offerings.yearlyPackage?.product?.price?.formatted
-        ?: if (isIndia) "₹299" else "$14.99"
-    val lifetimePrice = offerings.lifetimePackage?.product?.price?.formatted
-        ?: if (isIndia) "₹799" else "$29.99"
+    // In Release builds, Google Play Billing always returns exact localized currency (INR for India Play
+    // accounts, USD/local outside India). In Debug builds, RevenueCat's Test Store always returns USD
+    // test prices ($1.99/$14.99/$29.99), so show India ₹ preview prices when testing on an Indian device.
+    val showDebugIndiaPreview = BuildConfig.DEBUG && isIndia
+    val monthlyPrice = if (showDebugIndiaPreview) {
+        "₹39"
+    } else {
+        offerings.monthlyPackage?.product?.price?.formatted
+            ?: if (isIndia) "₹39" else "$1.99"
+    }
+    val yearlyPrice = if (showDebugIndiaPreview) {
+        "₹299"
+    } else {
+        offerings.yearlyPackage?.product?.price?.formatted
+            ?: if (isIndia) "₹299" else "$14.99"
+    }
+    val lifetimePrice = if (showDebugIndiaPreview) {
+        "₹799"
+    } else {
+        offerings.lifetimePackage?.product?.price?.formatted
+            ?: if (isIndia) "₹799" else "$29.99"
+    }
+
+    val isInrPricing = yearlyPrice.contains("₹")
+    val yearlyStrikePrice = if (isInrPricing) "₹468" else "$23.88"
+    val yearlyPerMonth = if (isInrPricing) {
+        "₹25${stringResource(id = R.string.period_short_month)}"
+    } else {
+        "$1.25${stringResource(id = R.string.period_short_month)}"
+    }
+    val yearlySavePercent = if (isInrPricing) 36 else 37
 
     val msgUnlocked = stringResource(id = R.string.msg_pro_unlocked)
     val msgRestored = stringResource(id = R.string.msg_pro_restored)
@@ -201,7 +236,7 @@ fun PaywallScreen(
 
     val selectedBillingNote = when (uiState.selectedPlan) {
         PaywallPlanOption.MONTHLY -> stringResource(id = R.string.plan_monthly_note)
-        PaywallPlanOption.YEARLY -> if (isIndia) {
+        PaywallPlanOption.YEARLY -> if (isInrPricing) {
             stringResource(id = R.string.plan_yearly_prepaid_india_note)
         } else {
             stringResource(id = R.string.plan_yearly_global_note)
@@ -209,65 +244,83 @@ fun PaywallScreen(
         PaywallPlanOption.LIFETIME -> stringResource(id = R.string.plan_lifetime_note)
     }
 
-    Scaffold(
-        containerColor = MaterialTheme.colorScheme.background,
-        topBar = {
-            TopAppBar(
-                title = {
-                    Text(
-                        text = stringResource(id = R.string.title_satmeasure_pro),
-                        fontWeight = FontWeight.Bold
-                    )
-                },
-                navigationIcon = {
-                    IconButton(onClick = {
-                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                        onBackClick()
-                    }) {
-                        Icon(
-                            imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
-                            contentDescription = stringResource(id = R.string.cd_back)
+    val isDark = MaterialTheme.colorScheme.background.luminance() < 0.5f
+    val bgTop = MaterialTheme.colorScheme.background
+    val bgMid = if (isDark) {
+        Color(0xFF10191D)
+    } else {
+        MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.22f)
+    }
+    val bgBottom = if (isDark) {
+        Color(0xFF0D1418)
+    } else {
+        MaterialTheme.colorScheme.tertiaryContainer.copy(alpha = 0.28f)
+    }
+    val screenGradient = Brush.verticalGradient(
+        colors = listOf(bgTop, bgMid, bgBottom)
+    )
+
+    Box(
+        modifier = Modifier
+            .fillMaxSize()
+            .background(MaterialTheme.colorScheme.background)
+            .background(screenGradient)
+    ) {
+        Scaffold(
+            containerColor = Color.Transparent,
+            topBar = {
+                TopAppBar(
+                    title = {
+                        Text(
+                            text = stringResource(id = R.string.title_satmeasure_pro),
+                            fontWeight = FontWeight.Bold
                         )
-                    }
-                },
-                actions = {
-                    TextButton(
-                        enabled = !uiState.isProcessingPurchase && !uiState.isRestoring,
-                        onClick = {
+                    },
+                    navigationIcon = {
+                        IconButton(onClick = {
                             HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            if (!viewModel.isOnline()) {
-                                showNoInternetDialog = true
-                            } else if (authState.currentUser == null) {
-                                pendingActionAfterSignIn = PendingBillingAction.RESTORE
+                            onBackClick()
+                        }) {
+                            Icon(
+                                imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
+                                contentDescription = stringResource(id = R.string.cd_back)
+                            )
+                        }
+                    },
+                    actions = {
+                        TextButton(
+                            enabled = !uiState.isProcessingPurchase && !uiState.isRestoring,
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                if (!viewModel.isOnline()) {
+                                    showNoInternetDialog = true
+                                } else if (authState.currentUser == null) {
+                                    pendingActionAfterSignIn = PendingBillingAction.RESTORE
+                                } else {
+                                    launchRestore()
+                                }
+                            }
+                        ) {
+                            if (uiState.isRestoring) {
+                                CircularProgressIndicator(
+                                    modifier = Modifier.size(16.dp),
+                                    strokeWidth = 2.dp
+                                )
                             } else {
-                                launchRestore()
+                                Text(
+                                    text = stringResource(id = R.string.action_restore_short),
+                                    style = MaterialTheme.typography.labelLarge,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
                             }
                         }
-                    ) {
-                        if (uiState.isRestoring) {
-                            CircularProgressIndicator(
-                                modifier = Modifier.size(16.dp),
-                                strokeWidth = 2.dp
-                            )
-                        } else {
-                            Text(
-                                text = stringResource(id = R.string.action_restore_short),
-                                style = MaterialTheme.typography.labelLarge,
-                                color = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                    }
-                },
-                colors = TopAppBarDefaults.topAppBarColors(
-                    containerColor = MaterialTheme.colorScheme.background
+                    },
+                    colors = TopAppBarDefaults.topAppBarColors(
+                        containerColor = Color.Transparent
+                    )
                 )
-            )
-        },
-        bottomBar = {
-            Surface(
-                color = MaterialTheme.colorScheme.background,
-                modifier = Modifier.fillMaxWidth()
-            ) {
+            },
+            bottomBar = {
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
@@ -352,66 +405,78 @@ fun PaywallScreen(
                     }
                 }
             }
-        }
-    ) { padding ->
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(padding)
-                .verticalScroll(rememberScrollState())
-                .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(22.dp)
-        ) {
-            // 1. Open Comparison Table directly on screen background (no enclosing card)
-            PlanComparisonTable()
-
-            // 2. Three Horizontal Premium Plan Cards Below (Monthly · Yearly popped out · Lifetime)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
-                verticalAlignment = Alignment.CenterVertically
+        ) { padding ->
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(padding)
+                    .verticalScroll(rememberScrollState())
+                    .padding(horizontal = 16.dp, vertical = 10.dp),
+                verticalArrangement = Arrangement.spacedBy(26.dp)
             ) {
-                PlanPackCard(
-                    title = stringResource(id = R.string.plan_pro_monthly),
-                    price = monthlyPrice,
-                    period = stringResource(id = R.string.period_short_month),
-                    isRecommended = false,
-                    selected = uiState.selectedPlan == PaywallPlanOption.MONTHLY,
-                    onClick = {
-                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                        viewModel.selectPlan(PaywallPlanOption.MONTHLY)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+                // 1. Open Comparison Table directly on gradient background (no enclosing card)
+                PlanComparisonTable()
 
-                PlanPackCard(
-                    title = stringResource(id = R.string.plan_pro_yearly),
-                    price = yearlyPrice,
-                    period = stringResource(id = R.string.period_short_year),
-                    isRecommended = true,
-                    selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
-                    onClick = {
-                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                        viewModel.selectPlan(PaywallPlanOption.YEARLY)
-                    },
-                    modifier = Modifier.weight(1.14f)
-                )
+                // 2. Three Horizontal Premium Plan Cards (Monthly · Popular Yearly · Lifetime)
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PlanPackCard(
+                        title = stringResource(id = R.string.plan_pro_monthly),
+                        price = monthlyPrice,
+                        period = stringResource(id = R.string.period_short_month),
+                        strikePrice = null,
+                        perMonthLabel = null,
+                        saveBadge = null,
+                        isPopular = false,
+                        selected = uiState.selectedPlan == PaywallPlanOption.MONTHLY,
+                        isDark = isDark,
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            viewModel.selectPlan(PaywallPlanOption.MONTHLY)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
 
-                PlanPackCard(
-                    title = stringResource(id = R.string.plan_pro_lifetime),
-                    price = lifetimePrice,
-                    period = stringResource(id = R.string.period_short_once),
-                    isRecommended = false,
-                    selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
-                    onClick = {
-                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                        viewModel.selectPlan(PaywallPlanOption.LIFETIME)
-                    },
-                    modifier = Modifier.weight(1f)
-                )
+                    PlanPackCard(
+                        title = stringResource(id = R.string.plan_pro_yearly),
+                        price = yearlyPrice,
+                        period = stringResource(id = R.string.period_short_year),
+                        strikePrice = yearlyStrikePrice,
+                        perMonthLabel = yearlyPerMonth,
+                        saveBadge = stringResource(id = R.string.plan_save_percent, yearlySavePercent),
+                        isPopular = true,
+                        selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
+                        isDark = isDark,
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            viewModel.selectPlan(PaywallPlanOption.YEARLY)
+                        },
+                        modifier = Modifier.weight(1.18f)
+                    )
+
+                    PlanPackCard(
+                        title = stringResource(id = R.string.plan_pro_lifetime),
+                        price = lifetimePrice,
+                        period = stringResource(id = R.string.period_short_once),
+                        strikePrice = null,
+                        perMonthLabel = null,
+                        saveBadge = null,
+                        isPopular = false,
+                        selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
+                        isDark = isDark,
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            viewModel.selectPlan(PaywallPlanOption.LIFETIME)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+
+                Spacer(modifier = Modifier.height(6.dp))
             }
-
-            Spacer(modifier = Modifier.height(6.dp))
         }
     }
 }
@@ -611,42 +676,95 @@ private fun PlanPackCard(
     title: String,
     price: String,
     period: String,
-    isRecommended: Boolean,
+    strikePrice: String?,
+    perMonthLabel: String?,
+    saveBadge: String?,
+    isPopular: Boolean,
     selected: Boolean,
+    isDark: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val cardScale by animateFloatAsState(
         targetValue = when {
-            selected && isRecommended -> 1.03f
-            selected -> 1.02f
+            selected && isPopular -> 1.04f
+            selected -> 1.03f
             else -> 1f
         },
-        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        animationSpec = tween(220, easing = FastOutSlowInEasing),
         label = "pack_scale"
     )
-    val containerColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
-        } else if (isRecommended) {
-            MaterialTheme.colorScheme.surfaceContainer
-        } else {
-            MaterialTheme.colorScheme.surfaceContainerLow
-        },
-        animationSpec = tween(200, easing = FastOutSlowInEasing),
-        label = "pack_bg"
-    )
-    val borderColor by animateColorAsState(
-        targetValue = when {
-            selected -> MaterialTheme.colorScheme.primary
-            isRecommended -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
-            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
-        },
-        animationSpec = tween(200, easing = FastOutSlowInEasing),
-        label = "pack_border"
-    )
 
-    val cardHeight = if (isRecommended) 136.dp else 118.dp
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+
+    // High-contrast rich gradient when selected; soft layered gradient when unselected
+    val cardFillBrush = if (selected) {
+        if (isDark) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    primary.copy(alpha = 0.34f),
+                    Color(0xFF17262E),
+                    Color(0xFF101A20)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color(0xFF1F2B33),
+                    Color(0xFF141D24),
+                    Color(0xFF0E151B)
+                )
+            )
+        }
+    } else {
+        if (isDark) {
+            Brush.verticalGradient(
+                colors = listOf(
+                    MaterialTheme.colorScheme.surfaceContainerHigh.copy(alpha = 0.85f),
+                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.9f)
+                )
+            )
+        } else {
+            Brush.verticalGradient(
+                colors = listOf(
+                    Color.White.copy(alpha = 0.96f),
+                    MaterialTheme.colorScheme.surfaceContainerLow.copy(alpha = 0.92f)
+                )
+            )
+        }
+    }
+
+    val borderBrush = if (selected) {
+        Brush.linearGradient(
+            colors = listOf(
+                primary,
+                tertiary.copy(alpha = 0.85f),
+                primary.copy(alpha = 0.65f)
+            )
+        )
+    } else if (isPopular) {
+        Brush.linearGradient(
+            colors = listOf(
+                primary.copy(alpha = 0.55f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+            )
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f),
+                MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.25f)
+            )
+        )
+    }
+
+    val titleColor = if (selected) Color.White.copy(alpha = 0.82f) else MaterialTheme.colorScheme.onSurfaceVariant
+    val priceColor = if (selected) Color.White else MaterialTheme.colorScheme.onSurface
+    val mutedColor = if (selected) Color.White.copy(alpha = 0.62f) else MaterialTheme.colorScheme.onSurfaceVariant
+
+    val cardShape = RoundedCornerShape(20.dp)
+    val cardHeight = if (isPopular) 164.dp else 132.dp
 
     Box(
         modifier = modifier
@@ -656,84 +774,153 @@ private fun PlanPackCard(
             },
         contentAlignment = Alignment.TopCenter
     ) {
-        Surface(
-            onClick = onClick,
-            shape = RoundedCornerShape(20.dp),
-            color = containerColor,
-            shadowElevation = if (isRecommended || selected) 4.dp else 0.dp,
-            border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
+        Box(
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = 10.dp)
+                .padding(top = 11.dp)
                 .height(cardHeight)
+                .shadow(
+                    elevation = if (selected) 10.dp else if (isPopular) 4.dp else 1.dp,
+                    shape = cardShape,
+                    ambientColor = primary.copy(alpha = 0.35f),
+                    spotColor = primary.copy(alpha = 0.35f)
+                )
+                .clip(cardShape)
+                .background(cardFillBrush)
+                .border(
+                    width = if (selected) 2.dp else 1.dp,
+                    brush = borderBrush,
+                    shape = cardShape
+                )
+                .clickable(onClick = onClick)
         ) {
+            // Selection check badge at top-right (separate from Popular pill)
+            AnimatedVisibility(
+                visible = selected,
+                enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.6f, animationSpec = tween(180)),
+                exit = fadeOut(tween(140)) + scaleOut(targetScale = 0.6f, animationSpec = tween(140)),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .padding(top = if (isPopular) 12.dp else 8.dp, end = 8.dp)
+            ) {
+                Box(
+                    modifier = Modifier
+                        .size(18.dp)
+                        .clip(CircleShape)
+                        .background(primary),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Icon(
+                        imageVector = Icons.Rounded.Check,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onPrimary,
+                        modifier = Modifier.size(12.dp)
+                    )
+                }
+            }
+
             Column(
                 modifier = Modifier
                     .fillMaxSize()
-                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                    .padding(
+                        start = 8.dp,
+                        end = 8.dp,
+                        top = if (isPopular) 16.dp else 14.dp,
+                        bottom = 12.dp
+                    ),
                 horizontalAlignment = Alignment.CenterHorizontally,
                 verticalArrangement = Arrangement.Center
             ) {
                 Text(
                     text = title,
                     style = MaterialTheme.typography.labelMedium,
-                    fontWeight = if (selected || isRecommended) FontWeight.Bold else FontWeight.Medium,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    fontWeight = if (selected || isPopular) FontWeight.Bold else FontWeight.Medium,
+                    color = titleColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(8.dp))
+                if (strikePrice != null) {
+                    Spacer(modifier = Modifier.height(4.dp))
+                    Text(
+                        text = strikePrice,
+                        style = MaterialTheme.typography.labelSmall.copy(
+                            fontSize = 11.sp,
+                            textDecoration = TextDecoration.LineThrough
+                        ),
+                        color = mutedColor,
+                        maxLines = 1
+                    )
+                } else {
+                    Spacer(modifier = Modifier.height(8.dp))
+                }
 
                 Text(
                     text = price,
-                    style = if (isRecommended) {
+                    style = if (isPopular) {
                         MaterialTheme.typography.headlineSmall
                     } else {
                         MaterialTheme.typography.titleLarge
                     },
                     fontWeight = FontWeight.ExtraBold,
-                    color = MaterialTheme.colorScheme.onSurface,
+                    color = priceColor,
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
 
-                Spacer(modifier = Modifier.height(2.dp))
-
                 Text(
                     text = period,
-                    style = MaterialTheme.typography.labelSmall,
-                    color = if (selected) {
-                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
-                    } else {
-                        MaterialTheme.colorScheme.onSurfaceVariant
-                    },
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    color = mutedColor,
                     maxLines = 1
                 )
+
+                if (perMonthLabel != null && saveBadge != null) {
+                    Spacer(modifier = Modifier.height(7.dp))
+                    Surface(
+                        shape = CircleShape,
+                        color = if (selected) {
+                            primary.copy(alpha = 0.25f)
+                        } else {
+                            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+                        }
+                    ) {
+                        Text(
+                            text = "$perMonthLabel · $saveBadge",
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            fontWeight = FontWeight.Bold,
+                            color = if (selected) Color.White else MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            overflow = TextOverflow.Ellipsis,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                        )
+                    }
+                }
             }
         }
 
-        // Floating Recommended pill on top edge of the center Yearly card
-        if (isRecommended) {
-            Surface(
-                shape = CircleShape,
-                color = MaterialTheme.colorScheme.primary,
-                shadowElevation = 2.dp
+        // Floating Popular badge on top edge of center Yearly card
+        if (isPopular) {
+            Box(
+                modifier = Modifier
+                    .shadow(3.dp, CircleShape)
+                    .clip(CircleShape)
+                    .background(
+                        Brush.horizontalGradient(
+                            colors = listOf(primary, tertiary)
+                        )
+                    )
+                    .padding(horizontal = 12.dp, vertical = 3.dp)
             ) {
                 Text(
                     text = stringResource(id = R.string.plan_recommended_badge),
                     style = MaterialTheme.typography.labelSmall.copy(
-                        fontSize = 9.5.sp,
-                        letterSpacing = 0.3.sp
+                        fontSize = 10.sp,
+                        letterSpacing = 0.4.sp
                     ),
                     fontWeight = FontWeight.Bold,
                     color = MaterialTheme.colorScheme.onPrimary,
-                    maxLines = 1,
-                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                    maxLines = 1
                 )
             }
         }
