@@ -151,7 +151,7 @@ fun AppSidebar(
 
                 if (isPremium) {
                     PremiumWarpTitle(
-                        text = stringResource(id = R.string.title_satmeasure_pro).uppercase(),
+                        text = "PREMIUM",
                         animate = isDrawerVisible,
                         modifier = titlePadding.clickable(
                             interactionSource = remember { MutableInteractionSource() },
@@ -510,12 +510,13 @@ private fun PremiumWarpTitle(
         0.15f
     }
 
-    // Satellite-Earth & Topographic Survey palette adapted cleanly for Light & Dark themes
-    val deepEmerald = if (isDark) Color(0xFF059669) else Color(0xFF065F46)
-    val lushField = if (isDark) Color(0xFF34D399) else Color(0xFF10B981)
-    val orbitalTeal = if (isDark) Color(0xFF22D3EE) else Color(0xFF0284C7)
-    val harvestGold = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
-    val brightHighlight = if (isDark) Color(0xFFA7F3D0) else Color(0xFFFEF08A)
+    // Cohesive analogous luxury aurora palette (Sapphire -> Indigo -> Violet -> Rose -> Coral)
+    // Neighboring hues blend cleanly with zero muddiness in both Light and Dark mode.
+    val sapphire = if (isDark) Color(0xFF60A5FA) else Color(0xFF2563EB)
+    val indigo = if (isDark) Color(0xFF818CF8) else Color(0xFF4F46E5)
+    val violet = if (isDark) Color(0xFFC084FC) else Color(0xFF9333EA)
+    val rose = if (isDark) Color(0xFFF472B6) else Color(0xFFDB2777)
+    val coral = if (isDark) Color(0xFFFB7185) else Color(0xFFE11D48)
 
     val ribbonPath1 = remember { Path() }
     val ribbonPath2 = remember { Path() }
@@ -524,9 +525,9 @@ private fun PremiumWarpTitle(
     Text(
         text = text,
         style = MaterialTheme.typography.headlineSmall.copy(
-            fontSize = 25.sp,
+            fontSize = 24.sp,
             fontWeight = FontWeight.Black,
-            letterSpacing = 1.6.sp
+            letterSpacing = 1.8.sp
         ),
         color = Color.White,
         maxLines = 1,
@@ -540,82 +541,95 @@ private fun PremiumWarpTitle(
                 val h = size.height.coerceAtLeast(1f)
                 val angle = phase * 2f * PI.toFloat()
 
-                // 2. Flowing base satellite-terrain diagonal gradient masked inside text
+                // 2. Seamless flowing base aurora gradient masked inside text
                 val shiftX = phase * w * 2f
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
-                            deepEmerald,
-                            orbitalTeal,
-                            lushField,
-                            harvestGold,
-                            deepEmerald,
-                            orbitalTeal,
-                            lushField
+                            indigo,
+                            violet,
+                            rose,
+                            coral,
+                            rose,
+                            violet,
+                            sapphire,
+                            indigo
                         ),
                         start = Offset(shiftX - w * 2f, 0f),
-                        end = Offset(shiftX + w * 0.4f, h * 1.15f)
+                        end = Offset(shiftX + w * 0.5f, h * 1.1f)
                     ),
                     blendMode = BlendMode.SrcAtop
                 )
 
-                // 3. Swirling curved terrain ribbon #1 (vivid emerald-cyan fluid wave)
+                // 3. Fluid silk wave ribbon #1 (luminous violet -> sapphire gradient band)
                 ribbonPath1.reset()
                 val drift1 = (phase * w * 1.6f) % (w * 1.6f) - w * 0.4f
-                val waveY1 = h * (0.38f + 0.16f * sin(angle))
+                val waveY1 = h * (0.36f + 0.16f * sin(angle))
                 ribbonPath1.moveTo(-w * 0.2f, waveY1)
                 ribbonPath1.cubicTo(
-                    drift1, h * (0.05f + 0.25f * cos(angle)),
-                    drift1 + w * 0.45f, h * (0.95f - 0.22f * sin(angle)),
-                    w * 1.25f, h * (0.35f + 0.2f * cos(angle))
+                    drift1, h * (0.04f + 0.24f * cos(angle)),
+                    drift1 + w * 0.45f, h * (0.96f - 0.22f * sin(angle)),
+                    w * 1.25f, h * (0.34f + 0.2f * cos(angle))
                 )
                 drawPath(
                     path = ribbonPath1,
-                    color = orbitalTeal.copy(alpha = 0.78f),
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            sapphire.copy(alpha = 0.72f),
+                            violet.copy(alpha = 0.82f),
+                            rose.copy(alpha = 0.72f)
+                        )
+                    ),
                     style = Stroke(width = h * 0.42f, cap = StrokeCap.Round),
                     blendMode = BlendMode.SrcAtop
                 )
 
-                // 4. Swirling curved terrain ribbon #2 (warm sunlit gold land contour band)
+                // 4. Fluid silk wave ribbon #2 (warm rose -> coral shimmer band)
                 ribbonPath2.reset()
                 val drift2 = ((1f - phase) * w * 1.5f) - w * 0.25f
                 val waveY2 = h * (0.72f + 0.18f * cos(angle))
                 ribbonPath2.moveTo(-w * 0.15f, waveY2)
                 ribbonPath2.cubicTo(
-                    drift2, h * (0.95f - 0.3f * sin(angle)),
-                    drift2 + w * 0.38f, h * (0.05f + 0.22f * cos(angle)),
+                    drift2, h * (0.94f - 0.28f * sin(angle)),
+                    drift2 + w * 0.38f, h * (0.06f + 0.22f * cos(angle)),
                     w * 1.2f, h * (0.68f - 0.2f * sin(angle))
                 )
                 drawPath(
                     path = ribbonPath2,
-                    color = harvestGold.copy(alpha = 0.72f),
-                    style = Stroke(width = h * 0.32f, cap = StrokeCap.Round),
+                    brush = Brush.horizontalGradient(
+                        colors = listOf(
+                            coral.copy(alpha = 0.68f),
+                            rose.copy(alpha = 0.76f),
+                            indigo.copy(alpha = 0.65f)
+                        )
+                    ),
+                    style = Stroke(width = h * 0.30f, cap = StrokeCap.Round),
                     blendMode = BlendMode.SrcAtop
                 )
 
-                // 5. Crisp bright topographic survey contour line gliding inside letters
+                // 5. Delicate luminous silk highlight thread
                 contourLinePath.reset()
-                val contourY = h * (0.5f + 0.22f * sin(angle + 1.1f))
+                val contourY = h * (0.5f + 0.2f * sin(angle + 1.1f))
                 contourLinePath.moveTo(-w * 0.1f, contourY)
                 contourLinePath.cubicTo(
-                    w * 0.3f, h * (0.15f + 0.28f * cos(angle)),
-                    w * 0.7f, h * (0.85f - 0.28f * sin(angle)),
-                    w * 1.15f, h * (0.45f + 0.22f * cos(angle))
+                    w * 0.3f, h * (0.16f + 0.25f * cos(angle)),
+                    w * 0.7f, h * (0.84f - 0.25f * sin(angle)),
+                    w * 1.15f, h * (0.46f + 0.2f * cos(angle))
                 )
                 drawPath(
                     path = contourLinePath,
-                    color = brightHighlight.copy(alpha = 0.55f),
-                    style = Stroke(width = h * 0.09f, cap = StrokeCap.Round),
+                    color = Color.White.copy(alpha = if (isDark) 0.35f else 0.26f),
+                    style = Stroke(width = h * 0.08f, cap = StrokeCap.Round),
                     blendMode = BlendMode.SrcAtop
                 )
 
-                // 6. Diagonal orbital satellite light-sweep shimmer
+                // 6. Smooth diagonal metallic glass light-sweep
                 val sweepCenter = (phase * 1.8f - 0.4f) * w
                 drawRect(
                     brush = Brush.linearGradient(
                         colors = listOf(
                             Color.Transparent,
-                            Color.White.copy(alpha = if (isDark) 0.50f else 0.38f),
+                            Color.White.copy(alpha = if (isDark) 0.44f else 0.34f),
                             Color.Transparent
                         ),
                         start = Offset(sweepCenter - h * 0.8f, 0f),
