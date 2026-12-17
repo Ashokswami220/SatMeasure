@@ -406,19 +406,7 @@ fun PaywallScreen(
                     .padding(horizontal = 16.dp),
                 horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Spacer(modifier = Modifier.height(10.dp))
-
-                // Centered Heading below Top Bar
-                Text(
-                    text = stringResource(id = R.string.paywall_choose_plan),
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    textAlign = TextAlign.Center,
-                    modifier = Modifier.fillMaxWidth()
-                )
-
-                Spacer(modifier = Modifier.height(18.dp))
+                Spacer(modifier = Modifier.height(14.dp))
 
                 // 1. Clean Comparison Card (Free vs Premium)
                 PlanComparisonCard(isDark = isDark)
@@ -550,12 +538,19 @@ private fun PlanComparisonCard(isDark: Boolean) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 18.dp)
         ) {
-            // Header Row: Free | [Premium] aligned over status columns
+            // Header Row: "Choose your plan" | Free | [Premium]
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Spacer(modifier = Modifier.weight(1f))
+                Text(
+                    text = stringResource(id = R.string.paywall_choose_plan),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
 
                 Box(
                     modifier = Modifier.width(50.dp),
