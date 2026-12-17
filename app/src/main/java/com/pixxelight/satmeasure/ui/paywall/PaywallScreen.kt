@@ -7,22 +7,19 @@ import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
-import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.PaddingValues
+import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
-import androidx.compose.foundation.layout.width
-import androidx.compose.foundation.pager.HorizontalPager
-import androidx.compose.foundation.pager.rememberPagerState
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -31,6 +28,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -51,14 +49,12 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
-import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -75,9 +71,7 @@ import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.utils.HapticHelper
 import com.pixxelight.satmeasure.utils.findActivity
-import kotlinx.coroutines.launch
 import java.util.concurrent.TimeUnit
-import kotlin.math.absoluteValue
 
 private enum class PendingBillingAction {
     PURCHASE,
@@ -93,7 +87,6 @@ fun PaywallScreen(
 ) {
     val context = LocalContext.current
     val activity = context.findActivity()
-    val scope = rememberCoroutineScope()
 
     val uiState by viewModel.uiState.collectAsState()
     val entitlement by viewModel.entitlementState.collectAsState()
@@ -189,9 +182,6 @@ fun PaywallScreen(
         )
     }
 
-    // 2 Horizontal Cards: Page 0 = Free, Page 1 = Premium (opens directly on Premium with Free peeking left)
-    val pagerState = rememberPagerState(initialPage = 1, pageCount = { 2 })
-
     val selectedPriceText = when (uiState.selectedPlan) {
         PaywallPlanOption.MONTHLY -> "$monthlyPrice ${stringResource(id = R.string.period_short_month)}"
         PaywallPlanOption.YEARLY -> "$yearlyPrice ${stringResource(id = R.string.period_short_year)}"
@@ -271,7 +261,7 @@ fun PaywallScreen(
                     modifier = Modifier
                         .fillMaxWidth()
                         .navigationBarsPadding()
-                        .padding(horizontal = 24.dp, vertical = 14.dp),
+                        .padding(horizontal = 16.dp, vertical = 14.dp),
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
@@ -279,10 +269,6 @@ fun PaywallScreen(
                         Button(
                             onClick = {
                                 HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                                if (pagerState.currentPage != 1) {
-                                    scope.launch { pagerState.animateScrollToPage(1) }
-                                    return@Button
-                                }
                                 if (!viewModel.isOnline()) {
                                     showNoInternetDialog = true
                                 } else if (authState.currentUser == null) {
@@ -334,8 +320,8 @@ fun PaywallScreen(
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 14.dp, horizontal = 18.dp),
-                                horizontalArrangement = Arrangement.spacedBy(10.dp, Alignment.CenterHorizontally),
+                                    .padding(vertical = 14.dp, horizontal = 16.dp),
+                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
                                 verticalAlignment = Alignment.CenterVertically
                             ) {
                                 Icon(
@@ -361,172 +347,53 @@ fun PaywallScreen(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(padding)
-                .verticalScroll(rememberScrollState()),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .verticalScroll(rememberScrollState())
+                .padding(horizontal = 12.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.Center
         ) {
-            Spacer(modifier = Modifier.height(6.dp))
-
-            // Minimal Tier Switcher Pill synced with Horizontal 2-Card Pager
-            TierPillSwitcher(
-                selectedPage = pagerState.currentPage,
-                onSelectPage = { page ->
-                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                    scope.launch { pagerState.animateScrollToPage(page) }
-                }
-            )
-
-            Spacer(modifier = Modifier.height(20.dp))
-
-            // 2 Horizontal Cards: Free (Left) & Premium (Right, default focused)
-            HorizontalPager(
-                state = pagerState,
-                contentPadding = PaddingValues(horizontal = 24.dp),
-                pageSpacing = 14.dp,
-                verticalAlignment = Alignment.Top,
-                modifier = Modifier.fillMaxWidth()
-            ) { page ->
-                val pageOffset = ((pagerState.currentPage - page) + pagerState.currentPageOffsetFraction)
-                    .absoluteValue.coerceIn(0f, 1f)
-                val scale = 1f - (0.04f * pageOffset)
-                val alpha = 1f - (0.22f * pageOffset)
-
-                Box(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .graphicsLayer {
-                            scaleX = scale
-                            scaleY = scale
-                            this.alpha = alpha
-                        }
-                ) {
-                    if (page == 0) {
-                        FreeTierCard(
-                            price = freePrice,
-                            isCurrentPlan = !entitlement.isPro
-                        )
-                    } else {
-                        PremiumTierCard(
-                            isActive = entitlement.isPro,
-                            daysUntilExpiry = daysUntilExpiry,
-                            selectedPlan = uiState.selectedPlan,
-                            monthlyPrice = monthlyPrice,
-                            yearlyPrice = yearlyPrice,
-                            lifetimePrice = lifetimePrice,
-                            onSelectPlan = { option ->
-                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                viewModel.selectPlan(option)
-                            }
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(18.dp))
-
-            // Subtle page indicator dots
+            // Side-by-Side Comparison Row: Free (Left) vs Premium (Right)
             Row(
-                horizontalArrangement = Arrangement.spacedBy(8.dp),
-                verticalAlignment = Alignment.CenterVertically
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(IntrinsicSize.Max),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.Top
             ) {
-                repeat(2) { idx ->
-                    val active = pagerState.currentPage == idx
-                    Box(
-                        modifier = Modifier
-                            .height(6.dp)
-                            .width(if (active) 22.dp else 6.dp)
-                            .clip(CircleShape)
-                            .background(
-                                if (active) MaterialTheme.colorScheme.primary
-                                else MaterialTheme.colorScheme.outlineVariant
-                            )
-                    )
-                }
+                FreeComparisonCard(
+                    price = freePrice,
+                    isCurrentPlan = !entitlement.isPro,
+                    modifier = Modifier
+                        .weight(1f)
+                        .fillMaxHeight()
+                )
+
+                PremiumComparisonCard(
+                    isActive = entitlement.isPro,
+                    daysUntilExpiry = daysUntilExpiry,
+                    selectedPlan = uiState.selectedPlan,
+                    monthlyPrice = monthlyPrice,
+                    yearlyPrice = yearlyPrice,
+                    lifetimePrice = lifetimePrice,
+                    onSelectPlan = { option ->
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        viewModel.selectPlan(option)
+                    },
+                    modifier = Modifier
+                        .weight(1.12f)
+                        .fillMaxHeight()
+                )
             }
 
-            Spacer(modifier = Modifier.height(20.dp))
+            Spacer(modifier = Modifier.height(12.dp))
         }
     }
 }
 
 @Composable
-private fun TierPillSwitcher(
-    selectedPage: Int,
-    onSelectPage: (Int) -> Unit
-) {
-    Surface(
-        shape = CircleShape,
-        color = MaterialTheme.colorScheme.surfaceContainerHigh,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f))
-    ) {
-        Row(
-            modifier = Modifier.padding(4.dp),
-            horizontalArrangement = Arrangement.spacedBy(4.dp),
-            verticalAlignment = Alignment.CenterVertically
-        ) {
-            TierPillTab(
-                label = stringResource(id = R.string.plan_free_title),
-                selected = selectedPage == 0,
-                showCrown = false,
-                onClick = { onSelectPage(0) }
-            )
-            TierPillTab(
-                label = stringResource(id = R.string.title_satmeasure_pro),
-                selected = selectedPage == 1,
-                showCrown = true,
-                onClick = { onSelectPage(1) }
-            )
-        }
-    }
-}
-
-@Composable
-private fun TierPillTab(
-    label: String,
-    selected: Boolean,
-    showCrown: Boolean,
-    onClick: () -> Unit
-) {
-    val bg by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.surface else Color.Transparent,
-        animationSpec = tween(220, easing = FastOutSlowInEasing),
-        label = "tier_tab_bg"
-    )
-    val contentColor by animateColorAsState(
-        targetValue = if (selected) MaterialTheme.colorScheme.onSurface else MaterialTheme.colorScheme.onSurfaceVariant,
-        animationSpec = tween(220, easing = FastOutSlowInEasing),
-        label = "tier_tab_fg"
-    )
-
-    Row(
-        modifier = Modifier
-            .clip(CircleShape)
-            .background(bg)
-            .clickable(onClick = onClick)
-            .padding(horizontal = 20.dp, vertical = 9.dp),
-        horizontalArrangement = Arrangement.spacedBy(6.dp),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (showCrown) {
-            Icon(
-                imageVector = Icons.Rounded.WorkspacePremium,
-                contentDescription = null,
-                tint = if (selected) MaterialTheme.colorScheme.primary else contentColor,
-                modifier = Modifier.size(16.dp)
-            )
-        }
-        Text(
-            text = label,
-            style = MaterialTheme.typography.labelLarge,
-            fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-            color = contentColor
-        )
-    }
-}
-
-@Composable
-private fun FreeTierCard(
+private fun FreeComparisonCard(
     price: String,
-    isCurrentPlan: Boolean
+    isCurrentPlan: Boolean,
+    modifier: Modifier = Modifier
 ) {
     val includedPoints = listOf(
         R.string.free_point_measurements,
@@ -540,16 +407,17 @@ private fun FreeTierCard(
     )
 
     Surface(
-        shape = RoundedCornerShape(28.dp),
+        shape = RoundedCornerShape(22.dp),
         color = MaterialTheme.colorScheme.surfaceContainerLow,
         border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = Modifier.fillMaxWidth()
+        modifier = modifier
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(22.dp)
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 16.dp)
         ) {
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -557,9 +425,11 @@ private fun FreeTierCard(
             ) {
                 Text(
                     text = stringResource(id = R.string.plan_free_title),
-                    style = MaterialTheme.typography.headlineSmall,
+                    style = MaterialTheme.typography.titleMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
                 if (isCurrentPlan) {
@@ -569,30 +439,31 @@ private fun FreeTierCard(
                     ) {
                         Text(
                             text = stringResource(id = R.string.plan_current_badge),
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             fontWeight = FontWeight.SemiBold,
                             color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(14.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Clean price block matching height rhythm of Premium price strip
+            // Clean price area matched in height to the 3-tier selector on the Premium card
             Surface(
-                shape = RoundedCornerShape(16.dp),
+                shape = RoundedCornerShape(14.dp),
                 color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)),
-                modifier = Modifier.fillMaxWidth()
+                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(126.dp)
             ) {
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 16.dp, vertical = 18.dp),
-                    verticalAlignment = Alignment.Bottom,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp)
+                Column(
+                    modifier = Modifier.fillMaxSize(),
+                    verticalArrangement = Arrangement.Center,
+                    horizontalAlignment = Alignment.CenterHorizontally
                 ) {
                     Text(
                         text = price,
@@ -600,30 +471,31 @@ private fun FreeTierCard(
                         fontWeight = FontWeight.ExtraBold,
                         color = MaterialTheme.colorScheme.onSurface
                     )
+                    Spacer(modifier = Modifier.height(2.dp))
                     Text(
-                        text = stringResource(id = R.string.period_short_once),
-                        style = MaterialTheme.typography.labelMedium,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        modifier = Modifier.padding(bottom = 4.dp)
+                        text = stringResource(id = R.string.plan_free_title),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
                     )
                 }
             }
 
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 18.dp),
+                modifier = Modifier.padding(vertical = 14.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            // Title-only points
+            Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 includedPoints.forEach { resId ->
-                    BenefitPointRow(
+                    CompactBenefitRow(
                         title = stringResource(id = resId),
                         included = true,
                         emphasized = false
                     )
                 }
                 limitedPoints.forEach { resId ->
-                    BenefitPointRow(
+                    CompactBenefitRow(
                         title = stringResource(id = resId),
                         included = false,
                         emphasized = false
@@ -635,14 +507,15 @@ private fun FreeTierCard(
 }
 
 @Composable
-private fun PremiumTierCard(
+private fun PremiumComparisonCard(
     isActive: Boolean,
     daysUntilExpiry: Long?,
     selectedPlan: PaywallPlanOption,
     monthlyPrice: String,
     yearlyPrice: String,
     lifetimePrice: String,
-    onSelectPlan: (PaywallPlanOption) -> Unit
+    onSelectPlan: (PaywallPlanOption) -> Unit,
+    modifier: Modifier = Modifier
 ) {
     val premiumPoints = listOf(
         R.string.premium_point_ad_free,
@@ -657,32 +530,31 @@ private fun PremiumTierCard(
     val tertiary = MaterialTheme.colorScheme.tertiary
     val cardBorder = Brush.linearGradient(
         colors = listOf(
-            primary.copy(alpha = 0.75f),
-            tertiary.copy(alpha = 0.45f),
-            primary.copy(alpha = 0.25f)
+            primary.copy(alpha = 0.85f),
+            tertiary.copy(alpha = 0.5f),
+            primary.copy(alpha = 0.3f)
         )
     )
     val cardGlow = Brush.verticalGradient(
         colors = listOf(
-            primary.copy(alpha = 0.09f),
+            primary.copy(alpha = 0.1f),
             Color.Transparent
         )
     )
 
     Box(
-        modifier = Modifier
-            .fillMaxWidth()
-            .clip(RoundedCornerShape(28.dp))
+        modifier = modifier
+            .clip(RoundedCornerShape(22.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
             .background(cardGlow)
-            .border(width = 1.5.dp, brush = cardBorder, shape = RoundedCornerShape(28.dp))
+            .border(width = 1.5.dp, brush = cardBorder, shape = RoundedCornerShape(22.dp))
     ) {
         Column(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(22.dp)
+                .fillMaxSize()
+                .padding(horizontal = 12.dp, vertical = 16.dp)
         ) {
-            // Premium Header Row
+            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -690,27 +562,22 @@ private fun PremiumTierCard(
             ) {
                 Row(
                     verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                    modifier = Modifier.weight(1f)
                 ) {
-                    Box(
-                        modifier = Modifier
-                            .size(34.dp)
-                            .clip(RoundedCornerShape(10.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.WorkspacePremium,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(20.dp)
-                        )
-                    }
+                    Icon(
+                        imageVector = Icons.Rounded.WorkspacePremium,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(18.dp)
+                    )
                     Text(
                         text = stringResource(id = R.string.title_satmeasure_pro),
-                        style = MaterialTheme.typography.headlineSmall,
+                        style = MaterialTheme.typography.titleMedium,
                         fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
+                        color = MaterialTheme.colorScheme.onSurface,
+                        maxLines = 1,
+                        overflow = TextOverflow.Ellipsis
                     )
                 }
 
@@ -725,45 +592,48 @@ private fun PremiumTierCard(
                             } else {
                                 stringResource(id = R.string.plan_active_badge)
                             },
-                            style = MaterialTheme.typography.labelSmall,
+                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 12.dp, vertical = 5.dp)
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
                 }
             }
 
-            Spacer(modifier = Modifier.height(16.dp))
+            Spacer(modifier = Modifier.height(12.dp))
 
-            // Compact 3-Option Price Row inside Premium Card (Monthly / Yearly / Lifetime)
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.spacedBy(8.dp)
+            // Compact 3-Plan Price Stack inside Premium Card (Monthly · Yearly · Lifetime)
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(126.dp),
+                verticalArrangement = Arrangement.spacedBy(6.dp)
             ) {
-                CompactPriceTile(
+                MiniPriceRowPill(
                     label = stringResource(id = R.string.plan_pro_monthly),
                     price = monthlyPrice,
                     period = stringResource(id = R.string.period_short_month),
-                    tag = null,
+                    isBest = false,
                     selected = selectedPlan == PaywallPlanOption.MONTHLY,
                     onClick = { onSelectPlan(PaywallPlanOption.MONTHLY) },
                     modifier = Modifier.weight(1f)
                 )
-                CompactPriceTile(
+                MiniPriceRowPill(
                     label = stringResource(id = R.string.plan_pro_yearly),
                     price = yearlyPrice,
                     period = stringResource(id = R.string.period_short_year),
-                    tag = stringResource(id = R.string.plan_best_tag),
+                    isBest = true,
                     selected = selectedPlan == PaywallPlanOption.YEARLY,
                     onClick = { onSelectPlan(PaywallPlanOption.YEARLY) },
                     modifier = Modifier.weight(1f)
                 )
-                CompactPriceTile(
+                MiniPriceRowPill(
                     label = stringResource(id = R.string.plan_pro_lifetime),
                     price = lifetimePrice,
-                    period = stringResource(id = R.string.period_short_once),
-                    tag = null,
+                    period = "",
+                    isBest = false,
                     selected = selectedPlan == PaywallPlanOption.LIFETIME,
                     onClick = { onSelectPlan(PaywallPlanOption.LIFETIME) },
                     modifier = Modifier.weight(1f)
@@ -771,14 +641,14 @@ private fun PremiumTierCard(
             }
 
             HorizontalDivider(
-                modifier = Modifier.padding(vertical = 18.dp),
+                modifier = Modifier.padding(vertical = 14.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             )
 
-            // Title-only Benefit Points
-            Column(verticalArrangement = Arrangement.spacedBy(13.dp)) {
+            // Title-only benefit points
+            Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
                 premiumPoints.forEach { resId ->
-                    BenefitPointRow(
+                    CompactBenefitRow(
                         title = stringResource(id = resId),
                         included = true,
                         emphasized = true
@@ -790,118 +660,114 @@ private fun PremiumTierCard(
 }
 
 @Composable
-private fun CompactPriceTile(
+private fun MiniPriceRowPill(
     label: String,
     price: String,
     period: String,
-    tag: String?,
+    isBest: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
     val bgColor by animateColorAsState(
         targetValue = if (selected) {
-            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.7f)
+            MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
         } else {
             MaterialTheme.colorScheme.surface
         },
-        animationSpec = tween(200, easing = FastOutSlowInEasing),
-        label = "price_tile_bg"
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "mini_price_bg"
     )
     val borderColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primary
         } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
+            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
         },
-        animationSpec = tween(200, easing = FastOutSlowInEasing),
-        label = "price_tile_border"
+        animationSpec = tween(180, easing = FastOutSlowInEasing),
+        label = "mini_price_border"
     )
 
     Surface(
         onClick = onClick,
-        shape = RoundedCornerShape(16.dp),
+        shape = RoundedCornerShape(11.dp),
         color = bgColor,
-        border = BorderStroke(if (selected) 1.8.dp else 1.dp, borderColor),
-        modifier = modifier
+        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
+        modifier = modifier.fillMaxWidth()
     ) {
-        Column(
+        Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 6.dp, vertical = 10.dp),
-            horizontalAlignment = Alignment.CenterHorizontally
+                .fillMaxSize()
+                .padding(horizontal = 9.dp),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
         ) {
-            if (tag != null) {
-                Surface(
-                    shape = CircleShape,
-                    color = MaterialTheme.colorScheme.primary
-                ) {
-                    Text(
-                        text = tag,
-                        style = MaterialTheme.typography.labelSmall.copy(
-                            fontSize = 9.sp,
-                            letterSpacing = 0.6.sp
-                        ),
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onPrimary,
-                        maxLines = 1,
-                        modifier = Modifier.padding(horizontal = 7.dp, vertical = 2.dp)
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(3.dp),
+                modifier = Modifier.weight(1f)
+            ) {
+                if (isBest) {
+                    Icon(
+                        imageVector = Icons.Rounded.Star,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.primary,
+                        modifier = Modifier.size(11.dp)
                     )
                 }
-            } else {
-                Spacer(modifier = Modifier.height(17.dp))
+                Text(
+                    text = label,
+                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
+                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
-            Spacer(modifier = Modifier.height(6.dp))
-
-            Text(
-                text = label,
-                style = MaterialTheme.typography.labelSmall,
-                fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
-                color = if (selected) {
-                    MaterialTheme.colorScheme.onPrimaryContainer
-                } else {
-                    MaterialTheme.colorScheme.onSurfaceVariant
-                },
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Spacer(modifier = Modifier.height(4.dp))
-
-            Text(
-                text = price,
-                style = MaterialTheme.typography.titleMedium,
-                fontWeight = FontWeight.ExtraBold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
-            )
-
-            Text(
-                text = period,
-                style = MaterialTheme.typography.labelSmall.copy(fontSize = 10.sp),
-                color = MaterialTheme.colorScheme.onSurfaceVariant,
-                maxLines = 1
-            )
+            Row(
+                verticalAlignment = Alignment.Bottom,
+                horizontalArrangement = Arrangement.spacedBy(1.dp)
+            ) {
+                Text(
+                    text = price,
+                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
+                    fontWeight = FontWeight.ExtraBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
+                )
+                if (period.isNotEmpty()) {
+                    Text(
+                        text = period,
+                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                        color = MaterialTheme.colorScheme.onSurfaceVariant,
+                        maxLines = 1
+                    )
+                }
+            }
         }
     }
 }
 
 @Composable
-private fun BenefitPointRow(
+private fun CompactBenefitRow(
     title: String,
     included: Boolean,
     emphasized: Boolean
 ) {
     Row(
         modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.CenterVertically,
-        horizontalArrangement = Arrangement.spacedBy(12.dp)
+        verticalAlignment = Alignment.Top,
+        horizontalArrangement = Arrangement.spacedBy(7.dp)
     ) {
         Box(
             modifier = Modifier
-                .size(22.dp)
+                .padding(top = 1.dp)
+                .size(16.dp)
                 .clip(CircleShape)
                 .background(
                     when {
@@ -920,20 +786,23 @@ private fun BenefitPointRow(
                     included -> MaterialTheme.colorScheme.onSurfaceVariant
                     else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                 },
-                modifier = Modifier.size(14.dp)
+                modifier = Modifier.size(11.dp)
             )
         }
 
         Text(
             text = title,
-            style = MaterialTheme.typography.bodyMedium,
+            style = MaterialTheme.typography.bodySmall.copy(
+                fontSize = 11.5.sp,
+                lineHeight = 15.5.sp
+            ),
             fontWeight = if (included && emphasized) FontWeight.Medium else FontWeight.Normal,
             color = if (included) {
                 MaterialTheme.colorScheme.onSurface
             } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f)
+                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
             },
-            maxLines = 1,
+            maxLines = 2,
             overflow = TextOverflow.Ellipsis
         )
     }
