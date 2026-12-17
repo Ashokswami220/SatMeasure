@@ -126,7 +126,7 @@ fun BusinessProfileSettingsCard(
                             color = MaterialTheme.colorScheme.primary
                         ) {
                             Text(
-                                text = "PRO",
+                                text = stringResource(id = R.string.title_satmeasure_pro).uppercase(),
                                 style = MaterialTheme.typography.labelSmall,
                                 fontWeight = FontWeight.Bold,
                                 color = MaterialTheme.colorScheme.onPrimary,
