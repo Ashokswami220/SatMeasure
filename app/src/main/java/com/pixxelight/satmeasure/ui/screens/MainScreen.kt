@@ -94,6 +94,7 @@ fun MainScreen(
     val density = LocalDensity.current
     val authState by authViewModel.uiState.collectAsState()
     val mapUiState by mapViewModel.uiState.collectAsState()
+    val entitlementState by mapViewModel.entitlementState.collectAsState()
     val isLoadingAd by mapViewModel.isLoadingAd.collectAsState()
 
     val msgPdfExportedSuccessfully = stringResource(R.string.msg_pdf_exported_successfully)
@@ -368,6 +369,8 @@ fun MainScreen(
             AppSidebar(
                 currentRoute = currentRoute,
                 authViewModel = authViewModel,
+                isPremium = entitlementState.isPro,
+                isDrawerVisible = drawerState.isOpen || drawerState.isAnimationRunning,
                 onMenuSelect = { route ->
                     scope.launch {
                         drawerState.close()

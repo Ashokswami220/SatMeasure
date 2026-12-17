@@ -3,8 +3,16 @@ package com.pixxelight.satmeasure.ui.components.sheets
 import android.content.Intent
 import android.content.res.Configuration
 import android.widget.Toast
+import androidx.compose.animation.core.LinearEasing
+import androidx.compose.animation.core.RepeatMode
+import androidx.compose.animation.core.animateFloat
+import androidx.compose.animation.core.infiniteRepeatable
+import androidx.compose.animation.core.rememberInfiniteTransition
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -45,9 +53,21 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.draw.drawWithContent
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.BlendMode
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.CompositingStrategy
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -59,11 +79,16 @@ import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.navigation.SatMesRoutes
 import com.pixxelight.satmeasure.utils.HapticHelper
+import kotlin.math.PI
+import kotlin.math.cos
+import kotlin.math.sin
 
 @Composable
 fun AppSidebar(
     currentRoute: String,
     authViewModel: AuthViewModel,
+    isPremium: Boolean = false,
+    isDrawerVisible: Boolean = true,
     onMenuSelect: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -124,13 +149,27 @@ fun AppSidebar(
                     )
                 }
 
-                Text(
-                    text = "SatMeasure",
-                    style = MaterialTheme.typography.titleLarge,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    modifier = titlePadding
-                )
+                if (isPremium) {
+                    PremiumWarpTitle(
+                        text = stringResource(id = R.string.title_satmeasure_pro).uppercase(),
+                        animate = isDrawerVisible,
+                        modifier = titlePadding.clickable(
+                            interactionSource = remember { MutableInteractionSource() },
+                            indication = null
+                        ) {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            onMenuSelect(SatMesRoutes.PAYWALL)
+                        }
+                    )
+                } else {
+                    Text(
+                        text = "SatMeasure",
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        modifier = titlePadding
+                    )
+                }
 
                 HorizontalDivider()
 
@@ -439,4 +478,151 @@ fun AppSidebar(
             )
         }
     }
+}
+
+/**
+ * WARP-inspired living text-mask header for Premium members.
+ * Renders flowing satellite-terrain contour ribbons, topographic bands, and an orbital light sweep
+ * masked strictly inside the bold letterforms via [BlendMode.SrcIn].
+ */
+@Composable
+private fun PremiumWarpTitle(
+    text: String,
+    animate: Boolean,
+    modifier: Modifier = Modifier
+) {
+    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
+
+    // Pause infinite animations when sidebar drawer is closed to save battery
+    val phase: Float = if (animate) {
+        val transition = rememberInfiniteTransition(label = "premium_warp_text")
+        val p by transition.animateFloat(
+            initialValue = 0f,
+            targetValue = 1f,
+            animationSpec = infiniteRepeatable(
+                animation = tween(durationMillis = 4400, easing = LinearEasing),
+                repeatMode = RepeatMode.Restart
+            ),
+            label = "warp_phase"
+        )
+        p
+    } else {
+        0.15f
+    }
+
+    // Satellite-Earth & Topographic Survey palette adapted cleanly for Light & Dark themes
+    val deepEmerald = if (isDark) Color(0xFF059669) else Color(0xFF065F46)
+    val lushField = if (isDark) Color(0xFF34D399) else Color(0xFF10B981)
+    val orbitalTeal = if (isDark) Color(0xFF22D3EE) else Color(0xFF0284C7)
+    val harvestGold = if (isDark) Color(0xFFFBBF24) else Color(0xFFD97706)
+    val brightHighlight = if (isDark) Color(0xFFA7F3D0) else Color(0xFFFEF08A)
+
+    val ribbonPath1 = remember { Path() }
+    val ribbonPath2 = remember { Path() }
+    val contourLinePath = remember { Path() }
+
+    Text(
+        text = text,
+        style = MaterialTheme.typography.headlineSmall.copy(
+            fontSize = 25.sp,
+            fontWeight = FontWeight.Black,
+            letterSpacing = 1.6.sp
+        ),
+        color = Color.White,
+        maxLines = 1,
+        modifier = modifier
+            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
+            .drawWithContent {
+                // 1. Draw crisp bold letterforms into offscreen alpha mask
+                drawContent()
+
+                val w = size.width.coerceAtLeast(1f)
+                val h = size.height.coerceAtLeast(1f)
+                val angle = phase * 2f * PI.toFloat()
+
+                // 2. Flowing base satellite-terrain diagonal gradient masked inside text
+                val shiftX = phase * w * 2f
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            deepEmerald,
+                            orbitalTeal,
+                            lushField,
+                            harvestGold,
+                            deepEmerald,
+                            orbitalTeal,
+                            lushField
+                        ),
+                        start = Offset(shiftX - w * 2f, 0f),
+                        end = Offset(shiftX + w * 0.4f, h * 1.15f)
+                    ),
+                    blendMode = BlendMode.SrcAtop
+                )
+
+                // 3. Swirling curved terrain ribbon #1 (vivid emerald-cyan fluid wave)
+                ribbonPath1.reset()
+                val drift1 = (phase * w * 1.6f) % (w * 1.6f) - w * 0.4f
+                val waveY1 = h * (0.38f + 0.16f * sin(angle))
+                ribbonPath1.moveTo(-w * 0.2f, waveY1)
+                ribbonPath1.cubicTo(
+                    drift1, h * (0.05f + 0.25f * cos(angle)),
+                    drift1 + w * 0.45f, h * (0.95f - 0.22f * sin(angle)),
+                    w * 1.25f, h * (0.35f + 0.2f * cos(angle))
+                )
+                drawPath(
+                    path = ribbonPath1,
+                    color = orbitalTeal.copy(alpha = 0.78f),
+                    style = Stroke(width = h * 0.42f, cap = StrokeCap.Round),
+                    blendMode = BlendMode.SrcAtop
+                )
+
+                // 4. Swirling curved terrain ribbon #2 (warm sunlit gold land contour band)
+                ribbonPath2.reset()
+                val drift2 = ((1f - phase) * w * 1.5f) - w * 0.25f
+                val waveY2 = h * (0.72f + 0.18f * cos(angle))
+                ribbonPath2.moveTo(-w * 0.15f, waveY2)
+                ribbonPath2.cubicTo(
+                    drift2, h * (0.95f - 0.3f * sin(angle)),
+                    drift2 + w * 0.38f, h * (0.05f + 0.22f * cos(angle)),
+                    w * 1.2f, h * (0.68f - 0.2f * sin(angle))
+                )
+                drawPath(
+                    path = ribbonPath2,
+                    color = harvestGold.copy(alpha = 0.72f),
+                    style = Stroke(width = h * 0.32f, cap = StrokeCap.Round),
+                    blendMode = BlendMode.SrcAtop
+                )
+
+                // 5. Crisp bright topographic survey contour line gliding inside letters
+                contourLinePath.reset()
+                val contourY = h * (0.5f + 0.22f * sin(angle + 1.1f))
+                contourLinePath.moveTo(-w * 0.1f, contourY)
+                contourLinePath.cubicTo(
+                    w * 0.3f, h * (0.15f + 0.28f * cos(angle)),
+                    w * 0.7f, h * (0.85f - 0.28f * sin(angle)),
+                    w * 1.15f, h * (0.45f + 0.22f * cos(angle))
+                )
+                drawPath(
+                    path = contourLinePath,
+                    color = brightHighlight.copy(alpha = 0.55f),
+                    style = Stroke(width = h * 0.09f, cap = StrokeCap.Round),
+                    blendMode = BlendMode.SrcAtop
+                )
+
+                // 6. Diagonal orbital satellite light-sweep shimmer
+                val sweepCenter = (phase * 1.8f - 0.4f) * w
+                drawRect(
+                    brush = Brush.linearGradient(
+                        colors = listOf(
+                            Color.Transparent,
+                            Color.White.copy(alpha = if (isDark) 0.50f else 0.38f),
+                            Color.Transparent
+                        ),
+                        start = Offset(sweepCenter - h * 0.8f, 0f),
+                        end = Offset(sweepCenter + h * 0.8f, h)
+                    ),
+                    blendMode = BlendMode.SrcAtop
+                )
+            }
+    )
 }
