@@ -58,8 +58,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
@@ -364,8 +362,8 @@ fun PaywallScreen(
                 .padding(horizontal = 16.dp, vertical = 12.dp),
             verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            // 1. Clean Comparison Table Card: Icon + Feature Title vs Free & Premium columns
-            PlanComparisonTableCard()
+            // 1. Open Comparison Table directly on screen background (no enclosing card)
+            PlanComparisonTable()
 
             // 2. Three Horizontal Premium Plan Cards Below (Monthly · Yearly popped out · Lifetime)
             Row(
@@ -419,7 +417,7 @@ fun PaywallScreen(
 }
 
 @Composable
-private fun PlanComparisonTableCard() {
+private fun PlanComparisonTable() {
     val rows = remember {
         listOf(
             PlanComparisonRow(
@@ -461,128 +459,107 @@ private fun PlanComparisonTableCard() {
         )
     }
 
-    val primary = MaterialTheme.colorScheme.primary
-    val subtleGlow = Brush.verticalGradient(
-        colors = listOf(
-            Color.Transparent,
-            primary.copy(alpha = 0.06f)
-        )
-    )
-
-    Box(
+    Column(
         modifier = Modifier
             .fillMaxWidth()
-            .clip(RoundedCornerShape(24.dp))
-            .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .background(subtleGlow)
-            .border(
-                width = 1.dp,
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
-                shape = RoundedCornerShape(24.dp)
-            )
+            .padding(horizontal = 4.dp, vertical = 4.dp)
     ) {
-        Column(
-            modifier = Modifier
-                .fillMaxWidth()
-                .padding(horizontal = 16.dp, vertical = 18.dp)
+        // Header Row: "Choose your plan" | Free | [Premium]
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically
         ) {
-            // Header Row: "Choose your plan" | Free | [Premium]
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                verticalAlignment = Alignment.CenterVertically
+            Text(
+                text = stringResource(id = R.string.paywall_choose_plan),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis,
+                modifier = Modifier.weight(1f)
+            )
+
+            Box(
+                modifier = Modifier.width(52.dp),
+                contentAlignment = Alignment.Center
             ) {
                 Text(
-                    text = stringResource(id = R.string.paywall_choose_plan),
+                    text = stringResource(id = R.string.plan_free_title),
                     style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1
                 )
-
-                Box(
-                    modifier = Modifier.width(52.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Text(
-                        text = stringResource(id = R.string.plan_free_title),
-                        style = MaterialTheme.typography.labelLarge,
-                        fontWeight = FontWeight.SemiBold,
-                        color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1
-                    )
-                }
-
-                Spacer(modifier = Modifier.width(8.dp))
-
-                Box(
-                    modifier = Modifier.width(78.dp),
-                    contentAlignment = Alignment.Center
-                ) {
-                    Surface(
-                        shape = RoundedCornerShape(10.dp),
-                        color = MaterialTheme.colorScheme.primaryContainer
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.title_satmeasure_pro),
-                            style = MaterialTheme.typography.labelMedium,
-                            fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimaryContainer,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
-                        )
-                    }
-                }
             }
 
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 14.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
-            )
+            Spacer(modifier = Modifier.width(8.dp))
 
-            // Feature Rows
-            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                rows.forEach { row ->
+            Box(
+                modifier = Modifier.width(78.dp),
+                contentAlignment = Alignment.Center
+            ) {
+                Surface(
+                    shape = RoundedCornerShape(10.dp),
+                    color = MaterialTheme.colorScheme.primaryContainer
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.title_satmeasure_pro),
+                        style = MaterialTheme.typography.labelMedium,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onPrimaryContainer,
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
+                    )
+                }
+            }
+        }
+
+        HorizontalDivider(
+            modifier = Modifier.padding(vertical = 14.dp),
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+        )
+
+        // Feature Rows
+        Column(verticalArrangement = Arrangement.spacedBy(18.dp)) {
+            rows.forEach { row ->
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
                     Row(
-                        modifier = Modifier.fillMaxWidth(),
-                        verticalAlignment = Alignment.CenterVertically
+                        modifier = Modifier.weight(1f),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(12.dp)
                     ) {
-                        Row(
-                            modifier = Modifier.weight(1f),
-                            verticalAlignment = Alignment.CenterVertically,
-                            horizontalArrangement = Arrangement.spacedBy(12.dp)
-                        ) {
-                            Icon(
-                                imageVector = row.icon,
-                                contentDescription = null,
-                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
-                                modifier = Modifier.size(21.dp)
-                            )
-                            Text(
-                                text = stringResource(id = row.titleRes),
-                                style = MaterialTheme.typography.bodyMedium,
-                                fontWeight = FontWeight.Medium,
-                                color = MaterialTheme.colorScheme.onSurface,
-                                maxLines = 2,
-                                overflow = TextOverflow.Ellipsis
-                            )
-                        }
+                        Icon(
+                            imageVector = row.icon,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                            modifier = Modifier.size(22.dp)
+                        )
+                        Text(
+                            text = stringResource(id = row.titleRes),
+                            style = MaterialTheme.typography.bodyMedium,
+                            fontWeight = FontWeight.Medium,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            maxLines = 2,
+                            overflow = TextOverflow.Ellipsis
+                        )
+                    }
 
-                        Box(
-                            modifier = Modifier.width(52.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            PlanStatusCircle(included = row.includedInFree)
-                        }
+                    Box(
+                        modifier = Modifier.width(52.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PlanStatusCircle(included = row.includedInFree)
+                    }
 
-                        Spacer(modifier = Modifier.width(8.dp))
+                    Spacer(modifier = Modifier.width(8.dp))
 
-                        Box(
-                            modifier = Modifier.width(78.dp),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            PlanStatusCircle(included = row.includedInPremium)
-                        }
+                    Box(
+                        modifier = Modifier.width(78.dp),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        PlanStatusCircle(included = row.includedInPremium)
                     }
                 }
             }
@@ -597,13 +574,13 @@ private fun PlanStatusCircle(included: Boolean) {
             modifier = Modifier
                 .size(24.dp)
                 .clip(CircleShape)
-                .background(Color(0xFF2EB85C)),
+                .background(MaterialTheme.colorScheme.primary),
             contentAlignment = Alignment.Center
         ) {
             Icon(
                 imageVector = Icons.Rounded.Check,
                 contentDescription = null,
-                tint = Color.White,
+                tint = MaterialTheme.colorScheme.onPrimary,
                 modifier = Modifier.size(15.dp)
             )
         }
