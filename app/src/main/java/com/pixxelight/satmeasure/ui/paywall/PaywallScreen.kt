@@ -3,6 +3,7 @@ package com.pixxelight.satmeasure.ui.paywall
 import android.widget.Toast
 import androidx.compose.animation.animateColorAsState
 import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
@@ -28,7 +29,6 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.Star
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
@@ -55,6 +55,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -97,7 +98,6 @@ fun PaywallScreen(
     var showNoInternetDialog by remember { mutableStateOf(false) }
 
     val isIndia = uiState.isIndiaRegion
-    val freePrice = if (isIndia) "₹0" else "$0"
     val monthlyPrice = offerings.monthlyPackage?.product?.price?.formatted
         ?: if (isIndia) "₹39" else "$1.99"
     val yearlyPrice = offerings.yearlyPackage?.product?.price?.formatted
@@ -348,51 +348,87 @@ fun PaywallScreen(
                 .fillMaxSize()
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
-                .padding(horizontal = 12.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.Center
+                .padding(horizontal = 16.dp, vertical = 12.dp),
+            verticalArrangement = Arrangement.spacedBy(20.dp)
         ) {
-            // Side-by-Side Comparison Row: Free (Left) vs Premium (Right)
+            // 1. Side-by-Side Comparison Cards: Free (Left) vs Premium (Right) — clean headers + points only
             Row(
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                horizontalArrangement = Arrangement.spacedBy(12.dp),
                 verticalAlignment = Alignment.Top
             ) {
-                FreeComparisonCard(
-                    price = freePrice,
-                    isCurrentPlan = !entitlement.isPro,
+                FreeCompareCard(
                     modifier = Modifier
                         .weight(1f)
                         .fillMaxHeight()
                 )
 
-                PremiumComparisonCard(
+                PremiumCompareCard(
                     isActive = entitlement.isPro,
                     daysUntilExpiry = daysUntilExpiry,
-                    selectedPlan = uiState.selectedPlan,
-                    monthlyPrice = monthlyPrice,
-                    yearlyPrice = yearlyPrice,
-                    lifetimePrice = lifetimePrice,
-                    onSelectPlan = { option ->
-                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                        viewModel.selectPlan(option)
-                    },
                     modifier = Modifier
-                        .weight(1.12f)
+                        .weight(1f)
                         .fillMaxHeight()
                 )
             }
 
-            Spacer(modifier = Modifier.height(12.dp))
+            // 2. Three Horizontal Premium Plan Cards Below (Monthly · Yearly popped out · Lifetime)
+            if (canRenewOrUpgrade) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.spacedBy(10.dp),
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    PlanPackCard(
+                        title = stringResource(id = R.string.plan_pro_monthly),
+                        price = monthlyPrice,
+                        period = stringResource(id = R.string.period_short_month),
+                        isRecommended = false,
+                        selected = uiState.selectedPlan == PaywallPlanOption.MONTHLY,
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            viewModel.selectPlan(PaywallPlanOption.MONTHLY)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+
+                    PlanPackCard(
+                        title = stringResource(id = R.string.plan_pro_yearly),
+                        price = yearlyPrice,
+                        period = stringResource(id = R.string.period_short_year),
+                        isRecommended = true,
+                        selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            viewModel.selectPlan(PaywallPlanOption.YEARLY)
+                        },
+                        modifier = Modifier.weight(1.14f)
+                    )
+
+                    PlanPackCard(
+                        title = stringResource(id = R.string.plan_pro_lifetime),
+                        price = lifetimePrice,
+                        period = stringResource(id = R.string.period_short_once),
+                        isRecommended = false,
+                        selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            viewModel.selectPlan(PaywallPlanOption.LIFETIME)
+                        },
+                        modifier = Modifier.weight(1f)
+                    )
+                }
+            }
+
+            Spacer(modifier = Modifier.height(6.dp))
         }
     }
 }
 
 @Composable
-private fun FreeComparisonCard(
-    price: String,
-    isCurrentPlan: Boolean,
+private fun FreeCompareCard(
     modifier: Modifier = Modifier
 ) {
     val includedPoints = listOf(
@@ -415,87 +451,32 @@ private fun FreeComparisonCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 16.dp)
+                .padding(horizontal = 14.dp, vertical = 18.dp)
         ) {
-            // Header
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                Text(
-                    text = stringResource(id = R.string.plan_free_title),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurface,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis
-                )
-
-                if (isCurrentPlan) {
-                    Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.surfaceContainerHighest
-                    ) {
-                        Text(
-                            text = stringResource(id = R.string.plan_current_badge),
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                            fontWeight = FontWeight.SemiBold,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            maxLines = 1,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
-                        )
-                    }
-                }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Clean price area matched in height to the 3-tier selector on the Premium card
-            Surface(
-                shape = RoundedCornerShape(14.dp),
-                color = MaterialTheme.colorScheme.surfaceContainer,
-                border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)),
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(126.dp)
-            ) {
-                Column(
-                    modifier = Modifier.fillMaxSize(),
-                    verticalArrangement = Arrangement.Center,
-                    horizontalAlignment = Alignment.CenterHorizontally
-                ) {
-                    Text(
-                        text = price,
-                        style = MaterialTheme.typography.headlineMedium,
-                        fontWeight = FontWeight.ExtraBold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                    Spacer(modifier = Modifier.height(2.dp))
-                    Text(
-                        text = stringResource(id = R.string.plan_free_title),
-                        style = MaterialTheme.typography.labelSmall,
-                        color = MaterialTheme.colorScheme.onSurfaceVariant
-                    )
-                }
-            }
+            Text(
+                text = stringResource(id = R.string.plan_free_title),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                maxLines = 1,
+                overflow = TextOverflow.Ellipsis
+            )
 
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 14.dp),
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             )
 
-            // Title-only points
-            Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 includedPoints.forEach { resId ->
-                    CompactBenefitRow(
+                    ComparePointRow(
                         title = stringResource(id = resId),
                         included = true,
                         emphasized = false
                     )
                 }
                 limitedPoints.forEach { resId ->
-                    CompactBenefitRow(
+                    ComparePointRow(
                         title = stringResource(id = resId),
                         included = false,
                         emphasized = false
@@ -507,14 +488,9 @@ private fun FreeComparisonCard(
 }
 
 @Composable
-private fun PremiumComparisonCard(
+private fun PremiumCompareCard(
     isActive: Boolean,
     daysUntilExpiry: Long?,
-    selectedPlan: PaywallPlanOption,
-    monthlyPrice: String,
-    yearlyPrice: String,
-    lifetimePrice: String,
-    onSelectPlan: (PaywallPlanOption) -> Unit,
     modifier: Modifier = Modifier
 ) {
     val premiumPoints = listOf(
@@ -531,8 +507,8 @@ private fun PremiumComparisonCard(
     val cardBorder = Brush.linearGradient(
         colors = listOf(
             primary.copy(alpha = 0.85f),
-            tertiary.copy(alpha = 0.5f),
-            primary.copy(alpha = 0.3f)
+            tertiary.copy(alpha = 0.45f),
+            primary.copy(alpha = 0.25f)
         )
     )
     val cardGlow = Brush.verticalGradient(
@@ -552,9 +528,8 @@ private fun PremiumComparisonCard(
         Column(
             modifier = Modifier
                 .fillMaxSize()
-                .padding(horizontal = 12.dp, vertical = 16.dp)
+                .padding(horizontal = 14.dp, vertical = 18.dp)
         ) {
-            // Header
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 horizontalArrangement = Arrangement.SpaceBetween,
@@ -569,11 +544,11 @@ private fun PremiumComparisonCard(
                         imageVector = Icons.Rounded.WorkspacePremium,
                         contentDescription = null,
                         tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(18.dp)
+                        modifier = Modifier.size(20.dp)
                     )
                     Text(
                         text = stringResource(id = R.string.title_satmeasure_pro),
-                        style = MaterialTheme.typography.titleMedium,
+                        style = MaterialTheme.typography.titleLarge,
                         fontWeight = FontWeight.Bold,
                         color = MaterialTheme.colorScheme.onSurface,
                         maxLines = 1,
@@ -595,49 +570,10 @@ private fun PremiumComparisonCard(
                             style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
                             fontWeight = FontWeight.Bold,
                             color = MaterialTheme.colorScheme.onPrimary,
-                            maxLines = 1,
                             modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
                         )
                     }
                 }
-            }
-
-            Spacer(modifier = Modifier.height(12.dp))
-
-            // Compact 3-Plan Price Stack inside Premium Card (Monthly · Yearly · Lifetime)
-            Column(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(126.dp),
-                verticalArrangement = Arrangement.spacedBy(6.dp)
-            ) {
-                MiniPriceRowPill(
-                    label = stringResource(id = R.string.plan_pro_monthly),
-                    price = monthlyPrice,
-                    period = stringResource(id = R.string.period_short_month),
-                    isBest = false,
-                    selected = selectedPlan == PaywallPlanOption.MONTHLY,
-                    onClick = { onSelectPlan(PaywallPlanOption.MONTHLY) },
-                    modifier = Modifier.weight(1f)
-                )
-                MiniPriceRowPill(
-                    label = stringResource(id = R.string.plan_pro_yearly),
-                    price = yearlyPrice,
-                    period = stringResource(id = R.string.period_short_year),
-                    isBest = true,
-                    selected = selectedPlan == PaywallPlanOption.YEARLY,
-                    onClick = { onSelectPlan(PaywallPlanOption.YEARLY) },
-                    modifier = Modifier.weight(1f)
-                )
-                MiniPriceRowPill(
-                    label = stringResource(id = R.string.plan_pro_lifetime),
-                    price = lifetimePrice,
-                    period = "",
-                    isBest = false,
-                    selected = selectedPlan == PaywallPlanOption.LIFETIME,
-                    onClick = { onSelectPlan(PaywallPlanOption.LIFETIME) },
-                    modifier = Modifier.weight(1f)
-                )
             }
 
             HorizontalDivider(
@@ -645,10 +581,9 @@ private fun PremiumComparisonCard(
                 color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
             )
 
-            // Title-only benefit points
-            Column(verticalArrangement = Arrangement.spacedBy(11.dp)) {
+            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 premiumPoints.forEach { resId ->
-                    CompactBenefitRow(
+                    ComparePointRow(
                         title = stringResource(id = resId),
                         included = true,
                         emphasized = true
@@ -660,65 +595,77 @@ private fun PremiumComparisonCard(
 }
 
 @Composable
-private fun MiniPriceRowPill(
-    label: String,
+private fun PlanPackCard(
+    title: String,
     price: String,
     period: String,
-    isBest: Boolean,
+    isRecommended: Boolean,
     selected: Boolean,
     onClick: () -> Unit,
     modifier: Modifier = Modifier
 ) {
-    val bgColor by animateColorAsState(
+    val cardScale by animateFloatAsState(
+        targetValue = when {
+            selected && isRecommended -> 1.03f
+            selected -> 1.02f
+            else -> 1f
+        },
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "pack_scale"
+    )
+    val containerColor by animateColorAsState(
         targetValue = if (selected) {
             MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.85f)
+        } else if (isRecommended) {
+            MaterialTheme.colorScheme.surfaceContainer
         } else {
-            MaterialTheme.colorScheme.surface
+            MaterialTheme.colorScheme.surfaceContainerLow
         },
-        animationSpec = tween(180, easing = FastOutSlowInEasing),
-        label = "mini_price_bg"
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "pack_bg"
     )
     val borderColor by animateColorAsState(
-        targetValue = if (selected) {
-            MaterialTheme.colorScheme.primary
-        } else {
-            MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        targetValue = when {
+            selected -> MaterialTheme.colorScheme.primary
+            isRecommended -> MaterialTheme.colorScheme.primary.copy(alpha = 0.45f)
+            else -> MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)
         },
-        animationSpec = tween(180, easing = FastOutSlowInEasing),
-        label = "mini_price_border"
+        animationSpec = tween(200, easing = FastOutSlowInEasing),
+        label = "pack_border"
     )
 
-    Surface(
-        onClick = onClick,
-        shape = RoundedCornerShape(11.dp),
-        color = bgColor,
-        border = BorderStroke(if (selected) 1.5.dp else 1.dp, borderColor),
-        modifier = modifier.fillMaxWidth()
+    val cardHeight = if (isRecommended) 136.dp else 118.dp
+
+    Box(
+        modifier = modifier
+            .graphicsLayer {
+                scaleX = cardScale
+                scaleY = cardScale
+            },
+        contentAlignment = Alignment.TopCenter
     ) {
-        Row(
+        Surface(
+            onClick = onClick,
+            shape = RoundedCornerShape(20.dp),
+            color = containerColor,
+            shadowElevation = if (isRecommended || selected) 4.dp else 0.dp,
+            border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 9.dp),
-            verticalAlignment = Alignment.CenterVertically,
-            horizontalArrangement = Arrangement.SpaceBetween
+                .fillMaxWidth()
+                .padding(top = if (isRecommended) 10.dp else 10.dp)
+                .height(cardHeight)
         ) {
-            Row(
-                verticalAlignment = Alignment.CenterVertically,
-                horizontalArrangement = Arrangement.spacedBy(3.dp),
-                modifier = Modifier.weight(1f)
+            Column(
+                modifier = Modifier
+                    .fillMaxSize()
+                    .padding(horizontal = 8.dp, vertical = 12.dp),
+                horizontalAlignment = Alignment.CenterHorizontally,
+                verticalArrangement = Arrangement.Center
             ) {
-                if (isBest) {
-                    Icon(
-                        imageVector = Icons.Rounded.Star,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(11.dp)
-                    )
-                }
                 Text(
-                    text = label,
-                    style = MaterialTheme.typography.labelSmall.copy(fontSize = 11.sp),
-                    fontWeight = if (selected) FontWeight.Bold else FontWeight.Medium,
+                    text = title,
+                    style = MaterialTheme.typography.labelMedium,
+                    fontWeight = if (selected || isRecommended) FontWeight.Bold else FontWeight.Medium,
                     color = if (selected) {
                         MaterialTheme.colorScheme.onPrimaryContainer
                     } else {
@@ -727,34 +674,62 @@ private fun MiniPriceRowPill(
                     maxLines = 1,
                     overflow = TextOverflow.Ellipsis
                 )
-            }
 
-            Row(
-                verticalAlignment = Alignment.Bottom,
-                horizontalArrangement = Arrangement.spacedBy(1.dp)
-            ) {
+                Spacer(modifier = Modifier.height(8.dp))
+
                 Text(
                     text = price,
-                    style = MaterialTheme.typography.labelMedium.copy(fontSize = 12.5.sp),
+                    style = if (isRecommended) {
+                        MaterialTheme.typography.headlineSmall
+                    } else {
+                        MaterialTheme.typography.titleLarge
+                    },
                     fontWeight = FontWeight.ExtraBold,
                     color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Text(
+                    text = period,
+                    style = MaterialTheme.typography.labelSmall,
+                    color = if (selected) {
+                        MaterialTheme.colorScheme.onPrimaryContainer.copy(alpha = 0.8f)
+                    } else {
+                        MaterialTheme.colorScheme.onSurfaceVariant
+                    },
                     maxLines = 1
                 )
-                if (period.isNotEmpty()) {
-                    Text(
-                        text = period,
-                        style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
-                        color = MaterialTheme.colorScheme.onSurfaceVariant,
-                        maxLines = 1
-                    )
-                }
+            }
+        }
+
+        // Floating Recommended pill on top edge of the center Yearly card
+        if (isRecommended) {
+            Surface(
+                shape = CircleShape,
+                color = MaterialTheme.colorScheme.primary,
+                shadowElevation = 2.dp
+            ) {
+                Text(
+                    text = stringResource(id = R.string.plan_recommended_badge),
+                    style = MaterialTheme.typography.labelSmall.copy(
+                        fontSize = 9.5.sp,
+                        letterSpacing = 0.3.sp
+                    ),
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onPrimary,
+                    maxLines = 1,
+                    modifier = Modifier.padding(horizontal = 10.dp, vertical = 3.dp)
+                )
             }
         }
     }
 }
 
 @Composable
-private fun CompactBenefitRow(
+private fun ComparePointRow(
     title: String,
     included: Boolean,
     emphasized: Boolean
@@ -762,12 +737,12 @@ private fun CompactBenefitRow(
     Row(
         modifier = Modifier.fillMaxWidth(),
         verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(7.dp)
+        horizontalArrangement = Arrangement.spacedBy(8.dp)
     ) {
         Box(
             modifier = Modifier
                 .padding(top = 1.dp)
-                .size(16.dp)
+                .size(18.dp)
                 .clip(CircleShape)
                 .background(
                     when {
@@ -786,15 +761,15 @@ private fun CompactBenefitRow(
                     included -> MaterialTheme.colorScheme.onSurfaceVariant
                     else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
                 },
-                modifier = Modifier.size(11.dp)
+                modifier = Modifier.size(12.dp)
             )
         }
 
         Text(
             text = title,
             style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 11.5.sp,
-                lineHeight = 15.5.sp
+                fontSize = 12.5.sp,
+                lineHeight = 16.5.sp
             ),
             fontWeight = if (included && emphasized) FontWeight.Medium else FontWeight.Normal,
             color = if (included) {
