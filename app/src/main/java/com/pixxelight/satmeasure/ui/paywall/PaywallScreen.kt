@@ -65,6 +65,7 @@ import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.utils.HapticHelper
+import com.pixxelight.satmeasure.utils.findActivity
 import java.util.concurrent.TimeUnit
 
 private enum class PendingBillingAction {
@@ -80,7 +81,7 @@ fun PaywallScreen(
     viewModel: PaywallViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
-    val activity = context as? Activity
+    val activity = context.findActivity()
     val uiState by viewModel.uiState.collectAsState()
     val entitlement by viewModel.entitlementState.collectAsState()
     val offerings by viewModel.offeringsState.collectAsState()

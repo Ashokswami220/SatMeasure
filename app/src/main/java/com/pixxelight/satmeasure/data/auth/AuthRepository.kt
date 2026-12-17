@@ -18,6 +18,7 @@ import com.google.firebase.firestore.FirebaseFirestoreException
 import com.google.firebase.firestore.ListenerRegistration
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.remote.UserRepository
+import com.pixxelight.satmeasure.utils.findActivity
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
@@ -183,8 +184,9 @@ class AuthRepository @Inject constructor(
 
     suspend fun signInWithGoogle(activityContext: Context): Result<FirebaseUser> {
         return try {
-            val credentialManager = CredentialManager.create(activityContext)
-            val webClientId = activityContext.getString(R.string.default_web_client_id)
+            val hostContext = activityContext.findActivity() ?: activityContext
+            val credentialManager = CredentialManager.create(hostContext)
+            val webClientId = hostContext.getString(R.string.default_web_client_id)
 
             val googleIdOption = GetGoogleIdOption.Builder()
                 .setFilterByAuthorizedAccounts(false)
@@ -197,7 +199,7 @@ class AuthRepository @Inject constructor(
                 .build()
 
             val result = credentialManager.getCredential(
-                context = activityContext,
+                context = hostContext,
                 request = request
             )
             val credential = result.credential

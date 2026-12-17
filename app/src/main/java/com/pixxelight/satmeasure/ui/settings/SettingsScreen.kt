@@ -40,7 +40,9 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.BuildConfig
+import com.pixxelight.satmeasure.LocalOnChangeTheme
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.utils.findActivity
 import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.domain.model.DeletionRequestType
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
@@ -196,12 +198,13 @@ fun SettingsScreen(
                         )
                     }
 
+                    val onChangeTheme = LocalOnChangeTheme.current
                     AppearanceCard(
                         dynamicColor = uiState.dynamicColor,
                         themeMode = uiState.themeMode,
                         isDarkTheme = isDarkTheme,
                         onDynamicColorChange = settingsViewModel::setDynamicColor,
-                        onThemeModeChange = settingsViewModel::setThemeMode,
+                        onThemeModeChange = onChangeTheme,
                         modifier = Modifier.padding(
                             vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
                         )
@@ -213,7 +216,7 @@ fun SettingsScreen(
                         isBusy = uiState.isSubmittingRequest,
                         showAdPrivacyOptions = uiState.isPrivacyOptionsRequired,
                         onAdPrivacyOptionsClick = {
-                            (context as? Activity)?.let { act ->
+                            context.findActivity()?.let { act ->
                                 settingsViewModel.showPrivacyOptionsForm(act)
                             }
                         },

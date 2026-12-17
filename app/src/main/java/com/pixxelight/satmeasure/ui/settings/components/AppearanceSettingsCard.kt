@@ -186,8 +186,10 @@ fun AppearanceCard(
                                                     .clip(CircleShape)
                                                     .clickable {
                                                         HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                                        onThemeModeChange(mode)
                                                         themeMenuExpanded = false
+                                                        if (mode != themeMode) {
+                                                            onThemeModeChange(mode)
+                                                        }
                                                     }
                                                     .then(
                                                         if (isSelected) Modifier.background(

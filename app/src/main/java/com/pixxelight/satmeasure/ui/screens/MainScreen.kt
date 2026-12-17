@@ -63,6 +63,7 @@ import com.pixxelight.satmeasure.ui.map.MapViewModel
 import com.pixxelight.satmeasure.ui.map.PendingMapAction
 import com.pixxelight.satmeasure.ui.map.SatMapComponent
 import com.pixxelight.satmeasure.ui.navigation.SatMesRoutes
+import com.pixxelight.satmeasure.utils.findActivity
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlin.time.Duration.Companion.milliseconds
@@ -254,7 +255,7 @@ fun MainScreen(
             limit = payload.limit,
             isLoadingAd = isLoadingAd,
             onWatchAdToUnlock = {
-                val activity = context as? Activity
+                val activity = context.findActivity()
                 val placement = when (payload.type) {
                     QuotaLimitType.CLOUD_SAVE -> AdPlacement.CLOUD_SAVE
                     QuotaLimitType.MONTHLY_PDF -> AdPlacement.PDF_EXPORT

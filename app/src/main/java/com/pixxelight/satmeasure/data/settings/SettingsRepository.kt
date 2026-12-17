@@ -1,6 +1,7 @@
 package com.pixxelight.satmeasure.data.settings
 
 import android.content.Context
+import androidx.appcompat.app.AppCompatDelegate
 import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
@@ -30,14 +31,44 @@ class SettingsRepository @Inject constructor(
         private val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
         private val HAPTICS_KEY = booleanPreferencesKey("haptics_enabled")
         private val DEBUG_FORCE_PRO_KEY = booleanPreferencesKey("debug_force_pro")
+        private val APP_LANGUAGE_KEY = stringPreferencesKey("app_language")
+
+        private const val PREFS_CACHE_NAME = "satmeasure_ui_cache"
+        private const val CACHE_KEY_THEME = "theme_mode"
+        private const val CACHE_KEY_LANG = "app_language"
+    }
+
+    private val syncPrefs by lazy {
+        context.getSharedPreferences(PREFS_CACHE_NAME, Context.MODE_PRIVATE)
+    }
+
+    fun getCachedThemeMode(): ThemeMode {
+        val raw = syncPrefs.getString(CACHE_KEY_THEME, null) ?: return ThemeMode.SYSTEM
+        return runCatching { ThemeMode.valueOf(raw) }.getOrDefault(ThemeMode.SYSTEM)
+    }
+
+    fun getCachedLanguage(): String {
+        val cached = syncPrefs.getString(CACHE_KEY_LANG, null)
+        if (!cached.isNullOrBlank()) return cached
+        val legacy = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+        return if (legacy.contains("hi")) "hi" else "en"
     }
 
     val themeModeFlow: Flow<ThemeMode> = context.settingsDataStore.data.map { preferences ->
-        val themeString = preferences[THEME_MODE_KEY] ?: ThemeMode.SYSTEM.name
+        val themeString = preferences[THEME_MODE_KEY] ?: getCachedThemeMode().name
         try {
             ThemeMode.valueOf(themeString)
         } catch (_: Exception) {
             ThemeMode.SYSTEM
+        }
+    }
+
+    val appLanguageFlow: Flow<String> = context.settingsDataStore.data.map { preferences ->
+        val stored = preferences[APP_LANGUAGE_KEY]
+        if (!stored.isNullOrBlank()) {
+            stored
+        } else {
+            getCachedLanguage()
         }
     }
 
@@ -58,8 +89,17 @@ class SettingsRepository @Inject constructor(
     }
 
     suspend fun setThemeMode(mode: ThemeMode) {
+        syncPrefs.edit().putString(CACHE_KEY_THEME, mode.name).apply()
         context.settingsDataStore.edit { preferences ->
             preferences[THEME_MODE_KEY] = mode.name
+        }
+    }
+
+    suspend fun setAppLanguage(langTag: String) {
+        val normalized = if (langTag.contains("hi")) "hi" else "en"
+        syncPrefs.edit().putString(CACHE_KEY_LANG, normalized).apply()
+        context.settingsDataStore.edit { preferences ->
+            preferences[APP_LANGUAGE_KEY] = normalized
         }
     }
 

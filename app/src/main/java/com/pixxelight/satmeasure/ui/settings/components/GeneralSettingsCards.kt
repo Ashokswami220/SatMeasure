@@ -1,6 +1,5 @@
 package com.pixxelight.satmeasure.ui.settings.components
 
-import androidx.appcompat.app.AppCompatDelegate
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
@@ -55,12 +54,9 @@ import com.pixxelight.satmeasure.utils.HapticHelper
 fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val onChangeLanguage = LocalOnChangeLanguage.current
-    // Read LocalConfiguration so this composable automatically recomposes on in-place locale change
-    val configLocale = LocalConfiguration.current.locales.let {
-        if (!it.isEmpty) it[0]?.language.orEmpty() else ""
+    val currentLocale = LocalConfiguration.current.locales.let {
+        if (!it.isEmpty) it[0]?.language.orEmpty() else "en"
     }
-    val appLocale = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-    val currentLocale = appLocale.ifBlank { configLocale }
     val appLanguage = if (currentLocale.contains("hi")) {
         stringResource(id = R.string.lang_hindi)
     } else {

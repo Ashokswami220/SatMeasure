@@ -8,6 +8,9 @@ import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.scaleIn
 import androidx.compose.animation.scaleOut
+import androidx.compose.animation.slideInHorizontally
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -45,6 +48,7 @@ import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.graphics.TransformOrigin
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
@@ -123,15 +127,24 @@ fun CalculateAreaOverlay(
         targetState = currentState,
         contentAlignment = Alignment.CenterEnd,
         transitionSpec = {
-            (fadeIn(tween(180, easing = FastOutSlowInEasing)) +
-                scaleIn(initialScale = 0.95f, animationSpec = tween(180, easing = FastOutSlowInEasing)))
+            (fadeIn(tween(260, easing = FastOutSlowInEasing)) +
+                slideInHorizontally(tween(280, easing = FastOutSlowInEasing)) { it / 4 } +
+                scaleIn(
+                    initialScale = 0.92f,
+                    transformOrigin = TransformOrigin(1f, 0.5f),
+                    animationSpec = tween(260, easing = FastOutSlowInEasing)
+                ))
                 .togetherWith(
-                    fadeOut(tween(130, easing = FastOutSlowInEasing)) +
-                        scaleOut(targetScale = 0.95f, animationSpec = tween(130, easing = FastOutSlowInEasing))
+                    fadeOut(tween(180, easing = FastOutSlowInEasing)) +
+                        scaleOut(
+                            targetScale = 0.92f,
+                            transformOrigin = TransformOrigin(1f, 0.5f),
+                            animationSpec = tween(180, easing = FastOutSlowInEasing)
+                        )
                 )
                 .using(
                     SizeTransform(clip = false) { _, _ ->
-                        tween(200, easing = FastOutSlowInEasing)
+                        tween(280, easing = FastOutSlowInEasing)
                     }
                 )
         },
@@ -178,13 +191,25 @@ fun CalculateAreaOverlay(
                         targetState = activeMode,
                         contentAlignment = Alignment.CenterEnd,
                         transitionSpec = {
-                            fadeIn(tween(170, easing = FastOutSlowInEasing))
-                                .togetherWith(fadeOut(tween(120, easing = FastOutSlowInEasing)))
-                                .using(
-                                    SizeTransform(clip = false) { _, _ ->
-                                        tween(200, easing = FastOutSlowInEasing)
-                                    }
-                                )
+                            if (targetState != null) {
+                                (slideInVertically(tween(280, easing = FastOutSlowInEasing)) { it / 3 } +
+                                    fadeIn(tween(260, delayMillis = 30, easing = FastOutSlowInEasing)))
+                                    .togetherWith(
+                                        slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { -it / 3 } +
+                                            fadeOut(tween(170, easing = FastOutSlowInEasing))
+                                    )
+                            } else {
+                                (slideInVertically(tween(280, easing = FastOutSlowInEasing)) { -it / 3 } +
+                                    fadeIn(tween(260, delayMillis = 30, easing = FastOutSlowInEasing)))
+                                    .togetherWith(
+                                        slideOutVertically(tween(200, easing = FastOutSlowInEasing)) { it / 3 } +
+                                            fadeOut(tween(170, easing = FastOutSlowInEasing))
+                                    )
+                            }.using(
+                                SizeTransform(clip = true) { _, _ ->
+                                    tween(280, easing = FastOutSlowInEasing)
+                                }
+                            )
                         },
                         label = "Menu Transition"
                     ) { mode ->

@@ -1,5 +1,14 @@
 package com.pixxelight.satmeasure.ui.calculate
 
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
+import androidx.compose.animation.fadeIn
+import androidx.compose.animation.fadeOut
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -53,99 +62,119 @@ internal fun ShapesModeControls(
 ) {
     val context = LocalContext.current
 
-    Row(
-        horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.text_sm)),
-        verticalAlignment = Alignment.CenterVertically
-    ) {
-        if (!isShapeDropped) {
-            val shapes = listOf(
-                ShapeType.HEXAGON to Icons.Default.Hexagon,
-                ShapeType.SQUARE to Icons.Default.CropSquare,
-                ShapeType.CIRCLE to Icons.Default.Circle,
-                ShapeType.TRIANGLE to Icons.Default.ChangeHistory
-            )
-            shapes.forEach { (shapeType, icon) ->
-                ShapeIconButton(
-                    icon = icon,
-                    isSelected = selectedShape == shapeType,
+    AnimatedContent(
+        targetState = isShapeDropped,
+        contentAlignment = Alignment.CenterEnd,
+        transitionSpec = {
+            val dir = if (targetState) 1 else -1
+            (slideInVertically(tween(260, easing = FastOutSlowInEasing)) { dir * it / 3 } +
+                fadeIn(tween(240, delayMillis = 30, easing = FastOutSlowInEasing)))
+                .togetherWith(
+                    slideOutVertically(tween(180, easing = FastOutSlowInEasing)) { -dir * it / 3 } +
+                        fadeOut(tween(160, easing = FastOutSlowInEasing))
+                )
+                .using(
+                    SizeTransform(clip = true) { _, _ ->
+                        tween(260, easing = FastOutSlowInEasing)
+                    }
+                )
+        },
+        label = "Shapes Drop Controls Transition"
+    ) { dropped ->
+        Row(
+            horizontalArrangement = Arrangement.spacedBy(dimensionResource(id = R.dimen.text_sm)),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            if (!dropped) {
+                val shapes = listOf(
+                    ShapeType.HEXAGON to Icons.Default.Hexagon,
+                    ShapeType.SQUARE to Icons.Default.CropSquare,
+                    ShapeType.CIRCLE to Icons.Default.Circle,
+                    ShapeType.TRIANGLE to Icons.Default.ChangeHistory
+                )
+                shapes.forEach { (shapeType, icon) ->
+                    ShapeIconButton(
+                        icon = icon,
+                        isSelected = selectedShape == shapeType,
+                        modifier = Modifier
+                            .height(dimensionResource(id = R.dimen.spacing_huge))
+                            .width(dimensionResource(id = R.dimen.dimen_45))
+                    ) {
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        onSelectedShapeChange(shapeType)
+                    }
+                }
+
+                VerticalDivider(
+                    Modifier.height(dimensionResource(id = R.dimen.icon_xl)),
+                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+                )
+
+                Button(
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                        onDropShape()
+                    },
                     modifier = Modifier
                         .height(dimensionResource(id = R.dimen.spacing_huge))
-                        .width(dimensionResource(id = R.dimen.dimen_45))
+                        .width(dimensionResource(id = R.dimen.spacing_xxxl)),
+                    shape = RoundedCornerShape(dimensionResource(id = R.dimen.corner_md)),
+                    contentPadding = PaddingValues(dimensionResource(id = R.dimen.dimen_0))
                 ) {
-                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                    onSelectedShapeChange(shapeType)
+                    Column(
+                        horizontalAlignment = Alignment.CenterHorizontally,
+                        verticalArrangement = Arrangement.Center
+                    ) {
+                        Icon(
+                            Icons.Default.AddLocation,
+                            contentDescription = null,
+                            modifier = Modifier.size(dimensionResource(id = R.dimen.icon_md))
+                        )
+                        Text(
+                            stringResource(id = R.string.action_drop),
+                            style = MaterialTheme.typography.labelSmall
+                        )
+                    }
                 }
+            } else {
+                OverlayOutlinedActionButton(
+                    icon = Icons.AutoMirrored.Filled.Undo,
+                    label = stringResource(id = R.string.action_undo),
+                    enabled = canUndoShape,
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                        onUndoShape()
+                    }
+                )
+                OverlayOutlinedActionButton(
+                    icon = Icons.AutoMirrored.Filled.Redo,
+                    label = stringResource(id = R.string.action_redo),
+                    enabled = canRedoShape,
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                        onRedoShape()
+                    }
+                )
+                OverlayOutlinedActionButton(
+                    icon = Icons.Default.Delete,
+                    label = stringResource(id = R.string.action_clear_all),
+                    width = dimensionResource(id = R.dimen.button_height),
+                    iconTint = MaterialTheme.colorScheme.error,
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                        onRequestWipeShape()
+                    }
+                )
+                OverlayOutlinedActionButton(
+                    icon = Icons.Default.Check,
+                    label = stringResource(id = R.string.action_done),
+                    width = dimensionResource(id = R.dimen.button_height),
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                        onDone()
+                    }
+                )
             }
-
-            VerticalDivider(
-                Modifier.height(dimensionResource(id = R.dimen.icon_xl)),
-                color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
-            )
-
-            Button(
-                onClick = {
-                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                    onDropShape()
-                },
-                modifier = Modifier
-                    .height(dimensionResource(id = R.dimen.spacing_huge))
-                    .width(dimensionResource(id = R.dimen.spacing_xxxl)),
-                shape = RoundedCornerShape(dimensionResource(id = R.dimen.corner_md)),
-                contentPadding = PaddingValues(dimensionResource(id = R.dimen.dimen_0))
-            ) {
-                Column(
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.Center
-                ) {
-                    Icon(
-                        Icons.Default.AddLocation,
-                        contentDescription = null,
-                        modifier = Modifier.size(dimensionResource(id = R.dimen.icon_md))
-                    )
-                    Text(
-                        stringResource(id = R.string.action_drop),
-                        style = MaterialTheme.typography.labelSmall
-                    )
-                }
-            }
-        } else {
-            OverlayOutlinedActionButton(
-                icon = Icons.AutoMirrored.Filled.Undo,
-                label = stringResource(id = R.string.action_undo),
-                enabled = canUndoShape,
-                onClick = {
-                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                    onUndoShape()
-                }
-            )
-            OverlayOutlinedActionButton(
-                icon = Icons.AutoMirrored.Filled.Redo,
-                label = stringResource(id = R.string.action_redo),
-                enabled = canRedoShape,
-                onClick = {
-                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                    onRedoShape()
-                }
-            )
-            OverlayOutlinedActionButton(
-                icon = Icons.Default.Delete,
-                label = stringResource(id = R.string.action_clear_all),
-                width = dimensionResource(id = R.dimen.button_height),
-                iconTint = MaterialTheme.colorScheme.error,
-                onClick = {
-                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                    onRequestWipeShape()
-                }
-            )
-            OverlayOutlinedActionButton(
-                icon = Icons.Default.Check,
-                label = stringResource(id = R.string.action_done),
-                width = dimensionResource(id = R.dimen.button_height),
-                onClick = {
-                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                    onDone()
-                }
-            )
         }
     }
 }

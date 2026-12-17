@@ -42,6 +42,7 @@ import com.pixxelight.satmeasure.ui.screens.MainScreen
 import com.pixxelight.satmeasure.ui.screens.TutorialScreen
 import com.pixxelight.satmeasure.ui.search.SearchScreen
 import com.pixxelight.satmeasure.ui.settings.SettingsScreen
+import com.pixxelight.satmeasure.utils.findActivity
 
 const val ANIM_DURATION = 260
 val ANIM_EASING = FastOutSlowInEasing
@@ -64,7 +65,7 @@ fun SatMesNavApp(
 
     val navController = rememberNavController()
     val context = LocalContext.current
-    val activity = (context as? Activity)
+    val activity = context.findActivity()
     val mapViewModel: MapViewModel = hiltViewModel()
     val authViewModel: AuthViewModel = hiltViewModel()
 
