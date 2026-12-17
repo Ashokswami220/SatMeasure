@@ -36,6 +36,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
 import androidx.compose.ui.layout.onGloballyPositioned
+import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
@@ -45,7 +46,7 @@ import androidx.compose.ui.unit.IntSize
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.window.Popup
 import androidx.compose.ui.window.PopupProperties
-import androidx.core.os.LocaleListCompat.forLanguageTags
+import com.pixxelight.satmeasure.LocalOnChangeLanguage
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.domain.model.EntitlementState
 import com.pixxelight.satmeasure.utils.HapticHelper
@@ -53,7 +54,13 @@ import com.pixxelight.satmeasure.utils.HapticHelper
 @Composable
 fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
-    val currentLocale = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+    val onChangeLanguage = LocalOnChangeLanguage.current
+    // Read LocalConfiguration so this composable automatically recomposes on in-place locale change
+    val configLocale = LocalConfiguration.current.locales.let {
+        if (!it.isEmpty) it[0]?.language.orEmpty() else ""
+    }
+    val appLocale = AppCompatDelegate.getApplicationLocales().toLanguageTags()
+    val currentLocale = appLocale.ifBlank { configLocale }
     val appLanguage = if (currentLocale.contains("hi")) {
         stringResource(id = R.string.lang_hindi)
     } else {
@@ -195,10 +202,10 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
                                         .clip(CircleShape)
                                         .clickable {
                                             HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                            AppCompatDelegate.setApplicationLocales(
-                                                forLanguageTags(langTag)
-                                            )
                                             languageMenuExpanded = false
+                                            if (!isSelected) {
+                                                onChangeLanguage(langTag)
+                                            }
                                         }
                                         .then(
                                             if (isSelected) Modifier.background(

@@ -1,8 +1,13 @@
 package com.pixxelight.satmeasure.ui.theme
 
 import android.app.Activity
+import android.graphics.drawable.ColorDrawable
 import android.os.Build
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.material3.ColorScheme
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.darkColorScheme
 import androidx.compose.material3.dynamicDarkColorScheme
@@ -254,13 +259,51 @@ val unspecified_scheme = ColorFamily(
 )
 
 @Composable
+private fun ColorScheme.animateSmoothly(durationMillis: Int = 360): ColorScheme {
+    val spec = tween<Color>(durationMillis = durationMillis, easing = FastOutSlowInEasing)
+    return copy(
+        primary = animateColorAsState(primary, spec, label = "primary").value,
+        onPrimary = animateColorAsState(onPrimary, spec, label = "onPrimary").value,
+        primaryContainer = animateColorAsState(primaryContainer, spec, label = "primaryContainer").value,
+        onPrimaryContainer = animateColorAsState(onPrimaryContainer, spec, label = "onPrimaryContainer").value,
+        secondary = animateColorAsState(secondary, spec, label = "secondary").value,
+        onSecondary = animateColorAsState(onSecondary, spec, label = "onSecondary").value,
+        secondaryContainer = animateColorAsState(secondaryContainer, spec, label = "secondaryContainer").value,
+        onSecondaryContainer = animateColorAsState(onSecondaryContainer, spec, label = "onSecondaryContainer").value,
+        tertiary = animateColorAsState(tertiary, spec, label = "tertiary").value,
+        onTertiary = animateColorAsState(onTertiary, spec, label = "onTertiary").value,
+        tertiaryContainer = animateColorAsState(tertiaryContainer, spec, label = "tertiaryContainer").value,
+        onTertiaryContainer = animateColorAsState(onTertiaryContainer, spec, label = "onTertiaryContainer").value,
+        background = animateColorAsState(background, spec, label = "background").value,
+        onBackground = animateColorAsState(onBackground, spec, label = "onBackground").value,
+        surface = animateColorAsState(surface, spec, label = "surface").value,
+        onSurface = animateColorAsState(onSurface, spec, label = "onSurface").value,
+        surfaceVariant = animateColorAsState(surfaceVariant, spec, label = "surfaceVariant").value,
+        onSurfaceVariant = animateColorAsState(onSurfaceVariant, spec, label = "onSurfaceVariant").value,
+        outline = animateColorAsState(outline, spec, label = "outline").value,
+        outlineVariant = animateColorAsState(outlineVariant, spec, label = "outlineVariant").value,
+        inverseSurface = animateColorAsState(inverseSurface, spec, label = "inverseSurface").value,
+        inverseOnSurface = animateColorAsState(inverseOnSurface, spec, label = "inverseOnSurface").value,
+        surfaceContainerLowest = animateColorAsState(surfaceContainerLowest, spec, label = "surfaceContainerLowest").value,
+        surfaceContainerLow = animateColorAsState(surfaceContainerLow, spec, label = "surfaceContainerLow").value,
+        surfaceContainer = animateColorAsState(surfaceContainer, spec, label = "surfaceContainer").value,
+        surfaceContainerHigh = animateColorAsState(surfaceContainerHigh, spec, label = "surfaceContainerHigh").value,
+        surfaceContainerHighest = animateColorAsState(surfaceContainerHighest, spec, label = "surfaceContainerHighest").value,
+        error = animateColorAsState(error, spec, label = "error").value,
+        onError = animateColorAsState(onError, spec, label = "onError").value,
+        errorContainer = animateColorAsState(errorContainer, spec, label = "errorContainer").value,
+        onErrorContainer = animateColorAsState(onErrorContainer, spec, label = "onErrorContainer").value
+    )
+}
+
+@Composable
 fun SatMeasureTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     // Dynamic color is available on Android 12+
     dynamicColor: Boolean = false,
     content: @Composable () -> Unit
 ) {
-    val colorScheme = when {
+    val targetScheme = when {
         dynamicColor && Build.VERSION.SDK_INT >= Build.VERSION_CODES.S -> {
             val context = LocalContext.current
             if (darkTheme) dynamicDarkColorScheme(context) else dynamicLightColorScheme(context)
@@ -270,11 +313,15 @@ fun SatMeasureTheme(
         else -> lightScheme
     }
 
+    val colorScheme = targetScheme.animateSmoothly()
+
     val view = LocalView.current
     if (!view.isInEditMode) {
         SideEffect {
             val window = (view.context as Activity).window
-            window.statusBarColor = colorScheme.background.toArgb()
+            val bgArgb = colorScheme.background.toArgb()
+            window.statusBarColor = bgArgb
+            window.setBackgroundDrawable(ColorDrawable(bgArgb))
             WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
         }
     }

@@ -1,10 +1,13 @@
 package com.pixxelight.satmeasure.ui.calculate
 
 import androidx.compose.animation.AnimatedContent
+import androidx.compose.animation.SizeTransform
+import androidx.compose.animation.core.FastOutSlowInEasing
+import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.animation.slideInVertically
-import androidx.compose.animation.slideOutVertically
+import androidx.compose.animation.scaleIn
+import androidx.compose.animation.scaleOut
 import androidx.compose.animation.togetherWith
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -118,7 +121,20 @@ fun CalculateAreaOverlay(
 
     AnimatedContent(
         targetState = currentState,
-        transitionSpec = { fadeIn() togetherWith fadeOut() },
+        contentAlignment = Alignment.CenterEnd,
+        transitionSpec = {
+            (fadeIn(tween(180, easing = FastOutSlowInEasing)) +
+                scaleIn(initialScale = 0.95f, animationSpec = tween(180, easing = FastOutSlowInEasing)))
+                .togetherWith(
+                    fadeOut(tween(130, easing = FastOutSlowInEasing)) +
+                        scaleOut(targetScale = 0.95f, animationSpec = tween(130, easing = FastOutSlowInEasing))
+                )
+                .using(
+                    SizeTransform(clip = false) { _, _ ->
+                        tween(200, easing = FastOutSlowInEasing)
+                    }
+                )
+        },
         label = "Calculate UI Transition"
     ) { state ->
         when (state) {
@@ -160,12 +176,15 @@ fun CalculateAreaOverlay(
                 ) {
                     AnimatedContent(
                         targetState = activeMode,
+                        contentAlignment = Alignment.CenterEnd,
                         transitionSpec = {
-                            if (targetState != null) {
-                                slideInVertically { it } + fadeIn() togetherWith slideOutVertically { -it } + fadeOut()
-                            } else {
-                                slideInVertically { -it } + fadeIn() togetherWith slideOutVertically { it } + fadeOut()
-                            }
+                            fadeIn(tween(170, easing = FastOutSlowInEasing))
+                                .togetherWith(fadeOut(tween(120, easing = FastOutSlowInEasing)))
+                                .using(
+                                    SizeTransform(clip = false) { _, _ ->
+                                        tween(200, easing = FastOutSlowInEasing)
+                                    }
+                                )
                         },
                         label = "Menu Transition"
                     ) { mode ->

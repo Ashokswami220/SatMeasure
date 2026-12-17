@@ -14,9 +14,12 @@ import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.derivedStateOf
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.draw.rotate
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
@@ -50,11 +53,12 @@ fun TargetCrosshair(
 
 @Composable
 fun CompassButton(
-    currentBearing: Float,
+    bearingProvider: () -> Float,
     onResetNorth: () -> Unit
 ) {
+    val isVisible by remember { derivedStateOf { abs(bearingProvider()) > 1f } }
     AnimatedVisibility(
-        visible = abs(currentBearing) > 1f,
+        visible = isVisible,
         enter = fadeIn(),
         exit = fadeOut()
     ) {
@@ -71,7 +75,7 @@ fun CompassButton(
                 tint = Color.Unspecified,
                 modifier = Modifier
                     .size(dimensionResource(id = R.dimen.spacing_xl))
-                    .rotate(-currentBearing)
+                    .graphicsLayer { rotationZ = -bearingProvider() }
             )
         }
     }

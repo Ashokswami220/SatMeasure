@@ -594,7 +594,7 @@ fun SatMapComponent(
             horizontalAlignment = Alignment.End
         ) {
             CompassButton(
-                currentBearing = cameraPositionState.position.bearing,
+                bearingProvider = { cameraPositionState.position.bearing },
                 onResetNorth = {
                     scope.launch {
                         val updated = CameraPosition.Builder(cameraPositionState.position)
