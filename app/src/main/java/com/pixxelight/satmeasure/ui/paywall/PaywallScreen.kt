@@ -375,51 +375,49 @@ fun PaywallScreen(
             }
 
             // 2. Three Horizontal Premium Plan Cards Below (Monthly · Yearly popped out · Lifetime)
-            if (canRenewOrUpgrade) {
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PlanPackCard(
-                        title = stringResource(id = R.string.plan_pro_monthly),
-                        price = monthlyPrice,
-                        period = stringResource(id = R.string.period_short_month),
-                        isRecommended = false,
-                        selected = uiState.selectedPlan == PaywallPlanOption.MONTHLY,
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            viewModel.selectPlan(PaywallPlanOption.MONTHLY)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.spacedBy(10.dp),
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                PlanPackCard(
+                    title = stringResource(id = R.string.plan_pro_monthly),
+                    price = monthlyPrice,
+                    period = stringResource(id = R.string.period_short_month),
+                    isRecommended = false,
+                    selected = uiState.selectedPlan == PaywallPlanOption.MONTHLY,
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        viewModel.selectPlan(PaywallPlanOption.MONTHLY)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
 
-                    PlanPackCard(
-                        title = stringResource(id = R.string.plan_pro_yearly),
-                        price = yearlyPrice,
-                        period = stringResource(id = R.string.period_short_year),
-                        isRecommended = true,
-                        selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            viewModel.selectPlan(PaywallPlanOption.YEARLY)
-                        },
-                        modifier = Modifier.weight(1.14f)
-                    )
+                PlanPackCard(
+                    title = stringResource(id = R.string.plan_pro_yearly),
+                    price = yearlyPrice,
+                    period = stringResource(id = R.string.period_short_year),
+                    isRecommended = true,
+                    selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        viewModel.selectPlan(PaywallPlanOption.YEARLY)
+                    },
+                    modifier = Modifier.weight(1.14f)
+                )
 
-                    PlanPackCard(
-                        title = stringResource(id = R.string.plan_pro_lifetime),
-                        price = lifetimePrice,
-                        period = stringResource(id = R.string.period_short_once),
-                        isRecommended = false,
-                        selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            viewModel.selectPlan(PaywallPlanOption.LIFETIME)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
-                }
+                PlanPackCard(
+                    title = stringResource(id = R.string.plan_pro_lifetime),
+                    price = lifetimePrice,
+                    period = stringResource(id = R.string.period_short_once),
+                    isRecommended = false,
+                    selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        viewModel.selectPlan(PaywallPlanOption.LIFETIME)
+                    },
+                    modifier = Modifier.weight(1f)
+                )
             }
 
             Spacer(modifier = Modifier.height(6.dp))
