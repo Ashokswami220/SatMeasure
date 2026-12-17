@@ -7,6 +7,7 @@ import androidx.lifecycle.ViewModel
 import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.analytics.AnalyticsLogger
 import com.pixxelight.satmeasure.data.billing.BillingActionResult
+import com.pixxelight.satmeasure.data.billing.BillingEntitlementState
 import com.pixxelight.satmeasure.data.billing.BillingOfferingsState
 import com.pixxelight.satmeasure.data.billing.BillingRepository
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
@@ -29,6 +30,13 @@ enum class PaywallPlanOption {
     LIFETIME
 }
 
+enum class ActivePremiumTier {
+    NONE,
+    MONTHLY,
+    YEARLY,
+    LIFETIME
+}
+
 data class PaywallUiState(
     val selectedPlan: PaywallPlanOption = PaywallPlanOption.YEARLY,
     val isIndiaRegion: Boolean = true,
@@ -46,6 +54,7 @@ class PaywallViewModel @Inject constructor(
 ) : ViewModel() {
 
     val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
+    val billingEntitlementState: StateFlow<BillingEntitlementState> = billingRepository.billingEntitlement
     val offeringsState: StateFlow<BillingOfferingsState> = billingRepository.offerings
 
     private val _uiState = MutableStateFlow(

@@ -208,6 +208,7 @@ fun SatMesNavApp(
             composable(route = SatMesRoutes.PAYWALL) {
                 PaywallScreen(
                     onBackClick = { navController.popBackStack() },
+                    onOpenSettings = { navigateToDest(SatMesRoutes.SETTINGS) },
                     authViewModel = authViewModel
                 )
             }

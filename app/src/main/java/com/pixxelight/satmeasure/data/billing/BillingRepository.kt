@@ -42,7 +42,9 @@ data class BillingEntitlementState(
     val isProActive: Boolean = false,
     val plan: SubscriptionPlan = SubscriptionPlan.FREE,
     val expiresAtMillis: Long? = null,
-    val activeProductId: String? = null
+    val activeProductId: String? = null,
+    val willRenew: Boolean = false,
+    val managementUrl: String? = null
 )
 
 data class BillingOfferingsState(
@@ -374,6 +376,8 @@ class BillingRepository @Inject constructor(
         val isActive = proEntitlement?.isActive == true
         val productId = proEntitlement?.productIdentifier
         val expiresAtMillis = proEntitlement?.expirationDate?.time
+        val willRenew = proEntitlement?.willRenew == true
+        val managementUrl = customerInfo.managementURL?.toString()
 
         val plan = when {
             !isActive -> SubscriptionPlan.FREE
@@ -387,7 +391,9 @@ class BillingRepository @Inject constructor(
             isProActive = isActive,
             plan = plan,
             expiresAtMillis = expiresAtMillis,
-            activeProductId = productId
+            activeProductId = productId,
+            willRenew = willRenew,
+            managementUrl = managementUrl
         )
         return isActive
     }

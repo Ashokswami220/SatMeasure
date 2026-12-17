@@ -1,5 +1,7 @@
 package com.pixxelight.satmeasure.ui.paywall
 
+import android.content.Intent
+import android.net.Uri
 import android.widget.Toast
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -31,6 +33,7 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.automirrored.rounded.OpenInNew
 import androidx.compose.material.icons.outlined.Badge
 import androidx.compose.material.icons.outlined.Block
 import androidx.compose.material.icons.outlined.CloudDone
@@ -54,6 +57,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -87,6 +91,9 @@ import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.utils.HapticHelper
 import com.pixxelight.satmeasure.utils.findActivity
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import java.util.concurrent.TimeUnit
 
 private enum class PendingBillingAction {
@@ -101,10 +108,50 @@ private data class PlanComparisonRow(
     val includedInPremium: Boolean
 )
 
+private val PREMIUM_FEATURE_ROWS = listOf(
+    PlanComparisonRow(
+        icon = Icons.Outlined.SquareFoot,
+        titleRes = R.string.free_point_measurements,
+        includedInFree = true,
+        includedInPremium = true
+    ),
+    PlanComparisonRow(
+        icon = Icons.Outlined.Block,
+        titleRes = R.string.premium_point_ad_free,
+        includedInFree = false,
+        includedInPremium = true
+    ),
+    PlanComparisonRow(
+        icon = Icons.Outlined.CloudDone,
+        titleRes = R.string.premium_point_cloud,
+        includedInFree = false,
+        includedInPremium = true
+    ),
+    PlanComparisonRow(
+        icon = Icons.Outlined.PictureAsPdf,
+        titleRes = R.string.premium_point_pdf,
+        includedInFree = false,
+        includedInPremium = true
+    ),
+    PlanComparisonRow(
+        icon = Icons.Outlined.Verified,
+        titleRes = R.string.premium_point_no_watermark,
+        includedInFree = false,
+        includedInPremium = true
+    ),
+    PlanComparisonRow(
+        icon = Icons.Outlined.Badge,
+        titleRes = R.string.premium_point_branding,
+        includedInFree = false,
+        includedInPremium = true
+    )
+)
+
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun PaywallScreen(
     onBackClick: () -> Unit,
+    onOpenSettings: () -> Unit = {},
     authViewModel: AuthViewModel,
     viewModel: PaywallViewModel = hiltViewModel()
 ) {
@@ -113,6 +160,7 @@ fun PaywallScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val entitlement by viewModel.entitlementState.collectAsState()
+    val billingEntitlement by viewModel.billingEntitlementState.collectAsState()
     val offerings by viewModel.offeringsState.collectAsState()
     val authState by authViewModel.uiState.collectAsState()
 
@@ -165,8 +213,64 @@ fun PaywallScreen(
             null
         }
     }
-    val canRenewOrUpgrade = !entitlement.isPro ||
-        (entitlement.plan == SubscriptionPlan.PRO && daysUntilExpiry != null && daysUntilExpiry <= 7L)
+
+    val activeTier: ActivePremiumTier = remember(
+        entitlement.isPro,
+        entitlement.plan,
+        entitlement.proExpiresAtMillis,
+        billingEntitlement.activeProductId,
+        daysUntilExpiry
+    ) {
+        when {
+            !entitlement.isPro -> ActivePremiumTier.NONE
+            entitlement.plan == SubscriptionPlan.LIFETIME -> ActivePremiumTier.LIFETIME
+            else -> {
+                val productId = billingEntitlement.activeProductId.orEmpty().lowercase()
+                when {
+                    productId.contains("lifetime") -> ActivePremiumTier.LIFETIME
+                    productId.contains("year") || productId.contains("annual") -> ActivePremiumTier.YEARLY
+                    productId.contains("month") -> ActivePremiumTier.MONTHLY
+                    daysUntilExpiry != null && daysUntilExpiry <= 45L -> ActivePremiumTier.MONTHLY
+                    else -> ActivePremiumTier.YEARLY
+                }
+            }
+        }
+    }
+
+    val isExpiringSoon = daysUntilExpiry != null && daysUntilExpiry <= 7L
+
+    // Keep selectedPlan valid for the current active tier's available upgrade options
+    LaunchedEffect(activeTier, isExpiringSoon) {
+        when (activeTier) {
+            ActivePremiumTier.MONTHLY -> {
+                if (uiState.selectedPlan == PaywallPlanOption.MONTHLY) {
+                    viewModel.selectPlan(PaywallPlanOption.YEARLY)
+                }
+            }
+            ActivePremiumTier.YEARLY -> {
+                if (!isExpiringSoon && uiState.selectedPlan != PaywallPlanOption.LIFETIME) {
+                    viewModel.selectPlan(PaywallPlanOption.LIFETIME)
+                } else if (isExpiringSoon && uiState.selectedPlan == PaywallPlanOption.MONTHLY) {
+                    viewModel.selectPlan(PaywallPlanOption.YEARLY)
+                }
+            }
+            else -> Unit
+        }
+    }
+
+    val formattedExpiryDate: String? = remember(entitlement.proExpiresAtMillis) {
+        entitlement.proExpiresAtMillis?.let { millis ->
+            SimpleDateFormat("d MMM yyyy", Locale.getDefault()).format(Date(millis))
+        }
+    }
+
+    fun openManageSubscriptions() {
+        val url = billingEntitlement.managementUrl
+            ?: "https://play.google.com/store/account/subscriptions?package=${context.packageName}"
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
 
     fun launchPurchase() {
         val act = activity ?: return
@@ -243,6 +347,23 @@ fun PaywallScreen(
             stringResource(id = R.string.plan_yearly_global_note)
         }
         PaywallPlanOption.LIFETIME -> stringResource(id = R.string.plan_lifetime_note)
+    }
+
+    val primaryButtonLabel = when {
+        activeTier == ActivePremiumTier.NONE -> stringResource(
+            id = R.string.action_continue_with_price,
+            selectedPriceText
+        )
+        activeTier == ActivePremiumTier.YEARLY &&
+            isExpiringSoon &&
+            uiState.selectedPlan == PaywallPlanOption.YEARLY -> stringResource(
+            id = R.string.action_renew_with_price,
+            selectedPriceText
+        )
+        else -> stringResource(
+            id = R.string.action_upgrade_with_price,
+            selectedPriceText
+        )
     }
 
     val baseBg = MaterialTheme.colorScheme.background
@@ -328,7 +449,28 @@ fun PaywallScreen(
                     horizontalAlignment = Alignment.CenterHorizontally,
                     verticalArrangement = Arrangement.spacedBy(8.dp)
                 ) {
-                    if (canRenewOrUpgrade) {
+                    if (activeTier == ActivePremiumTier.LIFETIME) {
+                        Button(
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                onOpenSettings()
+                            },
+                            shape = RoundedCornerShape(16.dp),
+                            colors = ButtonDefaults.buttonColors(
+                                containerColor = MaterialTheme.colorScheme.primary,
+                                contentColor = MaterialTheme.colorScheme.onPrimary
+                            ),
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(54.dp)
+                        ) {
+                            Text(
+                                text = stringResource(id = R.string.action_customize_pdf_branding),
+                                style = MaterialTheme.typography.titleSmall,
+                                fontWeight = FontWeight.Bold
+                            )
+                        }
+                    } else {
                         Button(
                             onClick = {
                                 HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
@@ -358,39 +500,39 @@ fun PaywallScreen(
                                 )
                             } else {
                                 Text(
-                                    text = stringResource(
-                                        id = R.string.action_continue_with_price,
-                                        selectedPriceText
-                                    ),
+                                    text = primaryButtonLabel,
                                     style = MaterialTheme.typography.titleSmall,
                                     fontWeight = FontWeight.Bold
                                 )
                             }
                         }
 
-                        Text(
-                            text = selectedBillingNote,
-                            style = MaterialTheme.typography.labelSmall,
-                            color = MaterialTheme.colorScheme.onSurfaceVariant,
-                            textAlign = TextAlign.Center
-                        )
-                    } else {
-                        Surface(
-                            shape = RoundedCornerShape(16.dp),
-                            color = MaterialTheme.colorScheme.primaryContainer,
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            Box(
-                                modifier = Modifier
-                                    .fillMaxWidth()
-                                    .padding(vertical = 15.dp, horizontal = 16.dp),
-                                contentAlignment = Alignment.Center
+                        if (activeTier == ActivePremiumTier.NONE) {
+                            Text(
+                                text = selectedBillingNote,
+                                style = MaterialTheme.typography.labelSmall,
+                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                textAlign = TextAlign.Center
+                            )
+                        } else {
+                            // Active Monthly / Yearly member: quick Google Play management link
+                            TextButton(
+                                onClick = {
+                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                    openManageSubscriptions()
+                                }
                             ) {
                                 Text(
-                                    text = stringResource(id = R.string.title_pro_active),
-                                    style = MaterialTheme.typography.titleSmall,
-                                    fontWeight = FontWeight.Bold,
-                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                    text = stringResource(id = R.string.action_manage_in_google_play),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                                )
+                                Spacer(modifier = Modifier.width(4.dp))
+                                Icon(
+                                    imageVector = Icons.AutoMirrored.Rounded.OpenInNew,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(14.dp)
                                 )
                             }
                         }
@@ -408,67 +550,189 @@ fun PaywallScreen(
             ) {
                 Spacer(modifier = Modifier.height(14.dp))
 
-                // 1. Clean Comparison Card (Free vs Premium)
-                PlanComparisonCard(isDark = isDark)
+                when (activeTier) {
+                    ActivePremiumTier.NONE -> {
+                        // FREE USER VIEW: Comparison Card + 3 Horizontal Pricing Cards
+                        PlanComparisonCard(isDark = isDark)
 
-                Spacer(modifier = Modifier.height(24.dp))
+                        Spacer(modifier = Modifier.height(24.dp))
 
-                // 2. Three Horizontal Premium Plan Cards (Monthly · Popular Yearly · Lifetime)
-                Row(
-                    modifier = Modifier.fillMaxWidth(),
-                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                    verticalAlignment = Alignment.CenterVertically
-                ) {
-                    PlanPackCard(
-                        title = stringResource(id = R.string.plan_pro_monthly),
-                        price = monthlyPrice,
-                        period = stringResource(id = R.string.period_short_month),
-                        strikePrice = null,
-                        perMonthLabel = null,
-                        saveBadge = null,
-                        isPopular = false,
-                        selected = uiState.selectedPlan == PaywallPlanOption.MONTHLY,
-                        isDark = isDark,
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            viewModel.selectPlan(PaywallPlanOption.MONTHLY)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                        Row(
+                            modifier = Modifier.fillMaxWidth(),
+                            horizontalArrangement = Arrangement.spacedBy(10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            PlanPackCard(
+                                title = stringResource(id = R.string.plan_pro_monthly),
+                                price = monthlyPrice,
+                                period = stringResource(id = R.string.period_short_month),
+                                strikePrice = null,
+                                perMonthLabel = null,
+                                saveBadge = null,
+                                isPopular = false,
+                                selected = uiState.selectedPlan == PaywallPlanOption.MONTHLY,
+                                isDark = isDark,
+                                onClick = {
+                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                    viewModel.selectPlan(PaywallPlanOption.MONTHLY)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
 
-                    PlanPackCard(
-                        title = stringResource(id = R.string.plan_pro_yearly),
-                        price = yearlyPrice,
-                        period = stringResource(id = R.string.period_short_year),
-                        strikePrice = yearlyStrikePrice,
-                        perMonthLabel = yearlyPerMonth,
-                        saveBadge = stringResource(id = R.string.plan_save_percent, yearlySavePercent),
-                        isPopular = true,
-                        selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
-                        isDark = isDark,
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            viewModel.selectPlan(PaywallPlanOption.YEARLY)
-                        },
-                        modifier = Modifier.weight(1.18f)
-                    )
+                            PlanPackCard(
+                                title = stringResource(id = R.string.plan_pro_yearly),
+                                price = yearlyPrice,
+                                period = stringResource(id = R.string.period_short_year),
+                                strikePrice = yearlyStrikePrice,
+                                perMonthLabel = yearlyPerMonth,
+                                saveBadge = stringResource(id = R.string.plan_save_percent, yearlySavePercent),
+                                isPopular = true,
+                                selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
+                                isDark = isDark,
+                                onClick = {
+                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                    viewModel.selectPlan(PaywallPlanOption.YEARLY)
+                                },
+                                modifier = Modifier.weight(1.18f)
+                            )
 
-                    PlanPackCard(
-                        title = stringResource(id = R.string.plan_pro_lifetime),
-                        price = lifetimePrice,
-                        period = stringResource(id = R.string.period_short_once),
-                        strikePrice = null,
-                        perMonthLabel = null,
-                        saveBadge = null,
-                        isPopular = false,
-                        selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
-                        isDark = isDark,
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            viewModel.selectPlan(PaywallPlanOption.LIFETIME)
-                        },
-                        modifier = Modifier.weight(1f)
-                    )
+                            PlanPackCard(
+                                title = stringResource(id = R.string.plan_pro_lifetime),
+                                price = lifetimePrice,
+                                period = stringResource(id = R.string.period_short_once),
+                                strikePrice = null,
+                                perMonthLabel = null,
+                                saveBadge = null,
+                                isPopular = false,
+                                selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
+                                isDark = isDark,
+                                onClick = {
+                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                    viewModel.selectPlan(PaywallPlanOption.LIFETIME)
+                                },
+                                modifier = Modifier.weight(1f)
+                            )
+                        }
+                    }
+
+                    ActivePremiumTier.LIFETIME -> {
+                        // LIFETIME MEMBER VIEW: Active Forever Status Card + Unlocked Benefits Card
+                        ActivePlanStatusCard(
+                            title = stringResource(id = R.string.paywall_active_lifetime_title),
+                            subtitle = stringResource(id = R.string.paywall_active_lifetime_subtitle),
+                            badgeText = stringResource(id = R.string.badge_active_forever),
+                            isExpiringWarning = false,
+                            isDark = isDark
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        UnlockedBenefitsCard(isDark = isDark)
+                    }
+
+                    ActivePremiumTier.MONTHLY,
+                    ActivePremiumTier.YEARLY -> {
+                        // ACTIVE MONTHLY / YEARLY VIEW: Active Status Card + Upgrade Options
+                        val statusTitle = if (activeTier == ActivePremiumTier.MONTHLY) {
+                            stringResource(id = R.string.paywall_active_monthly_title)
+                        } else {
+                            stringResource(id = R.string.paywall_active_yearly_title)
+                        }
+
+                        val statusSubtitle = when {
+                            formattedExpiryDate != null && billingEntitlement.willRenew ->
+                                stringResource(id = R.string.paywall_renews_on, formattedExpiryDate)
+                            formattedExpiryDate != null ->
+                                stringResource(id = R.string.paywall_valid_until, formattedExpiryDate)
+                            else -> stringResource(id = R.string.desc_pro_active)
+                        }
+
+                        val badgeText = if (daysUntilExpiry != null && daysUntilExpiry <= 7L) {
+                            stringResource(id = R.string.badge_ends_in_days, daysUntilExpiry)
+                        } else {
+                            stringResource(id = R.string.plan_active_badge)
+                        }
+
+                        ActivePlanStatusCard(
+                            title = statusTitle,
+                            subtitle = statusSubtitle,
+                            badgeText = badgeText,
+                            isExpiringWarning = isExpiringSoon,
+                            isDark = isDark
+                        )
+
+                        Spacer(modifier = Modifier.height(18.dp))
+
+                        UnlockedBenefitsCard(isDark = isDark)
+
+                        Spacer(modifier = Modifier.height(22.dp))
+
+                        Text(
+                            text = stringResource(id = R.string.paywall_upgrade_your_plan),
+                            style = MaterialTheme.typography.titleSmall,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .padding(horizontal = 4.dp)
+                        )
+
+                        Spacer(modifier = Modifier.height(12.dp))
+
+                        if (activeTier == ActivePremiumTier.MONTHLY || isExpiringSoon) {
+                            // Monthly user (or Yearly expiring soon): Yearly + Lifetime upgrade cards
+                            Row(
+                                modifier = Modifier.fillMaxWidth(),
+                                horizontalArrangement = Arrangement.spacedBy(12.dp),
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                PlanPackCard(
+                                    title = stringResource(id = R.string.plan_pro_yearly),
+                                    price = yearlyPrice,
+                                    period = stringResource(id = R.string.period_short_year),
+                                    strikePrice = yearlyStrikePrice,
+                                    perMonthLabel = yearlyPerMonth,
+                                    saveBadge = stringResource(id = R.string.plan_save_percent, yearlySavePercent),
+                                    isPopular = true,
+                                    selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
+                                    isDark = isDark,
+                                    onClick = {
+                                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                        viewModel.selectPlan(PaywallPlanOption.YEARLY)
+                                    },
+                                    modifier = Modifier.weight(1.1f)
+                                )
+
+                                PlanPackCard(
+                                    title = stringResource(id = R.string.plan_pro_lifetime),
+                                    price = lifetimePrice,
+                                    period = stringResource(id = R.string.period_short_once),
+                                    strikePrice = null,
+                                    perMonthLabel = null,
+                                    saveBadge = null,
+                                    isPopular = false,
+                                    selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
+                                    isDark = isDark,
+                                    onClick = {
+                                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                        viewModel.selectPlan(PaywallPlanOption.LIFETIME)
+                                    },
+                                    modifier = Modifier.weight(1f)
+                                )
+                            }
+                        } else {
+                            // Yearly user: sleek wide Lifetime Upgrade card
+                            WideLifetimeUpgradeCard(
+                                price = lifetimePrice,
+                                selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
+                                isDark = isDark,
+                                onClick = {
+                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                    viewModel.selectPlan(PaywallPlanOption.LIFETIME)
+                                }
+                            )
+                        }
+                    }
                 }
 
                 Spacer(modifier = Modifier.height(16.dp))
@@ -478,48 +742,257 @@ fun PaywallScreen(
 }
 
 @Composable
-private fun PlanComparisonCard(isDark: Boolean) {
-    val rows = remember {
-        listOf(
-            PlanComparisonRow(
-                icon = Icons.Outlined.SquareFoot,
-                titleRes = R.string.free_point_measurements,
-                includedInFree = true,
-                includedInPremium = true
-            ),
-            PlanComparisonRow(
-                icon = Icons.Outlined.Block,
-                titleRes = R.string.premium_point_ad_free,
-                includedInFree = false,
-                includedInPremium = true
-            ),
-            PlanComparisonRow(
-                icon = Icons.Outlined.CloudDone,
-                titleRes = R.string.premium_point_cloud,
-                includedInFree = false,
-                includedInPremium = true
-            ),
-            PlanComparisonRow(
-                icon = Icons.Outlined.PictureAsPdf,
-                titleRes = R.string.premium_point_pdf,
-                includedInFree = false,
-                includedInPremium = true
-            ),
-            PlanComparisonRow(
-                icon = Icons.Outlined.Verified,
-                titleRes = R.string.premium_point_no_watermark,
-                includedInFree = false,
-                includedInPremium = true
-            ),
-            PlanComparisonRow(
-                icon = Icons.Outlined.Badge,
-                titleRes = R.string.premium_point_branding,
-                includedInFree = false,
-                includedInPremium = true
+private fun ActivePlanStatusCard(
+    title: String,
+    subtitle: String,
+    badgeText: String,
+    isExpiringWarning: Boolean,
+    isDark: Boolean
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val surfaceLow = MaterialTheme.colorScheme.surfaceContainerLow
+    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    val fillBrush = if (isDark) {
+        Brush.linearGradient(
+            colors = listOf(
+                lerp(surfaceHigh, primary, 0.24f),
+                lerp(surfaceLow, tertiary, 0.12f)
+            )
+        )
+    } else {
+        Brush.linearGradient(
+            colors = listOf(
+                lerp(Color.White, primary, 0.14f),
+                Color.White
             )
         )
     }
 
+    val borderBrush = Brush.linearGradient(
+        colors = listOf(
+            primary.copy(alpha = 0.85f),
+            lerp(primary, tertiary, 0.5f).copy(alpha = 0.55f)
+        )
+    )
+    val cardShape = RoundedCornerShape(22.dp)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(fillBrush)
+            .border(width = 1.5.dp, brush = borderBrush, shape = cardShape)
+            .padding(horizontal = 18.dp, vertical = 18.dp)
+    ) {
+        Column(
+            modifier = Modifier.fillMaxWidth(),
+            verticalArrangement = Arrangement.spacedBy(6.dp)
+        ) {
+            Row(
+                modifier = Modifier.fillMaxWidth(),
+                horizontalArrangement = Arrangement.SpaceBetween,
+                verticalAlignment = Alignment.CenterVertically
+            ) {
+                Text(
+                    text = title,
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
+                    modifier = Modifier.weight(1f)
+                )
+
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Surface(
+                    shape = CircleShape,
+                    color = if (isExpiringWarning) {
+                        MaterialTheme.colorScheme.errorContainer
+                    } else {
+                        MaterialTheme.colorScheme.primary
+                    }
+                ) {
+                    Text(
+                        text = badgeText,
+                        style = MaterialTheme.typography.labelSmall,
+                        fontWeight = FontWeight.Bold,
+                        color = if (isExpiringWarning) {
+                            MaterialTheme.colorScheme.onErrorContainer
+                        } else {
+                            MaterialTheme.colorScheme.onPrimary
+                        },
+                        maxLines = 1,
+                        modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                    )
+                }
+            }
+
+            Text(
+                text = subtitle,
+                style = MaterialTheme.typography.bodySmall,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+        }
+    }
+}
+
+@Composable
+private fun UnlockedBenefitsCard(isDark: Boolean) {
+    val cardBg = if (isDark) MaterialTheme.colorScheme.surfaceContainerLow else Color.White
+
+    Surface(
+        shape = RoundedCornerShape(22.dp),
+        color = cardBg,
+        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)),
+        modifier = Modifier.fillMaxWidth()
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 16.dp)
+        ) {
+            Text(
+                text = stringResource(id = R.string.paywall_unlocked_benefits),
+                style = MaterialTheme.typography.labelLarge,
+                color = MaterialTheme.colorScheme.onSurfaceVariant
+            )
+
+            HorizontalDivider(
+                modifier = Modifier.padding(vertical = 12.dp),
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+            )
+
+            Column(verticalArrangement = Arrangement.spacedBy(14.dp)) {
+                PREMIUM_FEATURE_ROWS.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.SpaceBetween
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = row.icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                                modifier = Modifier.size(20.dp)
+                            )
+                            Text(
+                                text = stringResource(id = row.titleRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 1,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        PlanStatusCircle(included = true)
+                    }
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun WideLifetimeUpgradeCard(
+    price: String,
+    selected: Boolean,
+    isDark: Boolean,
+    onClick: () -> Unit
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val tertiary = MaterialTheme.colorScheme.tertiary
+    val surfaceLow = MaterialTheme.colorScheme.surfaceContainerLow
+    val surfaceHigh = MaterialTheme.colorScheme.surfaceContainerHigh
+
+    val fillBrush = if (isDark) {
+        Brush.horizontalGradient(
+            colors = listOf(
+                lerp(surfaceHigh, primary, 0.22f),
+                lerp(surfaceLow, tertiary, 0.12f)
+            )
+        )
+    } else {
+        Brush.horizontalGradient(
+            colors = listOf(
+                lerp(Color.White, primary, 0.15f),
+                Color.White
+            )
+        )
+    }
+
+    val borderBrush = Brush.linearGradient(
+        colors = listOf(primary, lerp(primary, tertiary, 0.5f))
+    )
+    val cardShape = RoundedCornerShape(20.dp)
+
+    Box(
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(cardShape)
+            .background(fillBrush)
+            .border(width = if (selected) 2.dp else 1.dp, brush = borderBrush, shape = cardShape)
+            .clickable(onClick = onClick)
+            .padding(horizontal = 18.dp, vertical = 16.dp)
+    ) {
+        Row(
+            modifier = Modifier.fillMaxWidth(),
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.SpaceBetween
+        ) {
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(3.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.plan_pro_lifetime),
+                    style = MaterialTheme.typography.titleMedium,
+                    fontWeight = FontWeight.Bold,
+                    color = primary
+                )
+                Text(
+                    text = stringResource(id = R.string.plan_lifetime_note),
+                    style = MaterialTheme.typography.labelSmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                )
+            }
+
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(10.dp)
+            ) {
+                Column(horizontalAlignment = Alignment.End) {
+                    Text(
+                        text = price,
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    Text(
+                        text = stringResource(id = R.string.period_short_once),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                if (selected) {
+                    PlanStatusCircle(included = true)
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlanComparisonCard(isDark: Boolean) {
     // 100% opaque surface color so corners blend cleanly against the gradient in both modes
     val cardBg = if (isDark) {
         MaterialTheme.colorScheme.surfaceContainerLow
@@ -594,7 +1067,7 @@ private fun PlanComparisonCard(isDark: Boolean) {
 
             // Feature Rows
             Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
-                rows.forEach { row ->
+                PREMIUM_FEATURE_ROWS.forEach { row ->
                     Row(
                         modifier = Modifier.fillMaxWidth(),
                         verticalAlignment = Alignment.CenterVertically
@@ -722,7 +1195,6 @@ private fun PlanPackCard(
                 )
             )
         } else {
-            // Crisp light-luxury gradient harmonious with light theme (no harsh black card)
             Brush.verticalGradient(
                 colors = listOf(
                     lerp(Color.White, primary, 0.16f),
@@ -792,7 +1264,6 @@ private fun PlanPackCard(
             },
         contentAlignment = Alignment.TopCenter
     ) {
-        // Note: Use zero shadow in Dark mode (tonal elevation + border keeps corners razor-sharp with zero bleed)
         val lightElevation = if (!isDark && selected) 4.dp else if (!isDark && isPopular) 2.dp else 0.dp
 
         Box(
@@ -816,7 +1287,6 @@ private fun PlanPackCard(
                 )
                 .clickable(onClick = onClick)
         ) {
-            // Selection check badge at top-right (separate from Popular pill)
             AnimatedVisibility(
                 visible = selected,
                 enter = fadeIn(tween(180)) + scaleIn(initialScale = 0.6f, animationSpec = tween(180)),
@@ -925,7 +1395,6 @@ private fun PlanPackCard(
             }
         }
 
-        // Floating Popular badge on top edge of center Yearly card
         if (isPopular) {
             Box(
                 modifier = Modifier
