@@ -39,7 +39,6 @@ import androidx.compose.material.icons.outlined.SquareFoot
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
-import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -270,7 +269,12 @@ fun PaywallScreen(
             containerColor = Color.Transparent,
             topBar = {
                 TopAppBar(
-                    title = {},
+                    title = {
+                        Text(
+                            text = stringResource(id = R.string.title_satmeasure_pro),
+                            fontWeight = FontWeight.Bold
+                        )
+                    },
                     navigationIcon = {
                         IconButton(onClick = {
                             HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
@@ -376,19 +380,12 @@ fun PaywallScreen(
                             color = MaterialTheme.colorScheme.primaryContainer,
                             modifier = Modifier.fillMaxWidth()
                         ) {
-                            Row(
+                            Box(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(vertical = 14.dp, horizontal = 16.dp),
-                                horizontalArrangement = Arrangement.spacedBy(8.dp, Alignment.CenterHorizontally),
-                                verticalAlignment = Alignment.CenterVertically
+                                    .padding(vertical = 15.dp, horizontal = 16.dp),
+                                contentAlignment = Alignment.Center
                             ) {
-                                Icon(
-                                    imageVector = Icons.Rounded.WorkspacePremium,
-                                    contentDescription = null,
-                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
-                                    modifier = Modifier.size(20.dp)
-                                )
                                 Text(
                                     text = stringResource(id = R.string.title_pro_active),
                                     style = MaterialTheme.typography.titleSmall,
@@ -407,40 +404,26 @@ fun PaywallScreen(
                     .padding(padding)
                     .verticalScroll(rememberScrollState())
                     .padding(horizontal = 16.dp),
-                verticalArrangement = Arrangement.spacedBy(20.dp)
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                // Spacious minimal Hero Title (keeps top bar uncluttered and airy)
-                Row(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(top = 4.dp, start = 4.dp, end = 4.dp),
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Box(
-                        modifier = Modifier
-                            .size(36.dp)
-                            .clip(RoundedCornerShape(11.dp))
-                            .background(MaterialTheme.colorScheme.primaryContainer),
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Rounded.WorkspacePremium,
-                            contentDescription = null,
-                            tint = MaterialTheme.colorScheme.primary,
-                            modifier = Modifier.size(21.dp)
-                        )
-                    }
-                    Text(
-                        text = stringResource(id = R.string.title_satmeasure_pro),
-                        style = MaterialTheme.typography.headlineSmall,
-                        fontWeight = FontWeight.Bold,
-                        color = MaterialTheme.colorScheme.onSurface
-                    )
-                }
+                Spacer(modifier = Modifier.height(10.dp))
 
-                // 1. Clean Comparison Card with generous breathing room
+                // Centered Heading below Top Bar
+                Text(
+                    text = stringResource(id = R.string.paywall_choose_plan),
+                    style = MaterialTheme.typography.titleLarge,
+                    fontWeight = FontWeight.Bold,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    textAlign = TextAlign.Center,
+                    modifier = Modifier.fillMaxWidth()
+                )
+
+                Spacer(modifier = Modifier.height(18.dp))
+
+                // 1. Clean Comparison Card (Free vs Premium)
                 PlanComparisonCard(isDark = isDark)
+
+                Spacer(modifier = Modifier.height(24.dp))
 
                 // 2. Three Horizontal Premium Plan Cards (Monthly · Popular Yearly · Lifetime)
                 Row(
@@ -500,7 +483,7 @@ fun PaywallScreen(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(6.dp))
+                Spacer(modifier = Modifier.height(16.dp))
             }
         }
     }
@@ -567,19 +550,12 @@ private fun PlanComparisonCard(isDark: Boolean) {
                 .fillMaxWidth()
                 .padding(horizontal = 16.dp, vertical = 18.dp)
         ) {
-            // Header Row: "Choose your plan" | Free | [Premium]
+            // Header Row: Free | [Premium] aligned over status columns
             Row(
                 modifier = Modifier.fillMaxWidth(),
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Text(
-                    text = stringResource(id = R.string.paywall_choose_plan),
-                    style = MaterialTheme.typography.labelLarge,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    maxLines = 1,
-                    overflow = TextOverflow.Ellipsis,
-                    modifier = Modifier.weight(1f)
-                )
+                Spacer(modifier = Modifier.weight(1f))
 
                 Box(
                     modifier = Modifier.width(50.dp),
@@ -811,7 +787,7 @@ private fun PlanPackCard(
     val mutedColor = MaterialTheme.colorScheme.onSurfaceVariant
 
     val cardShape = RoundedCornerShape(20.dp)
-    val cardHeight = if (isPopular) 164.dp else 132.dp
+    val cardHeight = if (isPopular) 152.dp else 132.dp
 
     Box(
         modifier = modifier
