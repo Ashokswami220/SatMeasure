@@ -233,6 +233,7 @@
     <string name="plan_active_badge">सक्रिय</string>
     <string name="plan_best_tag">बेस्ट</string>
     <string name="plan_recommended_badge">सुझावित</string>
+    <string name="paywall_choose_plan">अपना प्लान चुनें</string>
     <string name="period_short_month">/माह</string>
     <string name="period_short_year">/वर्ष</string>
     <string name="period_short_once">एक बार</string>

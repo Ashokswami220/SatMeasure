@@ -241,6 +241,7 @@
     <string name="plan_active_badge">Active</string>
     <string name="plan_best_tag">BEST</string>
     <string name="plan_recommended_badge">Recommended</string>
+    <string name="paywall_choose_plan">Choose your plan</string>
     <string name="period_short_month">/mo</string>
     <string name="period_short_year">/yr</string>
     <string name="period_short_once">once</string>

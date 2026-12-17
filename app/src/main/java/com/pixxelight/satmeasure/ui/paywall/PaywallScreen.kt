@@ -11,22 +11,27 @@ import androidx.compose.foundation.border
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
-import androidx.compose.foundation.layout.IntrinsicSize
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
-import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
+import androidx.compose.material.icons.outlined.Badge
+import androidx.compose.material.icons.outlined.Block
+import androidx.compose.material.icons.outlined.CloudDone
+import androidx.compose.material.icons.outlined.PictureAsPdf
+import androidx.compose.material.icons.outlined.SquareFoot
+import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.WorkspacePremium
@@ -56,6 +61,7 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -78,6 +84,13 @@ private enum class PendingBillingAction {
     PURCHASE,
     RESTORE
 }
+
+private data class PlanComparisonRow(
+    val icon: ImageVector,
+    val titleRes: Int,
+    val includedInFree: Boolean,
+    val includedInPremium: Boolean
+)
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -349,30 +362,10 @@ fun PaywallScreen(
                 .padding(padding)
                 .verticalScroll(rememberScrollState())
                 .padding(horizontal = 16.dp, vertical = 12.dp),
-            verticalArrangement = Arrangement.spacedBy(20.dp)
+            verticalArrangement = Arrangement.spacedBy(22.dp)
         ) {
-            // 1. Side-by-Side Comparison Cards: Free (Left) vs Premium (Right) — clean headers + points only
-            Row(
-                modifier = Modifier
-                    .fillMaxWidth()
-                    .height(IntrinsicSize.Max),
-                horizontalArrangement = Arrangement.spacedBy(12.dp),
-                verticalAlignment = Alignment.Top
-            ) {
-                FreeCompareCard(
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                )
-
-                PremiumCompareCard(
-                    isActive = entitlement.isPro,
-                    daysUntilExpiry = daysUntilExpiry,
-                    modifier = Modifier
-                        .weight(1f)
-                        .fillMaxHeight()
-                )
-            }
+            // 1. Clean Comparison Table Card: Icon + Feature Title vs Free & Premium columns
+            PlanComparisonTableCard()
 
             // 2. Three Horizontal Premium Plan Cards Below (Monthly · Yearly popped out · Lifetime)
             Row(
@@ -426,149 +419,117 @@ fun PaywallScreen(
 }
 
 @Composable
-private fun FreeCompareCard(
-    modifier: Modifier = Modifier
-) {
-    val includedPoints = listOf(
-        R.string.free_point_measurements,
-        R.string.free_point_units,
-        R.string.free_point_cloud,
-        R.string.free_point_pdf
-    )
-    val limitedPoints = listOf(
-        R.string.free_point_watermark,
-        R.string.free_point_ads
-    )
-
-    Surface(
-        shape = RoundedCornerShape(22.dp),
-        color = MaterialTheme.colorScheme.surfaceContainerLow,
-        border = BorderStroke(1.dp, MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.5f)),
-        modifier = modifier
-    ) {
-        Column(
-            modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 18.dp)
-        ) {
-            Text(
-                text = stringResource(id = R.string.plan_free_title),
-                style = MaterialTheme.typography.titleLarge,
-                fontWeight = FontWeight.Bold,
-                color = MaterialTheme.colorScheme.onSurface,
-                maxLines = 1,
-                overflow = TextOverflow.Ellipsis
+private fun PlanComparisonTableCard() {
+    val rows = remember {
+        listOf(
+            PlanComparisonRow(
+                icon = Icons.Outlined.SquareFoot,
+                titleRes = R.string.free_point_measurements,
+                includedInFree = true,
+                includedInPremium = true
+            ),
+            PlanComparisonRow(
+                icon = Icons.Outlined.Block,
+                titleRes = R.string.premium_point_ad_free,
+                includedInFree = false,
+                includedInPremium = true
+            ),
+            PlanComparisonRow(
+                icon = Icons.Outlined.CloudDone,
+                titleRes = R.string.premium_point_cloud,
+                includedInFree = false,
+                includedInPremium = true
+            ),
+            PlanComparisonRow(
+                icon = Icons.Outlined.PictureAsPdf,
+                titleRes = R.string.premium_point_pdf,
+                includedInFree = false,
+                includedInPremium = true
+            ),
+            PlanComparisonRow(
+                icon = Icons.Outlined.Verified,
+                titleRes = R.string.premium_point_no_watermark,
+                includedInFree = false,
+                includedInPremium = true
+            ),
+            PlanComparisonRow(
+                icon = Icons.Outlined.Badge,
+                titleRes = R.string.premium_point_branding,
+                includedInFree = false,
+                includedInPremium = true
             )
-
-            HorizontalDivider(
-                modifier = Modifier.padding(vertical = 14.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
-            )
-
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                includedPoints.forEach { resId ->
-                    ComparePointRow(
-                        title = stringResource(id = resId),
-                        included = true,
-                        emphasized = false
-                    )
-                }
-                limitedPoints.forEach { resId ->
-                    ComparePointRow(
-                        title = stringResource(id = resId),
-                        included = false,
-                        emphasized = false
-                    )
-                }
-            }
-        }
+        )
     }
-}
-
-@Composable
-private fun PremiumCompareCard(
-    isActive: Boolean,
-    daysUntilExpiry: Long?,
-    modifier: Modifier = Modifier
-) {
-    val premiumPoints = listOf(
-        R.string.premium_point_ad_free,
-        R.string.premium_point_cloud,
-        R.string.premium_point_pdf,
-        R.string.premium_point_no_watermark,
-        R.string.premium_point_branding,
-        R.string.premium_point_sync
-    )
 
     val primary = MaterialTheme.colorScheme.primary
-    val tertiary = MaterialTheme.colorScheme.tertiary
-    val cardBorder = Brush.linearGradient(
+    val subtleGlow = Brush.verticalGradient(
         colors = listOf(
-            primary.copy(alpha = 0.85f),
-            tertiary.copy(alpha = 0.45f),
-            primary.copy(alpha = 0.25f)
-        )
-    )
-    val cardGlow = Brush.verticalGradient(
-        colors = listOf(
-            primary.copy(alpha = 0.1f),
-            Color.Transparent
+            Color.Transparent,
+            primary.copy(alpha = 0.06f)
         )
     )
 
     Box(
-        modifier = modifier
-            .clip(RoundedCornerShape(22.dp))
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(24.dp))
             .background(MaterialTheme.colorScheme.surfaceContainerLow)
-            .background(cardGlow)
-            .border(width = 1.5.dp, brush = cardBorder, shape = RoundedCornerShape(22.dp))
+            .background(subtleGlow)
+            .border(
+                width = 1.dp,
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f),
+                shape = RoundedCornerShape(24.dp)
+            )
     ) {
         Column(
             modifier = Modifier
-                .fillMaxSize()
-                .padding(horizontal = 14.dp, vertical = 18.dp)
+                .fillMaxWidth()
+                .padding(horizontal = 16.dp, vertical = 18.dp)
         ) {
+            // Header Row: "Choose your plan" | Free | [Premium]
             Row(
                 modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
                 verticalAlignment = Alignment.CenterVertically
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    horizontalArrangement = Arrangement.spacedBy(6.dp),
+                Text(
+                    text = stringResource(id = R.string.paywall_choose_plan),
+                    style = MaterialTheme.typography.labelLarge,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis,
                     modifier = Modifier.weight(1f)
+                )
+
+                Box(
+                    modifier = Modifier.width(52.dp),
+                    contentAlignment = Alignment.Center
                 ) {
-                    Icon(
-                        imageVector = Icons.Rounded.WorkspacePremium,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.primary,
-                        modifier = Modifier.size(20.dp)
-                    )
                     Text(
-                        text = stringResource(id = R.string.title_satmeasure_pro),
-                        style = MaterialTheme.typography.titleLarge,
-                        fontWeight = FontWeight.Bold,
+                        text = stringResource(id = R.string.plan_free_title),
+                        style = MaterialTheme.typography.labelLarge,
+                        fontWeight = FontWeight.SemiBold,
                         color = MaterialTheme.colorScheme.onSurface,
-                        maxLines = 1,
-                        overflow = TextOverflow.Ellipsis
+                        maxLines = 1
                     )
                 }
 
-                if (isActive) {
+                Spacer(modifier = Modifier.width(8.dp))
+
+                Box(
+                    modifier = Modifier.width(78.dp),
+                    contentAlignment = Alignment.Center
+                ) {
                     Surface(
-                        shape = CircleShape,
-                        color = MaterialTheme.colorScheme.primary
+                        shape = RoundedCornerShape(10.dp),
+                        color = MaterialTheme.colorScheme.primaryContainer
                     ) {
                         Text(
-                            text = if (daysUntilExpiry != null && daysUntilExpiry <= 7L) {
-                                "${daysUntilExpiry}d"
-                            } else {
-                                stringResource(id = R.string.plan_active_badge)
-                            },
-                            style = MaterialTheme.typography.labelSmall.copy(fontSize = 9.sp),
+                            text = stringResource(id = R.string.title_satmeasure_pro),
+                            style = MaterialTheme.typography.labelMedium,
                             fontWeight = FontWeight.Bold,
-                            color = MaterialTheme.colorScheme.onPrimary,
-                            modifier = Modifier.padding(horizontal = 7.dp, vertical = 3.dp)
+                            color = MaterialTheme.colorScheme.onPrimaryContainer,
+                            maxLines = 1,
+                            modifier = Modifier.padding(horizontal = 10.dp, vertical = 5.dp)
                         )
                     }
                 }
@@ -576,18 +537,94 @@ private fun PremiumCompareCard(
 
             HorizontalDivider(
                 modifier = Modifier.padding(vertical = 14.dp),
-                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.35f)
+                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.3f)
             )
 
-            Column(verticalArrangement = Arrangement.spacedBy(12.dp)) {
-                premiumPoints.forEach { resId ->
-                    ComparePointRow(
-                        title = stringResource(id = resId),
-                        included = true,
-                        emphasized = true
-                    )
+            // Feature Rows
+            Column(verticalArrangement = Arrangement.spacedBy(16.dp)) {
+                rows.forEach { row ->
+                    Row(
+                        modifier = Modifier.fillMaxWidth(),
+                        verticalAlignment = Alignment.CenterVertically
+                    ) {
+                        Row(
+                            modifier = Modifier.weight(1f),
+                            verticalAlignment = Alignment.CenterVertically,
+                            horizontalArrangement = Arrangement.spacedBy(12.dp)
+                        ) {
+                            Icon(
+                                imageVector = row.icon,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.85f),
+                                modifier = Modifier.size(21.dp)
+                            )
+                            Text(
+                                text = stringResource(id = row.titleRes),
+                                style = MaterialTheme.typography.bodyMedium,
+                                fontWeight = FontWeight.Medium,
+                                color = MaterialTheme.colorScheme.onSurface,
+                                maxLines = 2,
+                                overflow = TextOverflow.Ellipsis
+                            )
+                        }
+
+                        Box(
+                            modifier = Modifier.width(52.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PlanStatusCircle(included = row.includedInFree)
+                        }
+
+                        Spacer(modifier = Modifier.width(8.dp))
+
+                        Box(
+                            modifier = Modifier.width(78.dp),
+                            contentAlignment = Alignment.Center
+                        ) {
+                            PlanStatusCircle(included = row.includedInPremium)
+                        }
+                    }
                 }
             }
+        }
+    }
+}
+
+@Composable
+private fun PlanStatusCircle(included: Boolean) {
+    if (included) {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .background(Color(0xFF2EB85C)),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Check,
+                contentDescription = null,
+                tint = Color.White,
+                modifier = Modifier.size(15.dp)
+            )
+        }
+    } else {
+        Box(
+            modifier = Modifier
+                .size(24.dp)
+                .clip(CircleShape)
+                .border(
+                    width = 1.2.dp,
+                    color = MaterialTheme.colorScheme.outlineVariant,
+                    shape = CircleShape
+                ),
+            contentAlignment = Alignment.Center
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.Close,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f),
+                modifier = Modifier.size(13.dp)
+            )
         }
     }
 }
@@ -650,7 +687,7 @@ private fun PlanPackCard(
             border = BorderStroke(if (selected) 2.dp else 1.dp, borderColor),
             modifier = Modifier
                 .fillMaxWidth()
-                .padding(top = if (isRecommended) 10.dp else 10.dp)
+                .padding(top = 10.dp)
                 .height(cardHeight)
         ) {
             Column(
@@ -723,60 +760,5 @@ private fun PlanPackCard(
                 )
             }
         }
-    }
-}
-
-@Composable
-private fun ComparePointRow(
-    title: String,
-    included: Boolean,
-    emphasized: Boolean
-) {
-    Row(
-        modifier = Modifier.fillMaxWidth(),
-        verticalAlignment = Alignment.Top,
-        horizontalArrangement = Arrangement.spacedBy(8.dp)
-    ) {
-        Box(
-            modifier = Modifier
-                .padding(top = 1.dp)
-                .size(18.dp)
-                .clip(CircleShape)
-                .background(
-                    when {
-                        included && emphasized -> MaterialTheme.colorScheme.primaryContainer
-                        included -> MaterialTheme.colorScheme.surfaceContainerHighest
-                        else -> MaterialTheme.colorScheme.surfaceContainerHighest.copy(alpha = 0.5f)
-                    }
-                ),
-            contentAlignment = Alignment.Center
-        ) {
-            Icon(
-                imageVector = if (included) Icons.Rounded.Check else Icons.Rounded.Close,
-                contentDescription = null,
-                tint = when {
-                    included && emphasized -> MaterialTheme.colorScheme.primary
-                    included -> MaterialTheme.colorScheme.onSurfaceVariant
-                    else -> MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.55f)
-                },
-                modifier = Modifier.size(12.dp)
-            )
-        }
-
-        Text(
-            text = title,
-            style = MaterialTheme.typography.bodySmall.copy(
-                fontSize = 12.5.sp,
-                lineHeight = 16.5.sp
-            ),
-            fontWeight = if (included && emphasized) FontWeight.Medium else FontWeight.Normal,
-            color = if (included) {
-                MaterialTheme.colorScheme.onSurface
-            } else {
-                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.65f)
-            },
-            maxLines = 2,
-            overflow = TextOverflow.Ellipsis
-        )
     }
 }
