@@ -277,9 +277,16 @@ fun SatMeasureTheme(
         LaunchedEffect(darkTheme, bgArgb) {
             val window = view.context.findActivity()?.window ?: return@LaunchedEffect
             @Suppress("DEPRECATION")
-            window.statusBarColor = bgArgb
+            window.statusBarColor = android.graphics.Color.TRANSPARENT
+            @Suppress("DEPRECATION")
+            window.navigationBarColor = android.graphics.Color.TRANSPARENT
+            if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.Q) {
+                window.isNavigationBarContrastEnforced = false
+            }
             window.setBackgroundDrawable(ColorDrawable(bgArgb))
-            WindowCompat.getInsetsController(window, view).isAppearanceLightStatusBars = !darkTheme
+            val insetsController = WindowCompat.getInsetsController(window, view)
+            insetsController.isAppearanceLightStatusBars = !darkTheme
+            insetsController.isAppearanceLightNavigationBars = !darkTheme
         }
     }
 
