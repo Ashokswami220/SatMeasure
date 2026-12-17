@@ -3,16 +3,11 @@ package com.pixxelight.satmeasure.ui.components.sheets
 import android.content.Intent
 import android.content.res.Configuration
 import android.widget.Toast
-import androidx.compose.animation.core.LinearEasing
-import androidx.compose.animation.core.RepeatMode
-import androidx.compose.animation.core.animateFloat
-import androidx.compose.animation.core.infiniteRepeatable
-import androidx.compose.animation.core.rememberInfiniteTransition
-import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.interaction.MutableInteractionSource
+import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
@@ -38,6 +33,7 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.ButtonDefaults.outlinedButtonColors
 import androidx.compose.material3.CircularProgressIndicator
 import androidx.compose.material3.HorizontalDivider
@@ -57,38 +53,24 @@ import androidx.compose.runtime.remember
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.drawWithContent
-import androidx.compose.ui.geometry.Offset
-import androidx.compose.ui.graphics.BlendMode
-import androidx.compose.ui.graphics.Brush
-import androidx.compose.ui.graphics.Color
-import androidx.compose.ui.graphics.CompositingStrategy
-import androidx.compose.ui.graphics.Path
-import androidx.compose.ui.graphics.StrokeCap
-import androidx.compose.ui.graphics.drawscope.Stroke
-import androidx.compose.ui.graphics.graphicsLayer
-import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.navigation.SatMesRoutes
 import com.pixxelight.satmeasure.utils.HapticHelper
-import kotlin.math.PI
-import kotlin.math.cos
-import kotlin.math.sin
 
 @Composable
 fun AppSidebar(
     currentRoute: String,
     authViewModel: AuthViewModel,
     isPremium: Boolean = false,
-    isDrawerVisible: Boolean = true,
     onMenuSelect: (String) -> Unit
 ) {
     val context = LocalContext.current
@@ -150,9 +132,9 @@ fun AppSidebar(
                 }
 
                 if (isPremium) {
-                    PremiumWarpTitle(
-                        text = "PREMIUM",
-                        animate = isDrawerVisible,
+                    Row(
+                        verticalAlignment = Alignment.CenterVertically,
+                        horizontalArrangement = Arrangement.spacedBy(8.dp),
                         modifier = titlePadding.clickable(
                             interactionSource = remember { MutableInteractionSource() },
                             indication = null
@@ -160,7 +142,20 @@ fun AppSidebar(
                             HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
                             onMenuSelect(SatMesRoutes.PAYWALL)
                         }
-                    )
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.AutoAwesome,
+                            contentDescription = null,
+                            tint = MaterialTheme.colorScheme.primary,
+                            modifier = Modifier.size(21.dp)
+                        )
+                        Text(
+                            text = "Premium",
+                            style = MaterialTheme.typography.titleLarge,
+                            fontWeight = FontWeight.Bold,
+                            color = MaterialTheme.colorScheme.onSurface
+                        )
+                    }
                 } else {
                     Text(
                         text = "SatMeasure",
@@ -478,164 +473,4 @@ fun AppSidebar(
             )
         }
     }
-}
-
-/**
- * WARP-inspired living text-mask header for Premium members.
- * Renders flowing satellite-terrain contour ribbons, topographic bands, and an orbital light sweep
- * masked strictly inside the bold letterforms via [BlendMode.SrcIn].
- */
-@Composable
-private fun PremiumWarpTitle(
-    text: String,
-    animate: Boolean,
-    modifier: Modifier = Modifier
-) {
-    val isDark = MaterialTheme.colorScheme.surface.luminance() < 0.5f
-
-    // Pause infinite animations when sidebar drawer is closed to save battery
-    val phase: Float = if (animate) {
-        val transition = rememberInfiniteTransition(label = "premium_warp_text")
-        val p by transition.animateFloat(
-            initialValue = 0f,
-            targetValue = 1f,
-            animationSpec = infiniteRepeatable(
-                animation = tween(durationMillis = 3800, easing = LinearEasing),
-                repeatMode = RepeatMode.Restart
-            ),
-            label = "warp_phase"
-        )
-        p
-    } else {
-        0.15f
-    }
-
-    // Quiet-luxury brushed champagne gold & warm bronze palette with strong metallic shadow-to-sheen
-    // contrast so the flowing liquid-metal ribbons and glint inside the letters are clearly visible.
-    val shadowBronze = if (isDark) Color(0xFF5C4628) else Color(0xFF3A2914)
-    val antiqueGold = if (isDark) Color(0xFFA88650) else Color(0xFF7B5B2B)
-    val champagne = if (isDark) Color(0xFFE3C998) else Color(0xFFC8A464)
-    val specularPearl = if (isDark) Color(0xFFFFFBF0) else Color(0xFFFFF2CE)
-
-    val ribbonPath1 = remember { Path() }
-    val ribbonPath2 = remember { Path() }
-    val glintPath = remember { Path() }
-
-    Text(
-        text = text,
-        style = MaterialTheme.typography.headlineSmall.copy(
-            fontSize = 25.sp,
-            fontWeight = FontWeight.Black,
-            letterSpacing = 1.8.sp
-        ),
-        color = Color.White,
-        maxLines = 1,
-        modifier = modifier
-            .graphicsLayer(compositingStrategy = CompositingStrategy.Offscreen)
-            .drawWithContent {
-                // 1. Draw crisp bold letterforms into offscreen alpha mask
-                drawContent()
-
-                val w = size.width.coerceAtLeast(1f)
-                val h = size.height.coerceAtLeast(1f)
-                val angle = phase * 2f * PI.toFloat()
-
-                // 2. Flowing high-contrast brushed metallic gold base gradient
-                val shiftX = phase * w * 2f
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            shadowBronze,
-                            antiqueGold,
-                            champagne,
-                            specularPearl,
-                            antiqueGold,
-                            shadowBronze,
-                            champagne,
-                            shadowBronze
-                        ),
-                        start = Offset(shiftX - w * 2f, 0f),
-                        end = Offset(shiftX + w * 0.45f, h * 1.1f)
-                    ),
-                    blendMode = BlendMode.SrcAtop
-                )
-
-                // 3. Sweeping dark-bronze curved contour ribbon #1 (creates clear WARP-style liquid depth)
-                ribbonPath1.reset()
-                val drift1 = (phase * w * 1.6f) % (w * 1.6f) - w * 0.35f
-                val waveY1 = h * (0.36f + 0.18f * sin(angle))
-                ribbonPath1.moveTo(-w * 0.2f, waveY1)
-                ribbonPath1.cubicTo(
-                    drift1, h * (0.04f + 0.24f * cos(angle)),
-                    drift1 + w * 0.42f, h * (0.96f - 0.24f * sin(angle)),
-                    w * 1.25f, h * (0.34f + 0.18f * cos(angle))
-                )
-                drawPath(
-                    path = ribbonPath1,
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            shadowBronze.copy(alpha = 0.82f),
-                            antiqueGold.copy(alpha = 0.88f),
-                            shadowBronze.copy(alpha = 0.82f)
-                        )
-                    ),
-                    style = Stroke(width = h * 0.36f, cap = StrokeCap.Round),
-                    blendMode = BlendMode.SrcAtop
-                )
-
-                // 4. Sweeping luminous champagne ribbon #2 gliding in counter-phase
-                ribbonPath2.reset()
-                val drift2 = ((1f - phase) * w * 1.55f) - w * 0.25f
-                val waveY2 = h * (0.72f + 0.18f * cos(angle))
-                ribbonPath2.moveTo(-w * 0.15f, waveY2)
-                ribbonPath2.cubicTo(
-                    drift2, h * (0.94f - 0.28f * sin(angle)),
-                    drift2 + w * 0.38f, h * (0.06f + 0.24f * cos(angle)),
-                    w * 1.2f, h * (0.68f - 0.18f * sin(angle))
-                )
-                drawPath(
-                    path = ribbonPath2,
-                    brush = Brush.horizontalGradient(
-                        colors = listOf(
-                            champagne.copy(alpha = 0.85f),
-                            specularPearl.copy(alpha = 0.92f),
-                            champagne.copy(alpha = 0.85f)
-                        )
-                    ),
-                    style = Stroke(width = h * 0.24f, cap = StrokeCap.Round),
-                    blendMode = BlendMode.SrcAtop
-                )
-
-                // 5. Crisp pearl-gold silk highlight thread
-                glintPath.reset()
-                val glintY = h * (0.48f + 0.22f * sin(angle + 1.2f))
-                glintPath.moveTo(-w * 0.1f, glintY)
-                glintPath.cubicTo(
-                    w * 0.32f, h * (0.14f + 0.26f * cos(angle)),
-                    w * 0.68f, h * (0.86f - 0.26f * sin(angle)),
-                    w * 1.15f, h * (0.46f + 0.20f * cos(angle))
-                )
-                drawPath(
-                    path = glintPath,
-                    color = specularPearl.copy(alpha = 0.72f),
-                    style = Stroke(width = h * 0.08f, cap = StrokeCap.Round),
-                    blendMode = BlendMode.SrcAtop
-                )
-
-                // 6. Sharp diagonal polished-metal specular glint sweeping cleanly across letters
-                val sweepCenter = (phase * 1.85f - 0.42f) * w
-                drawRect(
-                    brush = Brush.linearGradient(
-                        colors = listOf(
-                            Color.Transparent,
-                            specularPearl.copy(alpha = if (isDark) 0.88f else 0.78f),
-                            Color.Transparent
-                        ),
-                        start = Offset(sweepCenter - h * 0.55f, 0f),
-                        end = Offset(sweepCenter + h * 0.55f, h)
-                    ),
-                    blendMode = BlendMode.SrcAtop
-                )
-            }
-    )
 }

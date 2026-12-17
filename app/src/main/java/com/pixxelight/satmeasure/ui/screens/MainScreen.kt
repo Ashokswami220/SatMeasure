@@ -370,7 +370,6 @@ fun MainScreen(
                 currentRoute = currentRoute,
                 authViewModel = authViewModel,
                 isPremium = entitlementState.isPro,
-                isDrawerVisible = drawerState.isOpen || drawerState.isAnimationRunning,
                 onMenuSelect = { route ->
                     scope.launch {
                         drawerState.close()
