@@ -346,4 +346,12 @@
     <string name="tutorial_access_step_1">मैप स्क्रीन के ऊपर-बाएँ कोने में मेनू (☰) बटन दबाएँ।</string>
     <string name="tutorial_access_step_2">सहेजे गए क्षेत्र (Saved Areas) खोलें जहाँ आपके सभी क्लाउड प्लॉट दिखते हैं।</string>
     <string name="tutorial_access_step_3">मैप पर देखने के लिए प्लॉट दबाएँ, बदलाव के लिए संपादित करें या लिंक भेजने के लिए शेयर दबाएँ।</string>
+    <string name="label_live_pdf_preview">लाइव PDF हेडर प्रीव्यू</string>
+    <string name="placeholder_sample_plot">उत्तरी खेत प्लॉट</string>
+    <string name="label_business_logo">व्यवसाय का लोगो</string>
+    <string name="desc_business_logo_hint">चौकोर PNG या JPG · PDF के ऊपर-बाएँ छपेगा</string>
+    <string name="label_business_details">व्यवसाय विवरण</string>
+    <string name="label_saved_date">दिनांक: %1$s</string>
+    <string name="label_saved_area">क्षेत्रफल: %1$s</string>
+    <string name="label_saved_points">%1$d कोने</string>
 </resources>

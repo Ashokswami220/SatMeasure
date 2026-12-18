@@ -1,7 +1,13 @@
 package com.pixxelight.satmeasure.ui.saved
 
 import android.content.Intent
+import android.graphics.BitmapFactory
+import android.util.Base64
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -13,16 +19,18 @@ import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowBackIosNew
-import androidx.compose.material.icons.filled.Edit
 import androidx.compose.material.icons.filled.MoreVert
-import androidx.compose.material.icons.filled.Share
-import androidx.compose.material3.Button
+import androidx.compose.material.icons.outlined.Delete
+import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -45,19 +53,30 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.Path
+import androidx.compose.ui.graphics.StrokeCap
+import androidx.compose.ui.graphics.StrokeJoin
+import androidx.compose.ui.graphics.asImageBitmap
+import androidx.compose.ui.graphics.drawscope.Stroke
+import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
+import com.pixxelight.satmeasure.data.model.PointData
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.map.MapViewModel
 import com.pixxelight.satmeasure.utils.HapticHelper
+import java.text.NumberFormat
 import java.text.SimpleDateFormat
 import java.util.Date
 import java.util.Locale
@@ -79,6 +98,7 @@ fun SavedScreen(
     var topMenuExpanded by remember { mutableStateOf(false) }
 
     Scaffold(
+        containerColor = MaterialTheme.colorScheme.background,
         topBar = {
             Column {
                 TopAppBar(
@@ -88,7 +108,7 @@ fun SavedScreen(
                             horizontalArrangement = Arrangement.spacedBy(8.dp)
                         ) {
                             Text(
-                                stringResource(id = R.string.title_saved_measurements),
+                                text = stringResource(id = R.string.title_saved_measurements),
                                 fontWeight = FontWeight.Bold
                             )
                             if (entitlement.isSignedIn) {
@@ -129,49 +149,60 @@ fun SavedScreen(
                             onNavigateBack()
                         }) {
                             Icon(
-                                Icons.Default.ArrowBackIosNew,
+                                imageVector = Icons.Default.ArrowBackIosNew,
                                 contentDescription = stringResource(id = R.string.cd_back)
                             )
                         }
                     },
                     actions = {
-                        Box {
-                            IconButton(onClick = {
-                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                topMenuExpanded = true
-                            }) {
-                                Icon(
-                                    Icons.Default.MoreVert,
-                                    contentDescription = stringResource(id = R.string.cd_menu)
-                                )
-                            }
-                            DropdownMenu(
-                                expanded = topMenuExpanded,
-                                onDismissRequest = { topMenuExpanded = false }
-                            ) {
-                                DropdownMenuItem(
-                                    text = {
-                                        Text(
-                                            stringResource(id = R.string.action_remove_all),
-                                            color = MaterialTheme.colorScheme.error
-                                        )
-                                    },
-                                    onClick = {
-                                        HapticHelper.trigger(context, HapticHelper.Type.HEAVY)
-                                        topMenuExpanded = false
-                                        savedViewModel.deleteAllPlots()
-                                    }
-                                )
+                        if (savedMeasurements.isNotEmpty()) {
+                            Box {
+                                IconButton(onClick = {
+                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                    topMenuExpanded = true
+                                }) {
+                                    Icon(
+                                        imageVector = Icons.Default.MoreVert,
+                                        contentDescription = stringResource(id = R.string.cd_menu)
+                                    )
+                                }
+                                DropdownMenu(
+                                    expanded = topMenuExpanded,
+                                    onDismissRequest = { topMenuExpanded = false }
+                                ) {
+                                    DropdownMenuItem(
+                                        text = {
+                                            Text(
+                                                text = stringResource(id = R.string.action_remove_all),
+                                                color = MaterialTheme.colorScheme.error
+                                            )
+                                        },
+                                        leadingIcon = {
+                                            Icon(
+                                                imageVector = Icons.Outlined.Delete,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.error
+                                            )
+                                        },
+                                        onClick = {
+                                            HapticHelper.trigger(context, HapticHelper.Type.HEAVY)
+                                            topMenuExpanded = false
+                                            savedViewModel.deleteAllPlots()
+                                        }
+                                    )
+                                }
                             }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(
-                        containerColor = MaterialTheme.colorScheme.surface,
-                        titleContentColor = MaterialTheme.colorScheme.onSurface,
-                        navigationIconContentColor = MaterialTheme.colorScheme.onSurface
+                        containerColor = MaterialTheme.colorScheme.background,
+                        titleContentColor = MaterialTheme.colorScheme.onBackground,
+                        navigationIconContentColor = MaterialTheme.colorScheme.onBackground
                     )
                 )
-                HorizontalDivider()
+                HorizontalDivider(
+                    color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                )
             }
         }
     ) { paddingValues ->
@@ -182,18 +213,30 @@ fun SavedScreen(
                 .background(MaterialTheme.colorScheme.background)
         ) {
             if (savedMeasurements.isEmpty()) {
-                Text(
-                    text = stringResource(id = R.string.msg_no_saved_measurements),
-                    color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.6f),
-                    modifier = Modifier.align(Alignment.Center)
-                )
+                Column(
+                    modifier = Modifier
+                        .align(Alignment.Center)
+                        .padding(horizontal = 32.dp),
+                    horizontalAlignment = Alignment.CenterHorizontally,
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    Icon(
+                        imageVector = Icons.Outlined.Map,
+                        contentDescription = null,
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
+                        modifier = Modifier.size(44.dp)
+                    )
+                    Text(
+                        text = stringResource(id = R.string.msg_no_saved_measurements),
+                        style = MaterialTheme.typography.bodyMedium,
+                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
+                    )
+                }
             } else {
                 val shareMessageTemplate = stringResource(id = R.string.share_message)
                 LazyColumn(
-                    contentPadding = PaddingValues(dimensionResource(id = R.dimen.spacing_md)),
-                    verticalArrangement = Arrangement.spacedBy(
-                        dimensionResource(id = R.dimen.spacing_md_minus)
-                    )
+                    contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
+                    verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(savedMeasurements, key = { it.id }) { record ->
                         MeasurementCard(
@@ -213,7 +256,8 @@ fun SavedScreen(
                                     val sendIntent = Intent().apply {
                                         action = Intent.ACTION_SEND
                                         putExtra(
-                                            Intent.EXTRA_TEXT, shareMessageTemplate.format(shareUrl)
+                                            Intent.EXTRA_TEXT,
+                                            shareMessageTemplate.format(shareUrl)
                                         )
                                         type = "text/plain"
                                     }
@@ -242,129 +286,286 @@ private fun MeasurementCard(
     val context = LocalContext.current
     var cardMenuExpanded by remember { mutableStateOf(false) }
 
+    val formattedDate = remember(record.timestamp) {
+        if (record.timestamp > 0L) {
+            SimpleDateFormat("dd MMM yyyy, hh:mm a", Locale.getDefault())
+                .format(Date(record.timestamp))
+        } else {
+            "—"
+        }
+    }
+    val formattedArea = remember(record.areaSqMeters) {
+        formatSavedArea(record.areaSqMeters)
+    }
+
     Card(
-        modifier = Modifier.fillMaxWidth(),
-        shape = RoundedCornerShape(dimensionResource(id = R.dimen.corner_md)),
+        modifier = Modifier
+            .fillMaxWidth()
+            .clip(RoundedCornerShape(18.dp))
+            .clickable {
+                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                onOpen()
+            },
+        shape = RoundedCornerShape(18.dp),
         colors = CardDefaults.cardColors(
-            containerColor = MaterialTheme.colorScheme.surfaceVariant
+            containerColor = MaterialTheme.colorScheme.surfaceContainerLow
         ),
-        elevation = CardDefaults.cardElevation(
-            defaultElevation = dimensionResource(id = R.dimen.spacing_xxs)
-        )
+        border = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
+        ),
+        elevation = CardDefaults.cardElevation(defaultElevation = 0.dp)
     ) {
-        Column(modifier = Modifier.padding(dimensionResource(id = R.dimen.spacing_md_minus))) {
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.CenterVertically
+        Row(
+            modifier = Modifier
+                .fillMaxWidth()
+                .padding(12.dp),
+            verticalAlignment = Alignment.CenterVertically
+        ) {
+            // Left: Rounded-square satellite thumbnail (or vector polygon preview fallback)
+            PlotThumbnail(
+                thumbnailBase64 = record.thumbnailBase64,
+                points = record.points,
+                modifier = Modifier.size(84.dp)
+            )
+
+            Spacer(modifier = Modifier.width(14.dp))
+
+            // Middle: Name, Date & Time, Area
+            Column(
+                modifier = Modifier.weight(1f),
+                verticalArrangement = Arrangement.spacedBy(4.dp)
             ) {
                 Text(
-                    text = record.name,
+                    text = record.name.ifBlank { "Untitled Plot" },
+                    style = MaterialTheme.typography.titleMedium,
                     fontSize = 16.sp,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant,
-                    modifier = Modifier.weight(1f)
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
 
-                Row {
-                    IconButton(
-                        onClick = {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            onShare()
-                        },
-                        modifier = Modifier.size(dimensionResource(id = R.dimen.spacing_xl))
-                    ) {
-                        Icon(
-                            Icons.Default.Share,
-                            contentDescription = stringResource(id = R.string.menu_share),
-                            tint = MaterialTheme.colorScheme.onSurfaceVariant
-                        )
-                    }
+                Text(
+                    text = stringResource(id = R.string.label_saved_date, formattedDate),
+                    style = MaterialTheme.typography.bodySmall,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
 
-                    Box {
-                        IconButton(
-                            onClick = {
-                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                cardMenuExpanded = true
-                            },
-                            modifier = Modifier.size(dimensionResource(id = R.dimen.spacing_xl))
-                        ) {
-                            Icon(
-                                Icons.Default.MoreVert,
-                                contentDescription = stringResource(id = R.string.cd_menu),
-                                tint = MaterialTheme.colorScheme.onSurfaceVariant
-                            )
-                        }
-                        DropdownMenu(
-                            expanded = cardMenuExpanded,
-                            onDismissRequest = { cardMenuExpanded = false }
-                        ) {
-                            DropdownMenuItem(
-                                text = {
-                                    Text(
-                                        stringResource(id = R.string.action_delete),
-                                        color = MaterialTheme.colorScheme.error
-                                    )
-                                },
-                                onClick = {
-                                    HapticHelper.trigger(context, HapticHelper.Type.HEAVY)
-                                    cardMenuExpanded = false
-                                    onDelete()
-                                }
-                            )
-                        }
-                    }
+                if (record.points.isNotEmpty()) {
+                    Text(
+                        text = stringResource(id = R.string.label_saved_points, record.points.size),
+                        style = MaterialTheme.typography.labelSmall,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.8f),
+                        maxLines = 1
+                    )
                 }
+
+                Spacer(modifier = Modifier.height(2.dp))
+
+                Text(
+                    text = stringResource(id = R.string.label_saved_area, formattedArea),
+                    style = MaterialTheme.typography.bodySmall,
+                    fontWeight = FontWeight.SemiBold,
+                    color = MaterialTheme.colorScheme.primary,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
+                )
             }
 
-            Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_xs)))
-
-            Row(
-                modifier = Modifier.fillMaxWidth(),
-                horizontalArrangement = Arrangement.SpaceBetween,
-                verticalAlignment = Alignment.Bottom
+            // Right: 3-dot overflow menu (Edit, Share, Delete)
+            Box(
+                modifier = Modifier.align(Alignment.Top)
             ) {
-                val dateStr = SimpleDateFormat("MMM dd, yyyy HH:mm", Locale.getDefault()).format(
-                    Date(record.timestamp)
-                )
-                Text(
-                    text = dateStr,
-                    fontSize = 12.sp,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.7f),
-                    modifier = Modifier.padding(bottom = dimensionResource(id = R.dimen.spacing_sm))
-                )
-
-                Row(
-                    horizontalArrangement = Arrangement.spacedBy(
-                        dimensionResource(id = R.dimen.spacing_xs)
-                    ),
-                    verticalAlignment = Alignment.CenterVertically
+                IconButton(
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        cardMenuExpanded = true
+                    },
+                    modifier = Modifier.size(36.dp)
                 ) {
-                    IconButton(onClick = {
-                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                        onEdit()
-                    }) {
-                        Icon(
-                            Icons.Default.Edit,
-                            contentDescription = stringResource(id = R.string.cd_edit),
-                            tint = MaterialTheme.colorScheme.primary
-                        )
-                    }
-                    Button(
+                    Icon(
+                        imageVector = Icons.Default.MoreVert,
+                        contentDescription = stringResource(id = R.string.cd_menu),
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
+                }
+
+                DropdownMenu(
+                    expanded = cardMenuExpanded,
+                    onDismissRequest = { cardMenuExpanded = false }
+                ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(id = R.string.action_edit)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Edit,
+                                contentDescription = null
+                            )
+                        },
                         onClick = {
                             HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                            onOpen()
+                            cardMenuExpanded = false
+                            onEdit()
+                        }
+                    )
+
+                    DropdownMenuItem(
+                        text = { Text(stringResource(id = R.string.menu_share)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Share,
+                                contentDescription = null
+                            )
                         },
-                        shape = RoundedCornerShape(dimensionResource(id = R.dimen.corner_sm)),
-                        contentPadding = PaddingValues(
-                            horizontal = dimensionResource(id = R.dimen.spacing_md),
-                            vertical = dimensionResource(id = R.dimen.spacing_sm)
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            cardMenuExpanded = false
+                            onShare()
+                        }
+                    )
+
+                    HorizontalDivider(
+                        color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                    )
+
+                    DropdownMenuItem(
+                        text = {
+                            Text(
+                                text = stringResource(id = R.string.action_delete),
+                                color = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.Delete,
+                                contentDescription = null,
+                                tint = MaterialTheme.colorScheme.error
+                            )
+                        },
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.HEAVY)
+                            cardMenuExpanded = false
+                            onDelete()
+                        }
+                    )
+                }
+            }
+        }
+    }
+}
+
+@Composable
+private fun PlotThumbnail(
+    thumbnailBase64: String,
+    points: List<PointData>,
+    modifier: Modifier = Modifier
+) {
+    val decodedBitmap = remember(thumbnailBase64) {
+        if (thumbnailBase64.isBlank()) null
+        else try {
+            val bytes = Base64.decode(thumbnailBase64, Base64.DEFAULT)
+            BitmapFactory.decodeByteArray(bytes, 0, bytes.size)
+        } catch (_: Exception) {
+            null
+        }
+    }
+
+    val shape = RoundedCornerShape(14.dp)
+    val accentColor = MaterialTheme.colorScheme.primary
+
+    Box(
+        modifier = modifier
+            .clip(shape)
+            .background(Color(0xFF14211E)),
+        contentAlignment = Alignment.Center
+    ) {
+        if (decodedBitmap != null) {
+            Image(
+                bitmap = decodedBitmap.asImageBitmap(),
+                contentDescription = null,
+                contentScale = ContentScale.Crop,
+                modifier = Modifier.fillMaxSize()
+            )
+        } else {
+            // Crisp topographic vector polygon preview for older plots without a saved snapshot
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val gridColor = Color.White.copy(alpha = 0.08f)
+                val step = size.width / 4f
+                for (i in 1..3) {
+                    val pos = step * i
+                    drawLine(gridColor, Offset(pos, 0f), Offset(pos, size.height), strokeWidth = 1f)
+                    drawLine(gridColor, Offset(0f, pos), Offset(size.width, pos), strokeWidth = 1f)
+                }
+
+                if (points.size >= 3) {
+                    val minLat = points.minOf { it.lat }
+                    val maxLat = points.maxOf { it.lat }
+                    val minLng = points.minOf { it.lng }
+                    val maxLng = points.maxOf { it.lng }
+
+                    val latSpan = (maxLat - minLat).coerceAtLeast(1e-6)
+                    val lngSpan = (maxLng - minLng).coerceAtLeast(1e-6)
+                    val pad = size.minDimension * 0.18f
+                    val drawW = size.width - pad * 2f
+                    val drawH = size.height - pad * 2f
+                    val scale = minOf(drawW / lngSpan, drawH / latSpan)
+                    val offsetX = pad + (drawW - (lngSpan * scale).toFloat()) / 2f
+                    val offsetY = pad + (drawH - (latSpan * scale).toFloat()) / 2f
+
+                    val screenPts = points.map { pt ->
+                        val x = offsetX + ((pt.lng - minLng) * scale).toFloat()
+                        val y = offsetY + ((maxLat - pt.lat) * scale).toFloat()
+                        Offset(x, y)
+                    }
+
+                    val path = Path().apply {
+                        moveTo(screenPts.first().x, screenPts.first().y)
+                        for (i in 1 until screenPts.size) {
+                            lineTo(screenPts[i].x, screenPts[i].y)
+                        }
+                        close()
+                    }
+
+                    drawPath(
+                        path = path,
+                        color = accentColor.copy(alpha = 0.30f)
+                    )
+                    drawPath(
+                        path = path,
+                        color = Color(0xFF4ADE80),
+                        style = Stroke(
+                            width = 2.4.dp.toPx(),
+                            cap = StrokeCap.Round,
+                            join = StrokeJoin.Round
                         )
-                    ) {
-                        Text(stringResource(id = R.string.action_open))
+                    )
+                    screenPts.forEach { pt ->
+                        drawCircle(
+                            color = Color.White,
+                            radius = 2.5.dp.toPx(),
+                            center = pt
+                        )
                     }
                 }
             }
         }
+    }
+}
+
+private fun formatSavedArea(areaSqMeters: Double): String {
+    if (areaSqMeters <= 0.0) return "0 m²"
+    val nf = NumberFormat.getNumberInstance(Locale.getDefault()).apply {
+        maximumFractionDigits = if (areaSqMeters >= 100.0) 1 else 2
+        minimumFractionDigits = 0
+    }
+    val acres = areaSqMeters / 4046.8564224
+    return if (acres >= 0.1) {
+        val acreStr = String.format(Locale.getDefault(), "%.2f", acres)
+        "${nf.format(areaSqMeters)} m² · $acreStr ac"
+    } else {
+        "${nf.format(areaSqMeters)} m²"
     }
 }

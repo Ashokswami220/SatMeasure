@@ -13,7 +13,8 @@ data class MeasurementRecord(
     var centerPoint: PointData? = null,
     var points: List<PointData> = emptyList(),
     var mapStyleId: String = "satellite_streets",
-    var unitId: String = "square_meter"
+    var unitId: String = "square_meter",
+    var thumbnailBase64: String = ""
 )
 
 @IgnoreExtraProperties

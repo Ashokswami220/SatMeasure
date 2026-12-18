@@ -2,7 +2,10 @@ package com.pixxelight.satmeasure.ui.screens
 
 import android.app.Activity
 import android.content.res.Configuration
+import android.graphics.Bitmap
+import android.util.Base64
 import android.widget.Toast
+import androidx.core.graphics.scale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
 import androidx.compose.foundation.background
@@ -64,8 +67,11 @@ import com.pixxelight.satmeasure.ui.map.PendingMapAction
 import com.pixxelight.satmeasure.ui.map.SatMapComponent
 import com.pixxelight.satmeasure.ui.navigation.SatMesRoutes
 import com.pixxelight.satmeasure.utils.findActivity
+import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
+import kotlinx.coroutines.withContext
+import java.io.ByteArrayOutputStream
 import kotlin.time.Duration.Companion.milliseconds
 
 private data class QuotaDialogPayload(
@@ -319,14 +325,35 @@ fun MainScreen(
             onSave = { name ->
                 setShowSaveDialog(false)
                 val userId = authState.currentUser?.firestoreUserKey() ?: return@SaveMeasurementDialog
-                mapViewModel.saveMeasurement(
-                    name = name,
-                    userId = userId,
-                    areaSqMeters = currentArea,
-                    perimeterMeters = currentPerimeter,
-                    mapStyleId = currentMapStyleId
-                ) { _, msg ->
-                    Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                val mapRef = googleMapRef
+                val saveWithThumbnail: (String) -> Unit = { thumbBase64 ->
+                    mapViewModel.saveMeasurement(
+                        name = name,
+                        userId = userId,
+                        areaSqMeters = currentArea,
+                        perimeterMeters = currentPerimeter,
+                        mapStyleId = currentMapStyleId,
+                        thumbnailBase64 = thumbBase64
+                    ) { _, msg ->
+                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    }
+                }
+
+                if (mapRef != null) {
+                    mapRef.snapshot { bitmap ->
+                        scope.launch {
+                            val encoded = if (bitmap != null) {
+                                withContext(Dispatchers.Default) {
+                                    encodeMapThumbnailToBase64(bitmap, mapBottomPaddingPx)
+                                }
+                            } else {
+                                ""
+                            }
+                            saveWithThumbnail(encoded)
+                        }
+                    }
+                } else {
+                    saveWithThumbnail("")
                 }
             }
         )
@@ -446,5 +473,37 @@ fun MainScreen(
                 }
             }
         }
+    }
+}
+
+/**
+ * Center-crops the visible map region above the bottom sheet into a crisp 180×180 JPEG
+ * (~6–12 KB) Base64 string so plot previews sync across devices inside the Firestore plot doc.
+ */
+private fun encodeMapThumbnailToBase64(bitmap: Bitmap, bottomPaddingPx: Int): String {
+    return try {
+        val visibleHeight = (bitmap.height - bottomPaddingPx)
+            .coerceIn(1, bitmap.height)
+        val side = minOf(bitmap.width, visibleHeight).coerceAtLeast(1)
+        val left = ((bitmap.width - side) / 2).coerceIn(0, (bitmap.width - side).coerceAtLeast(0))
+        val top = ((visibleHeight - side) / 2).coerceIn(0, (bitmap.height - side).coerceAtLeast(0))
+
+        val cropped = Bitmap.createBitmap(bitmap, left, top, side, side)
+        val thumbSize = 180
+        val scaled = if (side > thumbSize) {
+            cropped.scale(thumbSize, thumbSize)
+        } else {
+            cropped
+        }
+
+        val out = ByteArrayOutputStream()
+        scaled.compress(Bitmap.CompressFormat.JPEG, 72, out)
+
+        if (scaled !== cropped) scaled.recycle()
+        if (cropped !== bitmap) cropped.recycle()
+
+        Base64.encodeToString(out.toByteArray(), Base64.NO_WRAP)
+    } catch (_: Exception) {
+        ""
     }
 }

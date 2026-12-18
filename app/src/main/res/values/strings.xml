@@ -354,4 +354,12 @@
     <string name="tutorial_access_step_1">Tap the Menu (☰) button at the top-left of the map screen.</string>
     <string name="tutorial_access_step_2">Open Saved Areas to see all plots synced to your Google account.</string>
     <string name="tutorial_access_step_3">Tap a plot to view it on the map, tap Edit to adjust boundaries, or Share to send a link.</string>
+    <string name="label_live_pdf_preview">LIVE PDF HEADER PREVIEW</string>
+    <string name="placeholder_sample_plot">North Farm Plot</string>
+    <string name="label_business_logo">Business Logo</string>
+    <string name="desc_business_logo_hint">Square PNG or JPG · Prints on your PDF top-left</string>
+    <string name="label_business_details">Business Details</string>
+    <string name="label_saved_date">Date: %1$s</string>
+    <string name="label_saved_area">Area: %1$s</string>
+    <string name="label_saved_points">%1$d corners</string>
 </resources>

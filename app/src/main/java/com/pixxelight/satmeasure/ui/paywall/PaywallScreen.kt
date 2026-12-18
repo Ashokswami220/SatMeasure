@@ -101,7 +101,6 @@ import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
-import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileBottomSheet
 import com.pixxelight.satmeasure.ui.settings.components.WavyShape
 import com.pixxelight.satmeasure.utils.HapticHelper
 import com.pixxelight.satmeasure.utils.findActivity
@@ -165,7 +164,7 @@ private val PREMIUM_FEATURE_ROWS = listOf(
 @Composable
 fun PaywallScreen(
     onBackClick: () -> Unit,
-    onOpenSettings: () -> Unit = {},
+    onOpenBusinessBranding: () -> Unit = {},
     authViewModel: AuthViewModel,
     viewModel: PaywallViewModel = hiltViewModel()
 ) {
@@ -174,7 +173,6 @@ fun PaywallScreen(
 
     val uiState by viewModel.uiState.collectAsState()
     val entitlement by viewModel.entitlementState.collectAsState()
-    val businessProfile by viewModel.businessProfileState.collectAsState()
     val billingEntitlement by viewModel.billingEntitlementState.collectAsState()
     val offerings by viewModel.offeringsState.collectAsState()
     val debugPlanOverride by viewModel.debugPlanOverrideState.collectAsState()
@@ -183,12 +181,8 @@ fun PaywallScreen(
 
     var pendingActionAfterSignIn by remember { mutableStateOf<PendingBillingAction?>(null) }
     var showNoInternetDialog by remember { mutableStateOf(false) }
-    var showBrandingSheet by remember { mutableStateOf(false) }
-    var showNoInternetForBranding by remember { mutableStateOf(false) }
 
     val msgNoUserSignedIn = stringResource(id = R.string.error_no_user_signed_in)
-    val msgBusinessProfileSaved = stringResource(id = R.string.msg_business_profile_saved)
-    val msgRequestFailed = stringResource(id = R.string.error_deletion_request_failed)
 
     val isIndia = when {
         BuildConfig.DEBUG && debugCurrencyOverride == DebugCurrencyOverride.INR -> true
@@ -380,45 +374,12 @@ fun PaywallScreen(
         )
     }
 
-    if (showNoInternetForBranding) {
-        NoInternetDialog(
-            message = stringResource(id = R.string.dialog_text_no_internet_save_branding),
-            onDismiss = { showNoInternetForBranding = false }
-        )
-    }
-
-    if (showBrandingSheet) {
-        BusinessProfileBottomSheet(
-            initialProfile = businessProfile,
-            isSaving = uiState.isSavingBranding,
-            onDismiss = { showBrandingSheet = false },
-            onSave = { updated ->
-                viewModel.saveBusinessProfile(
-                    profile = updated,
-                    onOffline = { showNoInternetForBranding = true },
-                    onResult = { ok, err ->
-                        if (ok) {
-                            showBrandingSheet = false
-                            Toast.makeText(context, msgBusinessProfileSaved, Toast.LENGTH_SHORT).show()
-                        } else {
-                            Toast.makeText(
-                                context,
-                                err ?: msgRequestFailed,
-                                Toast.LENGTH_SHORT
-                            ).show()
-                        }
-                    }
-                )
-            }
-        )
-    }
-
-    fun openBrandingSheet() {
+    fun openBrandingScreen() {
         HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
         if (authState.currentUser == null) {
             Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
         } else {
-            showBrandingSheet = true
+            onOpenBusinessBranding()
         }
     }
 
@@ -540,7 +501,7 @@ fun PaywallScreen(
                 ) {
                     if (activeTier == ActivePremiumTier.LIFETIME) {
                         Button(
-                            onClick = { openBrandingSheet() },
+                            onClick = { openBrandingScreen() },
                             shape = RoundedCornerShape(16.dp),
                             colors = ButtonDefaults.buttonColors(
                                 containerColor = MaterialTheme.colorScheme.primary,
@@ -613,7 +574,7 @@ fun PaywallScreen(
                             verticalAlignment = Alignment.CenterVertically
                         ) {
                             OutlinedButton(
-                                onClick = { openBrandingSheet() },
+                                onClick = { openBrandingScreen() },
                                 shape = RoundedCornerShape(16.dp),
                                 border = BorderStroke(
                                     1.2.dp,

@@ -230,6 +230,7 @@ class MapViewModel @Inject constructor(
         areaSqMeters: Double,
         perimeterMeters: Double,
         mapStyleId: String = "satellite_streets",
+        thumbnailBase64: String = "",
         onResult: (Boolean, String) -> Unit
     ) {
         viewModelScope.launch {
@@ -258,7 +259,8 @@ class MapViewModel @Inject constructor(
                 perimeterMeters = perimeterMeters,
                 centerPoint = center,
                 points = pointDataList,
-                mapStyleId = mapStyleId
+                mapStyleId = mapStyleId,
+                thumbnailBase64 = thumbnailBase64
             )
 
             val isUpdate = !_uiState.value.loadedMeasurementId.isNullOrBlank()

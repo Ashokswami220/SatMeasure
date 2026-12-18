@@ -41,6 +41,7 @@ import com.pixxelight.satmeasure.ui.screens.HowToCoordinatesScreen
 import com.pixxelight.satmeasure.ui.screens.MainScreen
 import com.pixxelight.satmeasure.ui.screens.TutorialScreen
 import com.pixxelight.satmeasure.ui.search.SearchScreen
+import com.pixxelight.satmeasure.ui.settings.BusinessBrandingScreen
 import com.pixxelight.satmeasure.ui.settings.DebugToolsScreen
 import com.pixxelight.satmeasure.ui.settings.SettingsScreen
 import com.pixxelight.satmeasure.utils.findActivity
@@ -201,8 +202,16 @@ fun SatMesNavApp(
                 SettingsScreen(
                     onBackClick = { navController.popBackStack() },
                     onOpenPaywall = { navController.navigate(SatMesRoutes.PAYWALL) },
+                    onOpenBusinessBranding = { navController.navigate(SatMesRoutes.BUSINESS_BRANDING) },
                     onOpenDebugTools = { navController.navigate(SatMesRoutes.DEBUG_TOOLS) },
                     authViewModel = authViewModel
+                )
+            }
+
+            // 3a. PDF BUSINESS BRANDING SCREEN
+            composable(route = SatMesRoutes.BUSINESS_BRANDING) {
+                BusinessBrandingScreen(
+                    onBackClick = { navController.popBackStack() }
                 )
             }
 
@@ -218,7 +227,7 @@ fun SatMesNavApp(
             composable(route = SatMesRoutes.PAYWALL) {
                 PaywallScreen(
                     onBackClick = { navController.popBackStack() },
-                    onOpenSettings = { navigateToDest(SatMesRoutes.SETTINGS) },
+                    onOpenBusinessBranding = { navController.navigate(SatMesRoutes.BUSINESS_BRANDING) },
                     authViewModel = authViewModel
                 )
             }
