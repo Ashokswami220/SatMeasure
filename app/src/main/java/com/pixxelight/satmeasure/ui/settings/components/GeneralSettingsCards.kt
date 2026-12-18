@@ -1,18 +1,21 @@
 package com.pixxelight.satmeasure.ui.settings.components
 
 import androidx.compose.foundation.background
-import androidx.compose.foundation.border
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
+import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.lazy.LazyColumn
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
@@ -20,12 +23,19 @@ import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BugReport
 import androidx.compose.material.icons.outlined.Language
 import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.rounded.Check
+import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
+import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.Surface
 import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
+import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -35,38 +45,38 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
-import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
-import androidx.compose.ui.unit.IntSize
+import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
-import androidx.compose.ui.window.Popup
-import androidx.compose.ui.window.PopupProperties
 import com.pixxelight.satmeasure.LocalOnChangeLanguage
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.settings.AppLanguages
 import com.pixxelight.satmeasure.data.settings.DebugPlanOverride
 import com.pixxelight.satmeasure.domain.model.EntitlementState
 import com.pixxelight.satmeasure.utils.HapticHelper
 
+@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
     val context = LocalContext.current
     val onChangeLanguage = LocalOnChangeLanguage.current
-    val currentLocale = LocalConfiguration.current.locales.let {
+    val currentLocaleTag = LocalConfiguration.current.locales.let {
         if (!it.isEmpty) it[0]?.language.orEmpty() else "en"
     }
-    val appLanguage = if (currentLocale.contains("hi")) {
-        stringResource(id = R.string.lang_hindi)
-    } else {
-        stringResource(id = R.string.lang_english)
+    val selectedLanguage = remember(currentLocaleTag) {
+        AppLanguages.findByTag(currentLocaleTag)
     }
-    var languageMenuExpanded by remember { mutableStateOf(false) }
+    var showLanguageSheet by remember { mutableStateOf(false) }
 
     Card(
+        onClick = {
+            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+            showLanguageSheet = true
+        },
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg)),
@@ -115,112 +125,153 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
                     text = stringResource(id = R.string.title_app_language),
                     style = MaterialTheme.typography.bodyMedium,
                     fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
 
-            var languagePillSize by remember { mutableStateOf(IntSize.Zero) }
-
-            Box(
-                modifier = Modifier
-                    .padding(end = dimensionResource(id = R.dimen.spacing_xs))
-                    .onGloballyPositioned { languagePillSize = it.size }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(4.dp),
+                modifier = Modifier.padding(end = dimensionResource(id = R.dimen.spacing_xs))
             ) {
-                if (!languageMenuExpanded) {
-                    Box(
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .border(
-                                dimensionResource(id = R.dimen.dimen_1),
-                                MaterialTheme.colorScheme.outline,
-                                CircleShape
-                            )
-                            .clickable {
-                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                languageMenuExpanded = true
-                            }
-                            .padding(
-                                horizontal = dimensionResource(id = R.dimen.text_lg),
-                                vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
-                            ),
-                        contentAlignment = Alignment.Center
+                Text(
+                    text = selectedLanguage.nativeName,
+                    style = MaterialTheme.typography.bodyMedium,
+                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                    maxLines = 1
+                )
+                Icon(
+                    imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                    modifier = Modifier.size(20.dp)
+                )
+            }
+        }
+    }
+
+    if (showLanguageSheet) {
+        val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        ModalBottomSheet(
+            onDismissRequest = { showLanguageSheet = false },
+            sheetState = sheetState,
+            shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
+            containerColor = MaterialTheme.colorScheme.surface,
+            dragHandle = null
+        ) {
+            Column(
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 20.dp)
+                    .padding(top = 18.dp, bottom = 16.dp)
+            ) {
+                Row(
+                    modifier = Modifier.fillMaxWidth(),
+                    horizontalArrangement = Arrangement.SpaceBetween,
+                    verticalAlignment = Alignment.CenterVertically
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.title_app_language),
+                        style = MaterialTheme.typography.titleLarge,
+                        fontWeight = FontWeight.Bold,
+                        color = MaterialTheme.colorScheme.onSurface
+                    )
+                    IconButton(
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            showLanguageSheet = false
+                        }
                     ) {
-                        Text(
-                            text = appLanguage,
-                            style = MaterialTheme.typography.labelMedium,
-                            color = MaterialTheme.colorScheme.onSurface
+                        Icon(
+                            imageVector = Icons.Rounded.Close,
+                            contentDescription = stringResource(id = R.string.cd_close),
+                            tint = MaterialTheme.colorScheme.onSurface
                         )
                     }
-                } else {
-                    Spacer(
-                        modifier = Modifier
-                            .width(with(LocalDensity.current) { languagePillSize.width.toDp() })
-                            .height(with(LocalDensity.current) { languagePillSize.height.toDp() })
-                    )
                 }
 
-                if (languageMenuExpanded) {
-                    Popup(
-                        alignment = Alignment.BottomCenter,
-                        onDismissRequest = { languageMenuExpanded = false },
-                        properties = PopupProperties(focusable = true)
-                    ) {
-                        Column(
-                            modifier = Modifier
-                                .width(
-                                    with(LocalDensity.current) { languagePillSize.width.toDp() }.let {
-                                        val minW = dimensionResource(id = R.dimen.dimen_100)
-                                        if (it < minW) minW else it
-                                    }
-                                )
-                                .border(
-                                    dimensionResource(id = R.dimen.dimen_1),
-                                    MaterialTheme.colorScheme.onSurfaceVariant,
-                                    RoundedCornerShape(dimensionResource(id = R.dimen.text_lg))
-                                )
-                                .clip(RoundedCornerShape(dimensionResource(id = R.dimen.text_lg)))
-                                .background(MaterialTheme.colorScheme.surfaceContainerHigh)
-                                .padding(dimensionResource(id = R.dimen.spacing_xs)),
-                            verticalArrangement = Arrangement.spacedBy(
-                                dimensionResource(id = R.dimen.spacing_xs)
-                            )
-                        ) {
-                            val options = listOf("en", "hi")
-                            val labels = listOf(
-                                stringResource(id = R.string.lang_english),
-                                stringResource(id = R.string.lang_hindi)
-                            )
+                LazyColumn(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .heightIn(max = 440.dp),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
+                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                ) {
+                    items(AppLanguages.supported, key = { it.tag }) { option ->
+                        val isSelected = option.tag == selectedLanguage.tag
+                        val itemShape = if (isSelected) CircleShape else RoundedCornerShape(16.dp)
+                        val containerColor = if (isSelected) {
+                            MaterialTheme.colorScheme.primary
+                        } else {
+                            MaterialTheme.colorScheme.surfaceContainerHigh
+                        }
+                        val contentColor = if (isSelected) {
+                            MaterialTheme.colorScheme.onPrimary
+                        } else {
+                            MaterialTheme.colorScheme.onSurface
+                        }
 
-                            options.forEachIndexed { index, langTag ->
-                                val isSelected = currentLocale.contains(langTag) ||
-                                    (langTag == "en" && !currentLocale.contains("hi"))
-                                Box(
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(CircleShape)
-                                        .clickable {
-                                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                            languageMenuExpanded = false
-                                            if (!isSelected) {
-                                                onChangeLanguage(langTag)
-                                            }
-                                        }
-                                        .then(
-                                            if (isSelected) Modifier.background(
-                                                MaterialTheme.colorScheme.primary,
-                                                CircleShape
-                                            ) else Modifier
-                                        )
-                                        .padding(
-                                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
-                                        ),
-                                    contentAlignment = Alignment.Center
+                        Surface(
+                            shape = itemShape,
+                            color = containerColor,
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .clip(itemShape)
+                                .clickable {
+                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                    showLanguageSheet = false
+                                    if (!isSelected) {
+                                        onChangeLanguage(option.tag)
+                                    }
+                                }
+                        ) {
+                            Row(
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(horizontal = 18.dp, vertical = 15.dp),
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.SpaceBetween
+                            ) {
+                                Row(
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                    modifier = Modifier.weight(1f)
                                 ) {
-                                    Text(
-                                        text = labels[index],
-                                        style = MaterialTheme.typography.labelMedium,
-                                        color = if (isSelected) MaterialTheme.colorScheme.onPrimary
-                                        else MaterialTheme.colorScheme.onSurface
+                                    Icon(
+                                        imageVector = Icons.Outlined.Language,
+                                        contentDescription = null,
+                                        tint = contentColor,
+                                        modifier = Modifier.size(22.dp)
+                                    )
+                                    Row(
+                                        verticalAlignment = Alignment.CenterVertically,
+                                        horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Text(
+                                            text = option.nativeName,
+                                            style = MaterialTheme.typography.titleMedium,
+                                            fontWeight = if (isSelected) FontWeight.Bold else FontWeight.Medium,
+                                            color = contentColor
+                                        )
+                                        if (option.nativeName != option.englishName) {
+                                            Text(
+                                                text = option.englishName,
+                                                style = MaterialTheme.typography.bodySmall,
+                                                color = contentColor.copy(alpha = 0.72f)
+                                            )
+                                        }
+                                    }
+                                }
+
+                                if (isSelected) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.Check,
+                                        contentDescription = stringResource(id = R.string.cd_selected),
+                                        tint = contentColor,
+                                        modifier = Modifier.size(22.dp)
                                     )
                                 }
                             }

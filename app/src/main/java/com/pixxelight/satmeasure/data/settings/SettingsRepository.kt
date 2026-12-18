@@ -75,9 +75,9 @@ class SettingsRepository @Inject constructor(
 
     fun getCachedLanguage(): String {
         val cached = syncPrefs.getString(CACHE_KEY_LANG, null)
-        if (!cached.isNullOrBlank()) return cached
+        if (!cached.isNullOrBlank()) return AppLanguages.normalizeTag(cached)
         val legacy = AppCompatDelegate.getApplicationLocales().toLanguageTags()
-        return if (legacy.contains("hi")) "hi" else "en"
+        return AppLanguages.normalizeTag(legacy.substringBefore(','))
     }
 
     val themeModeFlow: Flow<ThemeMode> = context.settingsDataStore.data.map { preferences ->
@@ -149,7 +149,7 @@ class SettingsRepository @Inject constructor(
     }
 
     suspend fun setAppLanguage(langTag: String) {
-        val normalized = if (langTag.contains("hi")) "hi" else "en"
+        val normalized = AppLanguages.normalizeTag(langTag)
         syncPrefs.edit().putString(CACHE_KEY_LANG, normalized).apply()
         context.settingsDataStore.edit { preferences ->
             preferences[APP_LANGUAGE_KEY] = normalized
