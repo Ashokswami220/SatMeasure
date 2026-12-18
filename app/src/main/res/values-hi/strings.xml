@@ -361,4 +361,7 @@
     <string name="premium_perk_pdf">बिना वॉटरमार्क ब्रांडेड PDF</string>
     <string name="premium_perk_edit_share">प्लॉट संपादित व शेयर करें</string>
     <string name="action_manage_plan">प्लान प्रबंधित करें</string>
+    <string name="action_upgrade_short">अपग्रेड</string>
+    <string name="label_credit_cloud">क्लाउड</string>
+    <string name="label_credit_pdf">PDF</string>
 </resources>

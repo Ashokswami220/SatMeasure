@@ -223,6 +223,15 @@ fun MainScreen(
         }
     }
 
+    // Automatically trigger the PDF export flow when the user taps "Export PDF" from Saved Areas
+    LaunchedEffect(mapUiState.pendingExportAfterLoad, currentRoute) {
+        if (mapUiState.pendingExportAfterLoad && currentRoute == SatMesRoutes.MAP) {
+            delay(450.milliseconds)
+            mapViewModel.consumePendingExportAfterLoad()
+            handleExportFlow()
+        }
+    }
+
     // Fast Google Sign-In Gate with automatic continuation of the user's Save/Export action
     val pendingAction = mapUiState.pendingActionAfterSignIn
     if (pendingAction != null) {
@@ -396,7 +405,7 @@ fun MainScreen(
             AppSidebar(
                 currentRoute = currentRoute,
                 authViewModel = authViewModel,
-                isPremium = entitlementState.isPro,
+                entitlementState = entitlementState,
                 onMenuSelect = { route ->
                     scope.launch {
                         drawerState.close()
@@ -467,8 +476,10 @@ fun MainScreen(
                         areaMeters = currentArea,
                         perimeterMeters = currentPerimeter,
                         isAtPeekHeight = isAtPeekHeight,
+                        isPremium = entitlementState.isPro,
                         onSaveClick = { handleSaveFlow() },
-                        onExportClick = { handleExportFlow() }
+                        onExportClick = { handleExportFlow() },
+                        onUpgradeClick = { onNavigate(SatMesRoutes.PAYWALL) }
                     )
                 }
             }

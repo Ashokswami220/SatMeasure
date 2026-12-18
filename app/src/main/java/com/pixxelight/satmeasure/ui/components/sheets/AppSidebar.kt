@@ -33,6 +33,8 @@ import androidx.compose.material.icons.filled.PlayArrow
 import androidx.compose.material.icons.filled.Settings
 import androidx.compose.material.icons.filled.Share
 import androidx.compose.material.icons.filled.WorkspacePremium
+import androidx.compose.material.icons.outlined.Cloud
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.ButtonDefaults.outlinedButtonColors
 import androidx.compose.material3.CircularProgressIndicator
@@ -45,6 +47,7 @@ import androidx.compose.material3.NavigationDrawerItemDefaults
 import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -62,6 +65,7 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import coil.compose.AsyncImage
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.domain.model.EntitlementState
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.navigation.SatMesRoutes
 import com.pixxelight.satmeasure.utils.HapticHelper
@@ -70,9 +74,10 @@ import com.pixxelight.satmeasure.utils.HapticHelper
 fun AppSidebar(
     currentRoute: String,
     authViewModel: AuthViewModel,
-    isPremium: Boolean = false,
+    entitlementState: EntitlementState = EntitlementState(),
     onMenuSelect: (String) -> Unit
 ) {
+    val isPremium = entitlementState.isPro
     val context = LocalContext.current
     val authState by authViewModel.uiState.collectAsState()
 
@@ -320,6 +325,90 @@ fun AppSidebar(
                                         .padding(end = dimensionResource(id = R.dimen.spacing_xs))
                                 )
                                 Text(stringResource(id = R.string.action_logout))
+                            }
+                        }
+                    }
+                }
+
+                // Minimal Free Credits strip (Cloud slots & Monthly PDFs remaining)
+                if (!isPremium) {
+                    val cloudLeft = (entitlementState.freeCloudSaveLimit - entitlementState.savedPlotsCount)
+                        .coerceAtLeast(0)
+                    val pdfLeft = (entitlementState.freeMonthlyPdfLimit - entitlementState.monthlyPdfCount)
+                        .coerceAtLeast(0)
+
+                    Surface(
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .padding(
+                                start = dimensionResource(id = R.dimen.text_lg),
+                                end = dimensionResource(id = R.dimen.text_lg),
+                                bottom = if (isLandscape) 8.dp else 12.dp
+                            )
+                            .clip(RoundedCornerShape(12.dp))
+                            .clickable {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                onMenuSelect(SatMesRoutes.PAYWALL)
+                            },
+                        shape = RoundedCornerShape(12.dp),
+                        color = MaterialTheme.colorScheme.surfaceContainerHigh
+                    ) {
+                        Row(
+                            modifier = Modifier
+                                .fillMaxWidth()
+                                .height(36.dp)
+                                .padding(horizontal = 10.dp),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.Cloud,
+                                    contentDescription = null,
+                                    tint = if (cloudLeft == 0) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "${stringResource(id = R.string.label_credit_cloud)} $cloudLeft/${entitlementState.freeCloudSaveLimit}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (cloudLeft == 0) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1
+                                )
+                            }
+
+                            VerticalDivider(
+                                modifier = Modifier.height(16.dp),
+                                color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.55f)
+                            )
+
+                            Row(
+                                modifier = Modifier.weight(1f),
+                                horizontalArrangement = Arrangement.Center,
+                                verticalAlignment = Alignment.CenterVertically
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Outlined.PictureAsPdf,
+                                    contentDescription = null,
+                                    tint = if (pdfLeft == 0) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.primary,
+                                    modifier = Modifier.size(14.dp)
+                                )
+                                Spacer(modifier = Modifier.width(5.dp))
+                                Text(
+                                    text = "${stringResource(id = R.string.label_credit_pdf)} $pdfLeft/${entitlementState.freeMonthlyPdfLimit}",
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = if (pdfLeft == 0) MaterialTheme.colorScheme.error
+                                    else MaterialTheme.colorScheme.onSurface,
+                                    maxLines = 1
+                                )
                             }
                         }
                     }

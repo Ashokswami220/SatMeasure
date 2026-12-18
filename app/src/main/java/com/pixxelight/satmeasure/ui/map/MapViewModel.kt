@@ -68,6 +68,7 @@ data class MapUiState(
     val loadedMeasurementName: String? = null,
     val loadedMeasurementId: String? = null,
     val isReadOnly: Boolean = false,
+    val pendingExportAfterLoad: Boolean = false,
     val pdfExportOptions: PdfExportOptions = PdfExportOptions()
 )
 
@@ -197,6 +198,15 @@ class MapViewModel @Inject constructor(
                 }
             }
         }
+    }
+
+    fun loadRecordForPdfExport(record: MeasurementRecord) {
+        loadRecordIntoMap(record, isEditable = false)
+        _uiState.update { it.copy(pendingExportAfterLoad = true) }
+    }
+
+    fun consumePendingExportAfterLoad() {
+        _uiState.update { it.copy(pendingExportAfterLoad = false) }
     }
 
     fun loadRecordIntoMap(record: MeasurementRecord, isEditable: Boolean = false) {

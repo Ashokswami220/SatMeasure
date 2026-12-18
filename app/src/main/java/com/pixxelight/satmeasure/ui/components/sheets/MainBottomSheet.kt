@@ -33,6 +33,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.ArrowDropDown
 import androidx.compose.material.icons.filled.Check
 import androidx.compose.material.icons.outlined.CloudUpload
+import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.HorizontalDivider
 import androidx.compose.material3.Icon
@@ -74,8 +75,10 @@ fun MainBottomSheet(
     areaMeters: Double = 0.0,
     perimeterMeters: Double = 0.0,
     isAtPeekHeight: Boolean = false,
+    isPremium: Boolean = false,
     onSaveClick: () -> Unit = {},
-    onExportClick: () -> Unit = {}
+    onExportClick: () -> Unit = {},
+    onUpgradeClick: () -> Unit = {}
 ) {
     val context = LocalContext.current
     val areaSqFt = areaMeters * 10.7639
@@ -189,6 +192,42 @@ fun MainBottomSheet(
                                     style = MaterialTheme.typography.labelMedium,
                                     fontWeight = FontWeight.SemiBold,
                                     color = MaterialTheme.colorScheme.onSecondaryContainer
+                                )
+                            }
+                        }
+                    }
+                } else if (!isPremium) {
+                    Surface(
+                        shape = CircleShape,
+                        color = MaterialTheme.colorScheme.primaryContainer,
+                        contentColor = MaterialTheme.colorScheme.onPrimaryContainer
+                    ) {
+                        Row(
+                            modifier = Modifier.height(dimensionResource(id = R.dimen.dimen_28)),
+                            verticalAlignment = Alignment.CenterVertically
+                        ) {
+                            TextButton(
+                                onClick = {
+                                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                                    onUpgradeClick()
+                                },
+                                contentPadding = PaddingValues(
+                                    horizontal = dimensionResource(id = R.dimen.spacing_md_minus),
+                                    vertical = dimensionResource(id = R.dimen.dimen_0)
+                                )
+                            ) {
+                                Text(
+                                    text = stringResource(id = R.string.action_upgrade_short),
+                                    style = MaterialTheme.typography.labelMedium,
+                                    fontWeight = FontWeight.SemiBold,
+                                    color = MaterialTheme.colorScheme.onPrimaryContainer
+                                )
+                                Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_xs)))
+                                Icon(
+                                    imageVector = Icons.Rounded.AutoAwesome,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                                    modifier = Modifier.size(dimensionResource(id = R.dimen.text_lg))
                                 )
                             }
                         }

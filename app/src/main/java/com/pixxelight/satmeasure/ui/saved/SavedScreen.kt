@@ -33,6 +33,7 @@ import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Map
+import androidx.compose.material.icons.outlined.PictureAsPdf
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Check
@@ -315,11 +316,18 @@ fun SavedScreen(
                     verticalArrangement = Arrangement.spacedBy(12.dp)
                 ) {
                     items(savedMeasurements, key = { it.id }) { record ->
+                        val isPdfQuotaExhausted = !entitlement.isPro &&
+                            entitlement.monthlyPdfCount >= entitlement.freeMonthlyPdfLimit
                         MeasurementCard(
                             record = record,
                             isPremium = entitlement.isPro,
+                            isPdfLocked = isPdfQuotaExhausted,
                             onOpen = {
                                 mapViewModel.loadRecordIntoMap(record, isEditable = false)
+                                onNavigateToMap()
+                            },
+                            onExportPdf = {
+                                mapViewModel.loadRecordForPdfExport(record)
                                 onNavigateToMap()
                             },
                             onEdit = {
@@ -372,7 +380,9 @@ fun SavedScreen(
 private fun MeasurementCard(
     record: MeasurementRecord,
     isPremium: Boolean,
+    isPdfLocked: Boolean,
     onOpen: () -> Unit,
+    onExportPdf: () -> Unit,
     onEdit: () -> Unit,
     onShare: () -> Unit,
     onRequirePremium: () -> Unit,
@@ -492,6 +502,33 @@ private fun MeasurementCard(
                     expanded = cardMenuExpanded,
                     onDismissRequest = { cardMenuExpanded = false }
                 ) {
+                    DropdownMenuItem(
+                        text = { Text(stringResource(id = R.string.dialog_title_export_pdf)) },
+                        leadingIcon = {
+                            Icon(
+                                imageVector = Icons.Outlined.PictureAsPdf,
+                                contentDescription = null
+                            )
+                        },
+                        trailingIcon = if (isPdfLocked) {
+                            {
+                                Icon(
+                                    imageVector = Icons.Outlined.Lock,
+                                    contentDescription = null,
+                                    tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                                    modifier = Modifier.size(16.dp)
+                                )
+                            }
+                        } else {
+                            null
+                        },
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                            cardMenuExpanded = false
+                            onExportPdf()
+                        }
+                    )
+
                     DropdownMenuItem(
                         text = { Text(stringResource(id = R.string.action_edit)) },
                         leadingIcon = {

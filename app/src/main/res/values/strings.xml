@@ -369,4 +369,7 @@
     <string name="premium_perk_pdf">Watermark-free branded PDFs</string>
     <string name="premium_perk_edit_share">Edit &amp; share plot links</string>
     <string name="action_manage_plan">Manage plan</string>
+    <string name="action_upgrade_short">Upgrade</string>
+    <string name="label_credit_cloud">Cloud</string>
+    <string name="label_credit_pdf">PDF</string>
 </resources>
