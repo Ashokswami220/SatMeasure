@@ -26,6 +26,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Delete
@@ -33,6 +34,8 @@ import androidx.compose.material.icons.outlined.Edit
 import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Share
+import androidx.compose.material.icons.rounded.AutoAwesome
+import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
 import androidx.compose.material3.DropdownMenu
@@ -68,6 +71,7 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
+import androidx.compose.ui.unit.DpOffset
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -96,6 +100,7 @@ fun SavedScreen(
 
     val context = LocalContext.current
     var showNoInternetDialog by remember { mutableStateOf(false) }
+    var showPremiumMenu by remember { mutableStateOf(false) }
     val msgShareFailed = stringResource(id = R.string.error_deletion_request_failed)
 
     if (showNoInternetDialog) {
@@ -119,32 +124,20 @@ fun SavedScreen(
                                 text = stringResource(id = R.string.title_saved_measurements),
                                 fontWeight = FontWeight.Bold
                             )
-                            if (entitlement.isSignedIn) {
+                            if (entitlement.isSignedIn && !entitlement.isPro) {
                                 Surface(
                                     shape = CircleShape,
-                                    color = if (entitlement.isPro) {
-                                        MaterialTheme.colorScheme.primaryContainer
-                                    } else {
-                                        MaterialTheme.colorScheme.surfaceVariant
-                                    }
+                                    color = MaterialTheme.colorScheme.surfaceVariant
                                 ) {
                                     Text(
-                                        text = if (entitlement.isPro) {
-                                            stringResource(id = R.string.badge_pro_unlimited)
-                                        } else {
-                                            stringResource(
-                                                id = R.string.badge_free_slots,
-                                                savedMeasurements.size,
-                                                entitlement.freeCloudSaveLimit
-                                            )
-                                        },
+                                        text = stringResource(
+                                            id = R.string.badge_free_slots,
+                                            savedMeasurements.size,
+                                            entitlement.freeCloudSaveLimit
+                                        ),
                                         style = MaterialTheme.typography.labelSmall,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (entitlement.isPro) {
-                                            MaterialTheme.colorScheme.onPrimaryContainer
-                                        } else {
-                                            MaterialTheme.colorScheme.onSurfaceVariant
-                                        },
+                                        color = MaterialTheme.colorScheme.onSurfaceVariant,
                                         modifier = Modifier.padding(horizontal = 8.dp, vertical = 3.dp)
                                     )
                                 }
@@ -160,6 +153,120 @@ fun SavedScreen(
                                 imageVector = Icons.Default.ArrowBackIosNew,
                                 contentDescription = stringResource(id = R.string.cd_back)
                             )
+                        }
+                    },
+                    actions = {
+                        if (entitlement.isPro) {
+                            Box {
+                                IconButton(
+                                    onClick = {
+                                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                        showPremiumMenu = true
+                                    }
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.AutoAwesome,
+                                        contentDescription = "Premium",
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(21.dp)
+                                    )
+                                }
+
+                                DropdownMenu(
+                                    expanded = showPremiumMenu,
+                                    onDismissRequest = { showPremiumMenu = false },
+                                    offset = DpOffset(x = (-8).dp, y = 4.dp),
+                                    shape = RoundedCornerShape(18.dp),
+                                    containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
+                                ) {
+                                    Column(
+                                        modifier = Modifier
+                                            .width(236.dp)
+                                            .padding(horizontal = 14.dp, vertical = 10.dp),
+                                        verticalArrangement = Arrangement.spacedBy(8.dp)
+                                    ) {
+                                        Row(
+                                            verticalAlignment = Alignment.CenterVertically,
+                                            horizontalArrangement = Arrangement.spacedBy(7.dp)
+                                        ) {
+                                            Icon(
+                                                imageVector = Icons.Rounded.AutoAwesome,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(17.dp)
+                                            )
+                                            Text(
+                                                text = "Premium",
+                                                style = MaterialTheme.typography.titleSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onSurface
+                                            )
+                                        }
+
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                        )
+
+                                        val perks = listOf(
+                                            R.string.premium_perk_ad_free,
+                                            R.string.premium_perk_cloud,
+                                            R.string.premium_perk_pdf,
+                                            R.string.premium_perk_edit_share
+                                        )
+                                        perks.forEach { perkRes ->
+                                            Row(
+                                                verticalAlignment = Alignment.CenterVertically,
+                                                horizontalArrangement = Arrangement.spacedBy(8.dp)
+                                            ) {
+                                                Icon(
+                                                    imageVector = Icons.Rounded.Check,
+                                                    contentDescription = null,
+                                                    tint = MaterialTheme.colorScheme.primary,
+                                                    modifier = Modifier.size(15.dp)
+                                                )
+                                                Text(
+                                                    text = stringResource(id = perkRes),
+                                                    style = MaterialTheme.typography.bodySmall,
+                                                    fontSize = 12.5.sp,
+                                                    color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                    maxLines = 1,
+                                                    overflow = TextOverflow.Ellipsis
+                                                )
+                                            }
+                                        }
+
+                                        HorizontalDivider(
+                                            color = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.4f)
+                                        )
+
+                                        Row(
+                                            modifier = Modifier
+                                                .fillMaxWidth()
+                                                .clickable {
+                                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                                    showPremiumMenu = false
+                                                    onOpenPaywall()
+                                                }
+                                                .padding(vertical = 2.dp),
+                                            horizontalArrangement = Arrangement.SpaceBetween,
+                                            verticalAlignment = Alignment.CenterVertically
+                                        ) {
+                                            Text(
+                                                text = stringResource(id = R.string.action_manage_plan),
+                                                style = MaterialTheme.typography.labelLarge,
+                                                fontWeight = FontWeight.SemiBold,
+                                                color = MaterialTheme.colorScheme.primary
+                                            )
+                                            Icon(
+                                                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                                                contentDescription = null,
+                                                tint = MaterialTheme.colorScheme.primary,
+                                                modifier = Modifier.size(18.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
                         }
                     },
                     colors = TopAppBarDefaults.topAppBarColors(

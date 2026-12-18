@@ -442,9 +442,7 @@ fun MainScreen(
                 )
 
                 MainTopControls(
-                    isPremium = entitlementState.isPro,
                     onMenuClick = { scope.launch { drawerState.open() } },
-                    onOpenPaywall = { onNavigate(SatMesRoutes.PAYWALL) },
                     onStyleToggle = { showStyleSheet = true },
                     onSearchClick = { onNavigate(SatMesRoutes.SEARCH) },
                     expanded = isTopMenuExpanded,
