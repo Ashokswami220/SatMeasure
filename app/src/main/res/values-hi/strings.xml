@@ -101,6 +101,7 @@
     <string name="unit_meters">मीटर</string>
     <string name="unit_kilometers">किलोमीटर</string>
     <string name="unit_feet">फीट</string>
+    <string name="unit_yards">गज (यार्ड)</string>
     <string name="unit_miles">मील</string>
     <string name="title_select_perimeter_unit">परिधि की इकाई चुनें</string>
 
@@ -150,9 +151,13 @@
     <string name="state_uttarakhand">उत्तराखंड</string>
 
     <string name="unit_square_meter">वर्ग मीटर</string>
+    <string name="unit_square_foot">वर्ग फीट</string>
     <string name="unit_square_yard">वर्ग गज</string>
+    <string name="unit_are">एयर (Are)</string>
     <string name="unit_acre">एकड़</string>
     <string name="unit_hectare">हेक्टेयर</string>
+    <string name="unit_square_kilometer">वर्ग किलोमीटर</string>
+    <string name="unit_square_mile">वर्ग मील</string>
     <string name="unit_bigha">बीघा</string>
     <string name="unit_kanal">कनाल</string>
     <string name="unit_marla">मरला</string>
@@ -364,4 +369,9 @@
     <string name="action_upgrade_short">अपग्रेड</string>
     <string name="label_credit_cloud">क्लाउड</string>
     <string name="label_credit_pdf">PDF</string>
+    <string name="title_free_plan_credits">मुफ़्त प्लान</string>
+    <string name="free_info_cloud">3 मुफ़्त क्लाउड प्लॉट सेव</string>
+    <string name="free_info_pdf">3 मुफ़्त PDF निर्यात / माह</string>
+    <string name="free_info_ads">अतिरिक्त अनलॉक के लिए छोटा विज्ञापन देखें</string>
+    <string name="action_upgrade_to_premium">प्रीमियम में अपग्रेड करें</string>
 </resources>

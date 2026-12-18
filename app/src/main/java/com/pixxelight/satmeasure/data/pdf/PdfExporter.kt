@@ -440,8 +440,7 @@ class PdfExporter {
         }
         currentY += cardH + 18f
 
-        val globalUnits =
-            listOf(AreaUnit.SquareMeter, AreaUnit.SquareYard, AreaUnit.Acre, AreaUnit.Hectare)
+        val globalUnits = MeasurementConverter.getGlobalUnits()
         val bighaUnits = MeasurementConverter.getAllBighaUnits()
         val localUnits = MeasurementConverter.getOtherLocalUnits().map { it.second }
 
@@ -469,6 +468,7 @@ class PdfExporter {
                 "Meters" to String.format(Locale.US, "%,.2f m", perimeterMeters),
                 "Kilometers" to String.format(Locale.US, "%.4f km", perimeterMeters / 1000.0),
                 "Feet" to String.format(Locale.US, "%,.2f ft", perimeterFeet),
+                "Yards" to String.format(Locale.US, "%,.2f yd", perimeterMeters * 1.0936133),
                 "Miles" to String.format(Locale.US, "%.4f mi", perimeterMeters * 0.000621371)
             )
         } else {

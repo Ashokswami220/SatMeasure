@@ -101,6 +101,7 @@
     <string name="unit_meters">Meters</string>
     <string name="unit_kilometers">Kilometers</string>
     <string name="unit_feet">Feet</string>
+    <string name="unit_yards">Yards</string>
     <string name="unit_miles">Miles</string>
     <string name="title_select_perimeter_unit">Select Perimeter Unit</string>
 
@@ -150,9 +151,13 @@
     <string name="state_uttarakhand">Uttarakhand</string>
 
     <string name="unit_square_meter">Square Meter</string>
+    <string name="unit_square_foot">Square Feet</string>
     <string name="unit_square_yard">Square Yard (Gaj)</string>
+    <string name="unit_are">Are</string>
     <string name="unit_acre">Acre</string>
     <string name="unit_hectare">Hectare</string>
+    <string name="unit_square_kilometer">Square Kilometer</string>
+    <string name="unit_square_mile">Square Mile</string>
     <string name="unit_bigha">Bigha</string>
     <string name="unit_kanal">Kanal</string>
     <string name="unit_marla">Marla</string>
@@ -372,4 +377,9 @@
     <string name="action_upgrade_short">Upgrade</string>
     <string name="label_credit_cloud">Cloud</string>
     <string name="label_credit_pdf">PDF</string>
+    <string name="title_free_plan_credits">Free Plan</string>
+    <string name="free_info_cloud">3 free cloud plot saves</string>
+    <string name="free_info_pdf">3 free PDF exports / month</string>
+    <string name="free_info_ads">Watch a short ad for extra unlocks</string>
+    <string name="action_upgrade_to_premium">Upgrade to Premium</string>
 </resources>

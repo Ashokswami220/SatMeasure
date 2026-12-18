@@ -80,9 +80,13 @@ fun AreaUnitSelectorSheet(
     val initialTab = when (currentSelection) {
         is AreaUnit.Bigha -> 1
         is AreaUnit.SquareMeter,
+        is AreaUnit.SquareFoot,
         is AreaUnit.SquareYard,
+        is AreaUnit.Are,
         is AreaUnit.Acre,
-        is AreaUnit.Hectare -> 0
+        is AreaUnit.Hectare,
+        is AreaUnit.SquareKilometer,
+        is AreaUnit.SquareMile -> 0
 
         else -> 2
     }
@@ -138,9 +142,7 @@ fun AreaUnitSelectorSheet(
                     .weight(1f, fill = false)
             ) { page ->
                 val unitsToShow = when (page) {
-                    0 -> listOf(
-                        AreaUnit.SquareMeter, AreaUnit.SquareYard, AreaUnit.Acre, AreaUnit.Hectare
-                    )
+                    0 -> MeasurementConverter.getGlobalUnits()
 
                     1 -> MeasurementConverter.getAllBighaUnits()
                     2 -> MeasurementConverter.getOtherLocalUnits()

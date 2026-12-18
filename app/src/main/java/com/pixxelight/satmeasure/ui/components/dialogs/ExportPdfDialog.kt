@@ -101,8 +101,7 @@ fun ExportPdfDialog(
     var selectedUnits by remember { mutableStateOf(initialOptions.selectedUnits) }
     var showUnitPicker by remember { mutableStateOf(false) }
 
-    val globalUnits =
-        listOf(AreaUnit.SquareMeter, AreaUnit.SquareYard, AreaUnit.Acre, AreaUnit.Hectare)
+    val globalUnits = MeasurementConverter.getGlobalUnits()
     val bighaUnits = MeasurementConverter.getAllBighaUnits()
     val localUnits = MeasurementConverter.getOtherLocalUnits().map { it.second }
 

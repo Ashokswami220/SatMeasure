@@ -26,8 +26,16 @@ sealed class AreaUnit {
         override val displayNameResId = R.string.unit_square_meter
     }
 
+    data object SquareFoot : AreaUnit() {
+        override val displayNameResId = R.string.unit_square_foot
+    }
+
     data object SquareYard : AreaUnit() {
         override val displayNameResId = R.string.unit_square_yard
+    }
+
+    data object Are : AreaUnit() {
+        override val displayNameResId = R.string.unit_are
     }
 
     data object Acre : AreaUnit() {
@@ -36,6 +44,14 @@ sealed class AreaUnit {
 
     data object Hectare : AreaUnit() {
         override val displayNameResId = R.string.unit_hectare
+    }
+
+    data object SquareKilometer : AreaUnit() {
+        override val displayNameResId = R.string.unit_square_kilometer
+    }
+
+    data object SquareMile : AreaUnit() {
+        override val displayNameResId = R.string.unit_square_mile
     }
 
     // 2. State-Specific "Bigha"
@@ -94,9 +110,13 @@ object MeasurementConverter {
         val conversionFactorSqFt = when (targetUnit) {
             // Global Units
             is AreaUnit.SquareMeter -> 10.7639
+            is AreaUnit.SquareFoot -> 1.0
             is AreaUnit.SquareYard -> 9.0
+            is AreaUnit.Are -> 1076.39
             is AreaUnit.Acre -> 43560.0
             is AreaUnit.Hectare -> 107639.0
+            is AreaUnit.SquareKilometer -> 10763910.4167
+            is AreaUnit.SquareMile -> 27878400.0
 
             // Bigha
             is AreaUnit.Bigha -> getBighaSqFt(targetUnit.state)
@@ -135,6 +155,22 @@ object MeasurementConverter {
             IndianState.HIMACHAL_PRADESH -> 8712.0
             IndianState.UTTARAKHAND -> 6804.0
         }
+    }
+
+    /**
+     * All standard global area units in logical order from small to large.
+     */
+    fun getGlobalUnits(): List<AreaUnit> {
+        return listOf(
+            AreaUnit.SquareMeter,
+            AreaUnit.SquareFoot,
+            AreaUnit.SquareYard,
+            AreaUnit.Are,
+            AreaUnit.Acre,
+            AreaUnit.Hectare,
+            AreaUnit.SquareKilometer,
+            AreaUnit.SquareMile
+        )
     }
 
     /**

@@ -302,6 +302,7 @@ fun MainBottomSheet(
                         "m" -> perimeterMeters
                         "km" -> perimeterMeters / 1000.0
                         "ft" -> perimeterMeters * 3.28084
+                        "yd" -> perimeterMeters * 1.0936133
                         "mi" -> perimeterMeters * 0.000621371
                         else -> perimeterMeters
                     }
@@ -338,6 +339,7 @@ fun MainBottomSheet(
                         "m" -> perimeterMeters
                         "km" -> perimeterMeters / 1000.0
                         "ft" -> perimeterMeters * 3.28084
+                        "yd" -> perimeterMeters * 1.0936133
                         "mi" -> perimeterMeters * 0.000621371
                         else -> perimeterMeters
                     }
@@ -462,6 +464,7 @@ fun MainBottomSheet(
                     "m" to stringResource(id = R.string.unit_meters),
                     "km" to stringResource(id = R.string.unit_kilometers),
                     "ft" to stringResource(id = R.string.unit_feet),
+                    "yd" to stringResource(id = R.string.unit_yards),
                     "mi" to stringResource(id = R.string.unit_miles)
                 )
                 val scrollState = rememberScrollState()
@@ -736,6 +739,7 @@ fun getFullPerimeterUnitName(unit: String): String {
         "m" -> "Meters"
         "km" -> "Kilometers"
         "ft" -> "Feet"
+        "yd" -> "Yards"
         "mi" -> "Miles"
         else -> unit
     }
