@@ -88,6 +88,14 @@ android {
         buildConfig = true // REQUIRED to use BuildConfig in Kotlin
         resValues = true
     }
+
+    // Keep all 13 app languages bundled in Play Store .aab installs so the in-app
+    // language switcher always works regardless of the user's phone system language (~93 KB total).
+    bundle {
+        language {
+            enableSplit = false
+        }
+    }
 }
 
 dependencies {
