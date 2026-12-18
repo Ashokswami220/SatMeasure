@@ -1,5 +1,6 @@
 package com.pixxelight.satmeasure.ui.settings.components
 
+import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
@@ -8,8 +9,9 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.fillMaxHeight
 import androidx.compose.foundation.layout.fillMaxWidth
-import androidx.compose.foundation.layout.heightIn
+import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
@@ -45,6 +47,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.scale
+import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.graphics.lerp
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -154,19 +158,59 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
 
     if (showLanguageSheet) {
         val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+        val sheetBg = if (isDarkTheme) {
+            lerp(
+                MaterialTheme.colorScheme.surfaceContainerHigh,
+                MaterialTheme.colorScheme.surfaceVariant,
+                0.35f
+            )
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerLow
+        }
+        val unselectedRowBg = if (isDarkTheme) {
+            MaterialTheme.colorScheme.surfaceContainerHighest
+        } else {
+            MaterialTheme.colorScheme.surfaceContainerHigh
+        }
+        val unselectedBorder = BorderStroke(
+            width = 1.dp,
+            color = MaterialTheme.colorScheme.outlineVariant.copy(
+                alpha = if (isDarkTheme) 0.6f else 0.45f
+            )
+        )
+
         ModalBottomSheet(
             onDismissRequest = { showLanguageSheet = false },
             sheetState = sheetState,
             shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp),
-            containerColor = MaterialTheme.colorScheme.surface,
-            dragHandle = null
+            containerColor = sheetBg,
+            scrimColor = Color.Black.copy(alpha = if (isDarkTheme) 0.65f else 0.45f),
+            dragHandle = {
+                Box(
+                    modifier = Modifier
+                        .fillMaxWidth()
+                        .padding(top = 12.dp, bottom = 4.dp),
+                    contentAlignment = Alignment.Center
+                ) {
+                    Box(
+                        modifier = Modifier
+                            .width(40.dp)
+                            .height(4.dp)
+                            .clip(CircleShape)
+                            .background(
+                                MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f)
+                            )
+                    )
+                }
+            }
         ) {
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
+                    .fillMaxHeight(0.76f)
                     .navigationBarsPadding()
                     .padding(horizontal = 20.dp)
-                    .padding(top = 18.dp, bottom = 16.dp)
+                    .padding(top = 6.dp, bottom = 14.dp)
             ) {
                 Row(
                     modifier = Modifier.fillMaxWidth(),
@@ -196,9 +240,9 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
                 LazyColumn(
                     modifier = Modifier
                         .fillMaxWidth()
-                        .heightIn(max = 440.dp),
-                    contentPadding = PaddingValues(top = 8.dp, bottom = 8.dp),
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
+                        .weight(1f),
+                    contentPadding = PaddingValues(top = 8.dp, bottom = 12.dp),
+                    verticalArrangement = Arrangement.spacedBy(9.dp)
                 ) {
                     items(AppLanguages.supported, key = { it.tag }) { option ->
                         val isSelected = option.tag == selectedLanguage.tag
@@ -206,7 +250,7 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
                         val containerColor = if (isSelected) {
                             MaterialTheme.colorScheme.primary
                         } else {
-                            MaterialTheme.colorScheme.surfaceContainerHigh
+                            unselectedRowBg
                         }
                         val contentColor = if (isSelected) {
                             MaterialTheme.colorScheme.onPrimary
@@ -217,6 +261,7 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
                         Surface(
                             shape = itemShape,
                             color = containerColor,
+                            border = if (isSelected) null else unselectedBorder,
                             modifier = Modifier
                                 .fillMaxWidth()
                                 .clip(itemShape)
@@ -231,7 +276,7 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
                             Row(
                                 modifier = Modifier
                                     .fillMaxWidth()
-                                    .padding(horizontal = 18.dp, vertical = 15.dp),
+                                    .padding(horizontal = 18.dp, vertical = 14.dp),
                                 verticalAlignment = Alignment.CenterVertically,
                                 horizontalArrangement = Arrangement.SpaceBetween
                             ) {
@@ -260,7 +305,7 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
                                             Text(
                                                 text = option.englishName,
                                                 style = MaterialTheme.typography.bodySmall,
-                                                color = contentColor.copy(alpha = 0.72f)
+                                                color = contentColor.copy(alpha = 0.75f)
                                             )
                                         }
                                     }
