@@ -53,7 +53,7 @@ import com.pixxelight.satmeasure.ui.settings.components.AppLanguageCard
 import com.pixxelight.satmeasure.ui.settings.components.AppearanceCard
 import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileSettingsCard
 import com.pixxelight.satmeasure.ui.settings.components.DebugProPreviewCard
-import com.pixxelight.satmeasure.ui.settings.components.HapticFeedbackCard
+import com.pixxelight.satmeasure.ui.settings.components.LegalSettingsCard
 import com.pixxelight.satmeasure.utils.HapticHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -138,22 +138,6 @@ fun SettingsScreen(
                         modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_sm_minus))
                     )
 
-                    AppLanguageCard(
-                        isDarkTheme = isDarkTheme,
-                        modifier = Modifier.padding(
-                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
-                        )
-                    )
-
-                    HapticFeedbackCard(
-                        isDarkTheme = isDarkTheme,
-                        hapticsEnabled = uiState.hapticsEnabled,
-                        onHapticsChange = settingsViewModel::setHaptics,
-                        modifier = Modifier.padding(
-                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
-                        )
-                    )
-
                     BusinessProfileSettingsCard(
                         isDarkTheme = isDarkTheme,
                         isPro = uiState.entitlement.isPro,
@@ -169,31 +153,30 @@ fun SettingsScreen(
                             }
                         },
                         modifier = Modifier.padding(
-                            vertical = dimensionResource(id = R.dimen.text_sm)
+                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
                         )
                     )
 
-                    if (BuildConfig.DEBUG) {
-                        DebugProPreviewCard(
-                            entitlement = uiState.entitlement,
-                            activeOverride = uiState.debugPlanOverride,
-                            onClick = {
-                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                onOpenDebugTools()
-                            },
-                            modifier = Modifier.padding(
-                                vertical = dimensionResource(id = R.dimen.spacing_xs)
-                            )
+                    AppLanguageCard(
+                        isDarkTheme = isDarkTheme,
+                        modifier = Modifier.padding(
+                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
                         )
-                    }
+                    )
 
                     val onChangeTheme = LocalOnChangeTheme.current
                     AppearanceCard(
-                        dynamicColor = uiState.dynamicColor,
+                        hapticsEnabled = uiState.hapticsEnabled,
                         themeMode = uiState.themeMode,
                         isDarkTheme = isDarkTheme,
-                        onDynamicColorChange = settingsViewModel::setDynamicColor,
+                        onHapticsChange = settingsViewModel::setHaptics,
                         onThemeModeChange = onChangeTheme,
+                        modifier = Modifier.padding(
+                            vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
+                        )
+                    )
+
+                    LegalSettingsCard(
                         modifier = Modifier.padding(
                             vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
                         )
@@ -245,6 +228,22 @@ fun SettingsScreen(
                             vertical = dimensionResource(id = R.dimen.spacing_xs)
                         )
                     )
+
+                    if (BuildConfig.DEBUG) {
+                        DebugProPreviewCard(
+                            entitlement = uiState.entitlement,
+                            activeOverride = uiState.debugPlanOverride,
+                            onClick = {
+                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                onOpenDebugTools()
+                            },
+                            modifier = Modifier.padding(
+                                vertical = dimensionResource(id = R.dimen.spacing_xs)
+                            )
+                        )
+                    }
+
+                    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_lg)))
                 }
             }
 

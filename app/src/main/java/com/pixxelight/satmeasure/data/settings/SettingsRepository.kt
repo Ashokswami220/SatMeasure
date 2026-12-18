@@ -52,7 +52,6 @@ class SettingsRepository @Inject constructor(
 
     companion object {
         private val THEME_MODE_KEY = stringPreferencesKey("theme_mode")
-        private val DYNAMIC_COLOR_KEY = booleanPreferencesKey("dynamic_color")
         private val HAPTICS_KEY = booleanPreferencesKey("haptics_enabled")
         private val DEBUG_FORCE_PRO_KEY = booleanPreferencesKey("debug_force_pro")
         private val DEBUG_PLAN_OVERRIDE_KEY = stringPreferencesKey("debug_plan_override")
@@ -96,10 +95,6 @@ class SettingsRepository @Inject constructor(
         } else {
             getCachedLanguage()
         }
-    }
-
-    val dynamicColorFlow: Flow<Boolean> = context.settingsDataStore.data.map { preferences ->
-        preferences[DYNAMIC_COLOR_KEY] ?: false
     }
 
     val hapticsFlow: Flow<Boolean> = context.settingsDataStore.data.map { preferences ->
@@ -153,12 +148,6 @@ class SettingsRepository @Inject constructor(
         syncPrefs.edit().putString(CACHE_KEY_LANG, normalized).apply()
         context.settingsDataStore.edit { preferences ->
             preferences[APP_LANGUAGE_KEY] = normalized
-        }
-    }
-
-    suspend fun setDynamicColor(enabled: Boolean) {
-        context.settingsDataStore.edit { preferences ->
-            preferences[DYNAMIC_COLOR_KEY] = enabled
         }
     }
 

@@ -48,8 +48,6 @@
     <string name="theme_system">ਸਿਸਟਮ</string>
     <string name="theme_light">ਲਾਈਟ</string>
     <string name="theme_dark">ਡਾਰਕ</string>
-    <string name="title_dynamic_color">ਡਾਇਨਾਮਿਕ ਰੰਗ</string>
-    <string name="desc_dynamic_color">ਐਪ ਦੇ ਰੰਗਾਂ ਨੂੰ ਆਪਣੇ ਵਾਲਪੇਪਰ ਨਾਲ ਮਿਲਾਓ</string>
     <string name="title_delete_my_data">ਮੇਰਾ ਡੇਟਾ ਮਿਟਾਓ</string>
     <string name="desc_delete_my_data">ਸਾਰਾ ਟਿਕਾਣਾ ਅਤੇ ਟ੍ਰੈਕਿੰਗ ਇਤਿਹਾਸ ਸਾਫ਼ ਕਰੋ</string>
     <string name="title_delete_my_account">ਮੇਰਾ ਖਾਤਾ ਮਿਟਾਓ</string>
@@ -381,4 +379,8 @@
     <string name="free_info_pdf">3 ਮੁਫ਼ਤ PDF ਐਕਸਪੋਰਟ / ਮਹੀਨਾ</string>
     <string name="free_info_ads">ਵਾਧੂ ਅਨਲੌਕ ਲਈ ਛੋਟਾ ਵਿਗਿਆਪਨ ਦੇਖੋ</string>
     <string name="action_upgrade_to_premium">ਪ੍ਰੀਮੀਅਮ \'ਤੇ ਅੱਪਗ੍ਰੇਡ ਕਰੋ</string>
+    <string name="desc_haptic_feedback">ਟੈਪ ਕਰਨ ਤੇ ਹਲਕੀ ਕੰਪਨ</string>
+    <string name="title_legal">ਕਾਨੂੰਨੀ</string>
+    <string name="title_privacy_policy">ਪਰਦੇਦਾਰੀ ਨੀਤੀ</string>
+    <string name="title_terms_conditions">ਨਿਯਮ ਅਤੇ ਸ਼ਰਤਾਂ</string>
 </resources>

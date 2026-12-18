@@ -32,7 +32,6 @@ import javax.inject.Inject
 
 data class SettingsUiState(
     val themeMode: ThemeMode = ThemeMode.SYSTEM,
-    val dynamicColor: Boolean = false,
     val hapticsEnabled: Boolean = true,
     val entitlement: EntitlementState = EntitlementState(),
     val businessProfile: BusinessProfile = BusinessProfile(),
@@ -66,10 +65,9 @@ class SettingsViewModel @Inject constructor(
 
     private val basePrefsFlow = combine(
         settingsRepository.themeModeFlow,
-        settingsRepository.dynamicColorFlow,
         settingsRepository.hapticsFlow
-    ) { themeMode, dynamicColor, haptics ->
-        Triple(themeMode, dynamicColor, haptics)
+    ) { themeMode, haptics ->
+        themeMode to haptics
     }
 
     private val proAndPrivacyFlow = combine(
@@ -93,10 +91,9 @@ class SettingsViewModel @Inject constructor(
         pendingRequestsFlow,
         isSubmittingFlow,
         debugOverridesFlow
-    ) { (themeMode, dynamicColor, haptics), (entitlement, businessProfile, privacyRequired), (dataReq, accountReq), submitting, (debugPlan, debugCurrency) ->
+    ) { (themeMode, haptics), (entitlement, businessProfile, privacyRequired), (dataReq, accountReq), submitting, (debugPlan, debugCurrency) ->
         SettingsUiState(
             themeMode = themeMode,
-            dynamicColor = dynamicColor,
             hapticsEnabled = haptics,
             entitlement = entitlement,
             businessProfile = businessProfile,
@@ -115,10 +112,6 @@ class SettingsViewModel @Inject constructor(
 
     fun setThemeMode(mode: ThemeMode) {
         viewModelScope.launch { settingsRepository.setThemeMode(mode) }
-    }
-
-    fun setDynamicColor(enabled: Boolean) {
-        viewModelScope.launch { settingsRepository.setDynamicColor(enabled) }
     }
 
     fun setHaptics(enabled: Boolean) {

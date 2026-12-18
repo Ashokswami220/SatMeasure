@@ -49,8 +49,6 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Light</string>
     <string name="theme_dark">Dark</string>
-    <string name="title_dynamic_color">Dynamic Color</string>
-    <string name="desc_dynamic_color">Match app colors to your wallpaper</string>
     <string name="title_delete_my_data">Delete My Data</string>
     <string name="desc_delete_my_data">Clear all location and tracking history</string>
     <string name="title_delete_my_account">Delete My Account</string>
@@ -382,4 +380,8 @@
     <string name="free_info_pdf">3 free PDF exports / month</string>
     <string name="free_info_ads">Watch a short ad for extra unlocks</string>
     <string name="action_upgrade_to_premium">Upgrade to Premium</string>
+    <string name="desc_haptic_feedback">Tactile vibration on tap</string>
+    <string name="title_legal">Legal</string>
+    <string name="title_privacy_policy">Privacy Policy</string>
+    <string name="title_terms_conditions">Terms &amp; Conditions</string>
 </resources>

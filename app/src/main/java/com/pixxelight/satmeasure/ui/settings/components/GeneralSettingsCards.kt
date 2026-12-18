@@ -1,5 +1,7 @@
 package com.pixxelight.satmeasure.ui.settings.components
 
+import android.content.Intent
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -10,6 +12,7 @@ import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.navigationBarsPadding
@@ -23,8 +26,9 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
 import androidx.compose.material.icons.outlined.BugReport
+import androidx.compose.material.icons.outlined.Description
 import androidx.compose.material.icons.outlined.Language
-import androidx.compose.material.icons.outlined.Vibration
+import androidx.compose.material.icons.outlined.PrivacyTip
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material3.Card
@@ -35,7 +39,6 @@ import androidx.compose.material3.IconButton
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalBottomSheet
 import androidx.compose.material3.Surface
-import androidx.compose.material3.Switch
 import androidx.compose.material3.Text
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
@@ -46,9 +49,9 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.draw.scale
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.vector.ImageVector
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
@@ -329,28 +332,78 @@ fun AppLanguageCard(isDarkTheme: Boolean, modifier: Modifier = Modifier) {
 }
 
 @Composable
-fun HapticFeedbackCard(
-    isDarkTheme: Boolean,
-    hapticsEnabled: Boolean,
-    onHapticsChange: (Boolean) -> Unit,
+fun LegalSettingsCard(
     modifier: Modifier = Modifier
 ) {
+    val context = LocalContext.current
+
+    fun openLegalUrl(url: String) {
+        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+        runCatching {
+            context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)))
+        }
+    }
+
     Card(
         modifier = modifier
             .fillMaxWidth()
             .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg)),
-        shape = CircleShape,
+        shape = RoundedCornerShape(dimensionResource(id = R.dimen.dimen_36)),
         colors = CardDefaults.cardColors(
             containerColor = MaterialTheme.colorScheme.surfaceContainerHigh
         )
     ) {
+        Column(
+            modifier = Modifier.padding(bottom = dimensionResource(id = R.dimen.spacing_sm_minus))
+        ) {
+            Text(
+                text = stringResource(id = R.string.title_legal),
+                style = MaterialTheme.typography.titleMedium,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                modifier = Modifier.padding(
+                    start = dimensionResource(id = R.dimen.text_lg),
+                    top = dimensionResource(id = R.dimen.text_sm),
+                    bottom = dimensionResource(id = R.dimen.corner_sm)
+                )
+            )
+
+            LegalLinkRow(
+                icon = Icons.Outlined.PrivacyTip,
+                title = stringResource(id = R.string.title_privacy_policy),
+                onClick = { openLegalUrl("https://satmeasure.pixxelight.com/privacy") }
+            )
+
+            Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.corner_sm)))
+
+            LegalLinkRow(
+                icon = Icons.Outlined.Description,
+                title = stringResource(id = R.string.title_terms_conditions),
+                onClick = { openLegalUrl("https://satmeasure.pixxelight.com/terms") }
+            )
+        }
+    }
+}
+
+@Composable
+private fun LegalLinkRow(
+    icon: ImageVector,
+    title: String,
+    onClick: () -> Unit
+) {
+    Card(
+        onClick = onClick,
+        modifier = Modifier
+            .fillMaxWidth()
+            .height(62.dp)
+            .padding(horizontal = dimensionResource(id = R.dimen.corner_sm)),
+        shape = CircleShape,
+        colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background)
+    ) {
         Row(
             modifier = Modifier
-                .fillMaxWidth()
-                .padding(
-                    horizontal = dimensionResource(id = R.dimen.text_sm),
-                    vertical = dimensionResource(id = R.dimen.corner_sm)
-                ),
+                .fillMaxSize()
+                .padding(horizontal = dimensionResource(id = R.dimen.corner_sm)),
             verticalAlignment = Alignment.CenterVertically,
             horizontalArrangement = Arrangement.SpaceBetween
         ) {
@@ -358,51 +411,35 @@ fun HapticFeedbackCard(
                 verticalAlignment = Alignment.CenterVertically,
                 modifier = Modifier.weight(1f)
             ) {
-                val iconBgColor = if (hapticsEnabled) {
-                    if (isDarkTheme) MaterialTheme.colorScheme.inverseSurface
-                    else MaterialTheme.colorScheme.inverseSurface.copy(alpha = 0.9f)
-                } else {
-                    MaterialTheme.colorScheme.background
-                }
-                val iconColor =
-                    if (hapticsEnabled) MaterialTheme.colorScheme.surface
-                    else MaterialTheme.colorScheme.onSurfaceVariant
-
                 Box(
                     modifier = Modifier
                         .size(dimensionResource(id = R.dimen.dimen_42))
                         .clip(CircleShape)
-                        .background(iconBgColor),
+                        .background(MaterialTheme.colorScheme.surfaceContainerHigh),
                     contentAlignment = Alignment.Center
                 ) {
                     Icon(
-                        imageVector = Icons.Outlined.Vibration,
+                        imageVector = icon,
                         contentDescription = null,
-                        tint = iconColor,
-                        modifier = Modifier.size(dimensionResource(id = R.dimen.text_xxl))
+                        tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                        modifier = Modifier.size(20.dp)
                     )
                 }
-
-                Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.text_sm)))
-
+                Spacer(modifier = Modifier.width(dimensionResource(id = R.dimen.spacing_md)))
                 Text(
-                    text = stringResource(id = R.string.haptic_feedback),
-                    style = MaterialTheme.typography.bodyMedium,
-                    fontWeight = FontWeight.SemiBold,
-                    color = MaterialTheme.colorScheme.onSurfaceVariant
+                    text = title,
+                    style = MaterialTheme.typography.bodyLarge,
+                    fontWeight = FontWeight.Medium,
+                    color = MaterialTheme.colorScheme.onSurface,
+                    maxLines = 1,
+                    overflow = TextOverflow.Ellipsis
                 )
             }
-
-            val context = LocalContext.current
-            Switch(
-                checked = hapticsEnabled,
-                onCheckedChange = {
-                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                    onHapticsChange(it)
-                },
-                modifier = Modifier
-                    .padding(end = dimensionResource(id = R.dimen.spacing_xs))
-                    .scale(0.85f)
+            Icon(
+                imageVector = Icons.AutoMirrored.Rounded.KeyboardArrowRight,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onSurfaceVariant,
+                modifier = Modifier.padding(end = 6.dp)
             )
         }
     }

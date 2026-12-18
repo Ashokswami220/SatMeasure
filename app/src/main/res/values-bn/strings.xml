@@ -49,8 +49,6 @@
     <string name="theme_system">সিস্টেম</string>
     <string name="theme_light">হালকা</string>
     <string name="theme_dark">অন্ধকার</string>
-    <string name="title_dynamic_color">ডায়নামিক রং</string>
-    <string name="desc_dynamic_color">আপনার ওয়ালপেপারের সাথে অ্যাপের রং মেলান</string>
     <string name="title_delete_my_data">আমার ডেটা মুছুন</string>
     <string name="desc_delete_my_data">সমস্ত অবস্থান ও ট্র্যাকিং ইতিহাস মুছে ফেলুন</string>
     <string name="title_delete_my_account">আমার অ্যাকাউন্ট মুছুন</string>
@@ -382,4 +380,8 @@
     <string name="free_info_pdf">মাসে ৩টি ফ্রি PDF রপ্তানি</string>
     <string name="free_info_ads">অতিরিক্ত আনলকের জন্য একটি ছোট বিজ্ঞাপন দেখুন</string>
     <string name="action_upgrade_to_premium">প্রিমিয়ামে আপগ্রেড করুন</string>
+    <string name="desc_haptic_feedback">ট্যাপে হালকা কম্পন</string>
+    <string name="title_legal">আইনি</string>
+    <string name="title_privacy_policy">গোপনীয়তা নীতি</string>
+    <string name="title_terms_conditions">শর্তাবলী</string>
 </resources>

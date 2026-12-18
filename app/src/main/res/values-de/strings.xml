@@ -49,8 +49,6 @@
     <string name="theme_system">System</string>
     <string name="theme_light">Hell</string>
     <string name="theme_dark">Dunkel</string>
-    <string name="title_dynamic_color">Dynamische Farben</string>
-    <string name="desc_dynamic_color">App-Farben an dein Hintergrundbild anpassen</string>
     <string name="title_delete_my_data">Meine Daten löschen</string>
     <string name="desc_delete_my_data">Gesamten Standort- und Messverlauf löschen</string>
     <string name="title_delete_my_account">Mein Konto löschen</string>
@@ -382,4 +380,8 @@
     <string name="free_info_pdf">3 kostenlose PDF-Exporte / Monat</string>
     <string name="free_info_ads">Kurze Werbung für zusätzliche Freischaltungen ansehen</string>
     <string name="action_upgrade_to_premium">Auf Premium upgraden</string>
+    <string name="desc_haptic_feedback">Haptisches Feedback beim Tippen</string>
+    <string name="title_legal">Rechtliches</string>
+    <string name="title_privacy_policy">Datenschutzerklärung</string>
+    <string name="title_terms_conditions">Nutzungsbedingungen</string>
 </resources>

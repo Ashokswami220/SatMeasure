@@ -49,8 +49,6 @@
     <string name="theme_system">సిస్టమ్</string>
     <string name="theme_light">లైట్</string>
     <string name="theme_dark">డార్క్</string>
-    <string name="title_dynamic_color">డైనమిక్ రంగు</string>
-    <string name="desc_dynamic_color">యాప్ రంగులను మీ వాల్‌పేపర్‌కు సరిపోల్చండి</string>
     <string name="title_delete_my_data">నా డేటాను తొలగించండి</string>
     <string name="desc_delete_my_data">అన్ని లొకేషన్ మరియు ట్రాకింగ్ చరిత్రను క్లియర్ చేయండి</string>
     <string name="title_delete_my_account">నా ఖాతాను తొలగించండి</string>
@@ -382,4 +380,8 @@
     <string name="free_info_pdf">నెలకు 3 ఉచిత PDF ఎగుమతులు</string>
     <string name="free_info_ads">అదనపు అన్‌లాక్‌ల కోసం చిన్న ప్రకటన చూడండి</string>
     <string name="action_upgrade_to_premium">ప్రీమియంకు అప్‌గ్రేడ్ చేయండి</string>
+    <string name="desc_haptic_feedback">ట్యాప్ చేసినప్పుడు సున్నితమైన వైబ్రేషన్</string>
+    <string name="title_legal">చట్టపరమైన</string>
+    <string name="title_privacy_policy">గోప్యతా విధానం</string>
+    <string name="title_terms_conditions">నిబంధనలు &amp; షరతులు</string>
 </resources>

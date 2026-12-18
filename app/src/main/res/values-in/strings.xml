@@ -49,8 +49,6 @@
     <string name="theme_system">Sistem</string>
     <string name="theme_light">Terang</string>
     <string name="theme_dark">Gelap</string>
-    <string name="title_dynamic_color">Warna Dinamis</string>
-    <string name="desc_dynamic_color">Sesuaikan warna aplikasi dengan wallpaper Anda</string>
     <string name="title_delete_my_data">Hapus Data Saya</string>
     <string name="desc_delete_my_data">Hapus semua riwayat lokasi dan pelacakan</string>
     <string name="title_delete_my_account">Hapus Akun Saya</string>
@@ -382,4 +380,8 @@
     <string name="free_info_pdf">3 ekspor PDF gratis / bulan</string>
     <string name="free_info_ads">Tonton iklan singkat untuk akses tambahan</string>
     <string name="action_upgrade_to_premium">Upgrade ke Premium</string>
+    <string name="desc_haptic_feedback">Getaran sentuh saat mengetuk</string>
+    <string name="title_legal">Hukum</string>
+    <string name="title_privacy_policy">Kebijakan Privasi</string>
+    <string name="title_terms_conditions">Syarat &amp; Ketentuan</string>
 </resources>

@@ -49,8 +49,6 @@
     <string name="theme_system">Sistema</string>
     <string name="theme_light">Claro</string>
     <string name="theme_dark">Oscuro</string>
-    <string name="title_dynamic_color">Color dinámico</string>
-    <string name="desc_dynamic_color">Adapta los colores de la app a tu fondo de pantalla</string>
     <string name="title_delete_my_data">Eliminar mis datos</string>
     <string name="desc_delete_my_data">Borra todo el historial de ubicación y seguimiento</string>
     <string name="title_delete_my_account">Eliminar mi cuenta</string>
@@ -382,4 +380,8 @@
     <string name="free_info_pdf">3 exportaciones gratuitas de PDF / mes</string>
     <string name="free_info_ads">Mira un anuncio corto para desbloqueos extra</string>
     <string name="action_upgrade_to_premium">Pasar a Premium</string>
+    <string name="desc_haptic_feedback">Vibración táctil al tocar</string>
+    <string name="title_legal">Legal</string>
+    <string name="title_privacy_policy">Política de privacidad</string>
+    <string name="title_terms_conditions">Términos y condiciones</string>
 </resources>

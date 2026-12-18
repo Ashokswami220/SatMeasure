@@ -49,8 +49,6 @@
     <string name="theme_system">सिस्टम</string>
     <string name="theme_light">लाइट</string>
     <string name="theme_dark">डार्क</string>
-    <string name="title_dynamic_color">डायनामिक रंग</string>
-    <string name="desc_dynamic_color">ऐप के रंगों को अपने वॉलपेपर से मिलाएँ</string>
     <string name="title_delete_my_data">मेरा डेटा हटाएँ</string>
     <string name="desc_delete_my_data">सभी स्थान और ट्रैकिंग इतिहास साफ़ करें</string>
     <string name="title_delete_my_account">मेरा खाता हटाएँ</string>
@@ -374,4 +372,8 @@
     <string name="free_info_pdf">3 मुफ़्त PDF निर्यात / माह</string>
     <string name="free_info_ads">अतिरिक्त अनलॉक के लिए छोटा विज्ञापन देखें</string>
     <string name="action_upgrade_to_premium">प्रीमियम में अपग्रेड करें</string>
+    <string name="desc_haptic_feedback">टैप करने पर हल्का कंपन</string>
+    <string name="title_legal">कानूनी</string>
+    <string name="title_privacy_policy">गोपनीयता नीति</string>
+    <string name="title_terms_conditions">नियम और शर्तें</string>
 </resources>

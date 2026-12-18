@@ -19,10 +19,10 @@ import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Palette
 import androidx.compose.material.icons.outlined.BrightnessAuto
 import androidx.compose.material.icons.outlined.DarkMode
 import androidx.compose.material.icons.outlined.LightMode
+import androidx.compose.material.icons.outlined.Vibration
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
 import androidx.compose.material.icons.rounded.KeyboardArrowDown
@@ -62,10 +62,10 @@ import com.pixxelight.satmeasure.utils.HapticHelper
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AppearanceCard(
-    dynamicColor: Boolean,
+    hapticsEnabled: Boolean,
     themeMode: ThemeMode,
     isDarkTheme: Boolean,
-    onDynamicColorChange: (Boolean) -> Unit,
+    onHapticsChange: (Boolean) -> Unit,
     onThemeModeChange: (ThemeMode) -> Unit,
     modifier: Modifier = Modifier
 ) {
@@ -167,12 +167,17 @@ fun AppearanceCard(
                 )
 
                 SettingsToggleCard(
-                    title = stringResource(id = R.string.title_dynamic_color),
-                    subtitle = stringResource(id = R.string.desc_dynamic_color),
-                    icon = Icons.Default.Palette,
-                    checked = dynamicColor,
+                    title = stringResource(id = R.string.haptic_feedback),
+                    subtitle = stringResource(id = R.string.desc_haptic_feedback),
+                    icon = Icons.Outlined.Vibration,
+                    checked = hapticsEnabled,
                     isDarkTheme = isDarkTheme,
-                    onCheckedChange = onDynamicColorChange,
+                    onCardClick = {
+                        val next = !hapticsEnabled
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        onHapticsChange(next)
+                    },
+                    onCheckedChange = onHapticsChange,
                     modifier = Modifier.weight(1f)
                 )
             }

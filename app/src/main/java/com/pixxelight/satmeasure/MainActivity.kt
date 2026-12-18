@@ -131,7 +131,6 @@ class MainActivity : AppCompatActivity() {
 
         setContent {
             val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = initialTheme)
-            val dynamicColor by settingsRepository.dynamicColorFlow.collectAsState(initial = false)
             val appLanguage by settingsRepository.appLanguageFlow.collectAsState(initial = initialLanguage)
 
             val isSystemDark = isSystemInDarkTheme()
@@ -247,7 +246,7 @@ class MainActivity : AppCompatActivity() {
                 LocalOnChangeLanguage provides handleLanguageChange,
                 LocalOnChangeTheme provides handleThemeChange
             ) {
-                SatMeasureTheme(darkTheme = useDarkTheme, dynamicColor = dynamicColor) {
+                SatMeasureTheme(darkTheme = useDarkTheme) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         SatMesNavApp(
                             initialShareToken = sharedToken,

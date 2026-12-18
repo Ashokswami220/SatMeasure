@@ -49,8 +49,6 @@
     <string name="theme_system">கணினி</string>
     <string name="theme_light">ஒளி</string>
     <string name="theme_dark">இருள்</string>
-    <string name="title_dynamic_color">டைனமிக் நிறம்</string>
-    <string name="desc_dynamic_color">உங்கள் வால்பேப்பருக்கு ஏற்ப செயலி நிறங்களைப் பொருத்து</string>
     <string name="title_delete_my_data">எனது தரவை நீக்கு</string>
     <string name="desc_delete_my_data">அனைத்து இருப்பிட மற்றும் கண்காணிப்பு வரலாற்றை அழி</string>
     <string name="title_delete_my_account">எனது கணக்கை நீக்கு</string>
@@ -382,4 +380,8 @@
     <string name="free_info_pdf">மாதத்திற்கு 3 இலவச PDF ஏற்றுமதிகள்</string>
     <string name="free_info_ads">கூடுதல் திறப்புகளுக்கு சிறிய விளம்பரம் பார்க்கவும்</string>
     <string name="action_upgrade_to_premium">பிரீமியத்திற்கு மேம்படுத்து</string>
+    <string name="desc_haptic_feedback">தட்டும்போது மென்மையான அதிர்வு</string>
+    <string name="title_legal">சட்டப்பூர்வம்</string>
+    <string name="title_privacy_policy">தனியுரிமைக் கொள்கை</string>
+    <string name="title_terms_conditions">விதிமுறைகள் &amp; நிபந்தனைகள்</string>
 </resources>
