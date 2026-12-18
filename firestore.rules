@@ -73,9 +73,17 @@ service cloud.firestore {
       allow delete: if false;
 
       match /plots/{plotId} {
-        allow read: if isSignedIn();
-        allow create, update, delete: if isOwner(userKey);
+        allow read, create, update, delete: if isOwner(userKey);
       }
+    }
+
+    // Link-only shared plot snapshots: anyone with the exact 12-char secret token can view (get),
+    // even before signing in, while listing/browsing all shared plots is strictly blocked.
+    match /sharedPlots/{shareToken} {
+      allow get: if true;
+      allow list: if false;
+      allow create, update: if isOwner(request.resource.data.ownerKey);
+      allow delete: if isOwner(resource.data.ownerKey);
     }
 
     match /deletionRequests/{requestId} {

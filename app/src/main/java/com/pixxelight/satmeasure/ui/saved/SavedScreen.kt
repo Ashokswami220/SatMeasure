@@ -3,6 +3,7 @@ package com.pixxelight.satmeasure.ui.saved
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.util.Base64
+import android.widget.Toast
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -29,6 +30,7 @@ import androidx.compose.material.icons.filled.ArrowBackIosNew
 import androidx.compose.material.icons.filled.MoreVert
 import androidx.compose.material.icons.outlined.Delete
 import androidx.compose.material.icons.outlined.Edit
+import androidx.compose.material.icons.outlined.Lock
 import androidx.compose.material.icons.outlined.Map
 import androidx.compose.material.icons.outlined.Share
 import androidx.compose.material3.Card
@@ -70,10 +72,9 @@ import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.R
-import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.model.PointData
-import com.pixxelight.satmeasure.ui.auth.AuthViewModel
+import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.ui.map.MapViewModel
 import com.pixxelight.satmeasure.utils.HapticHelper
 import java.text.NumberFormat
@@ -86,16 +87,24 @@ import java.util.Locale
 fun SavedScreen(
     onNavigateBack: () -> Unit,
     onNavigateToMap: () -> Unit,
-    authViewModel: AuthViewModel,
+    onOpenPaywall: () -> Unit = {},
     mapViewModel: MapViewModel,
     savedViewModel: SavedViewModel = hiltViewModel()
 ) {
-    val authState by authViewModel.uiState.collectAsState()
     val savedMeasurements by savedViewModel.savedPlots.collectAsState()
     val entitlement by savedViewModel.entitlementState.collectAsState()
 
     val context = LocalContext.current
     var topMenuExpanded by remember { mutableStateOf(false) }
+    var showNoInternetDialog by remember { mutableStateOf(false) }
+    val msgShareFailed = stringResource(id = R.string.error_deletion_request_failed)
+
+    if (showNoInternetDialog) {
+        NoInternetDialog(
+            message = stringResource(id = R.string.dialog_text_no_internet_generic),
+            onDismiss = { showNoInternetDialog = false }
+        )
+    }
 
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
@@ -241,6 +250,7 @@ fun SavedScreen(
                     items(savedMeasurements, key = { it.id }) { record ->
                         MeasurementCard(
                             record = record,
+                            isPremium = entitlement.isPro,
                             onOpen = {
                                 mapViewModel.loadRecordIntoMap(record, isEditable = false)
                                 onNavigateToMap()
@@ -250,19 +260,34 @@ fun SavedScreen(
                                 onNavigateToMap()
                             },
                             onShare = {
-                                authState.currentUser?.firestoreUserKey()?.let { ownerKey ->
-                                    val shareUrl =
-                                        "https://satmeasure.pixxelight.com/share?plotId=${record.id}&ownerId=$ownerKey"
-                                    val sendIntent = Intent().apply {
-                                        action = Intent.ACTION_SEND
-                                        putExtra(
-                                            Intent.EXTRA_TEXT,
-                                            shareMessageTemplate.format(shareUrl)
-                                        )
-                                        type = "text/plain"
+                                savedViewModel.createShareLink(
+                                    record = record,
+                                    onOffline = { showNoInternetDialog = true },
+                                    onResult = { shareUrl, err ->
+                                        if (shareUrl != null) {
+                                            val sendIntent = Intent().apply {
+                                                action = Intent.ACTION_SEND
+                                                putExtra(
+                                                    Intent.EXTRA_TEXT,
+                                                    shareMessageTemplate.format(shareUrl)
+                                                )
+                                                type = "text/plain"
+                                            }
+                                            context.startActivity(
+                                                Intent.createChooser(sendIntent, null)
+                                            )
+                                        } else {
+                                            Toast.makeText(
+                                                context,
+                                                err ?: msgShareFailed,
+                                                Toast.LENGTH_SHORT
+                                            ).show()
+                                        }
                                     }
-                                    context.startActivity(Intent.createChooser(sendIntent, null))
-                                }
+                                )
+                            },
+                            onRequirePremium = {
+                                onOpenPaywall()
                             },
                             onDelete = {
                                 savedViewModel.deletePlot(record.id)
@@ -278,9 +303,11 @@ fun SavedScreen(
 @Composable
 private fun MeasurementCard(
     record: MeasurementRecord,
+    isPremium: Boolean,
     onOpen: () -> Unit,
     onEdit: () -> Unit,
     onShare: () -> Unit,
+    onRequirePremium: () -> Unit,
     onDelete: () -> Unit
 ) {
     val context = LocalContext.current
@@ -405,10 +432,15 @@ private fun MeasurementCard(
                                 contentDescription = null
                             )
                         },
+                        trailingIcon = if (!isPremium) {
+                            { PremiumLockBadge() }
+                        } else {
+                            null
+                        },
                         onClick = {
                             HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
                             cardMenuExpanded = false
-                            onEdit()
+                            if (isPremium) onEdit() else onRequirePremium()
                         }
                     )
 
@@ -420,10 +452,15 @@ private fun MeasurementCard(
                                 contentDescription = null
                             )
                         },
+                        trailingIcon = if (!isPremium) {
+                            { PremiumLockBadge() }
+                        } else {
+                            null
+                        },
                         onClick = {
                             HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
                             cardMenuExpanded = false
-                            onShare()
+                            if (isPremium) onShare() else onRequirePremium()
                         }
                     )
 
@@ -567,5 +604,33 @@ private fun formatSavedArea(areaSqMeters: Double): String {
         "${nf.format(areaSqMeters)} m² · $acreStr ac"
     } else {
         "${nf.format(areaSqMeters)} m²"
+    }
+}
+
+@Composable
+private fun PremiumLockBadge() {
+    Surface(
+        shape = RoundedCornerShape(99.dp),
+        color = MaterialTheme.colorScheme.primaryContainer
+    ) {
+        Row(
+            verticalAlignment = Alignment.CenterVertically,
+            horizontalArrangement = Arrangement.spacedBy(3.dp),
+            modifier = Modifier.padding(horizontal = 6.dp, vertical = 2.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Outlined.Lock,
+                contentDescription = null,
+                tint = MaterialTheme.colorScheme.onPrimaryContainer,
+                modifier = Modifier.size(11.dp)
+            )
+            Text(
+                text = "PRO",
+                style = MaterialTheme.typography.labelSmall,
+                fontSize = 10.sp,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
     }
 }

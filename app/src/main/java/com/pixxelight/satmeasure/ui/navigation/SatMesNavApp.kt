@@ -51,6 +51,7 @@ val ANIM_EASING = FastOutSlowInEasing
 
 @Composable
 fun SatMesNavApp(
+    initialShareToken: String? = null,
     initialPlotId: String? = null,
     initialOwnerId: String? = null,
     useDarkTheme: Boolean = false
@@ -70,6 +71,12 @@ fun SatMesNavApp(
     val activity = context.findActivity()
     val mapViewModel: MapViewModel = hiltViewModel()
     val authViewModel: AuthViewModel = hiltViewModel()
+
+    LaunchedEffect(initialShareToken) {
+        if (!initialShareToken.isNullOrBlank()) {
+            mapViewModel.loadSharedMeasurementByToken(initialShareToken)
+        }
+    }
 
     LaunchedEffect(initialPlotId, initialOwnerId) {
         if (initialPlotId != null && initialOwnerId != null) {
@@ -192,7 +199,7 @@ fun SatMesNavApp(
                 SavedScreen(
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToMap = { navigateToDest(SatMesRoutes.MAP) },
-                    authViewModel = authViewModel,
+                    onOpenPaywall = { navController.navigate(SatMesRoutes.PAYWALL) },
                     mapViewModel = mapViewModel
                 )
             }

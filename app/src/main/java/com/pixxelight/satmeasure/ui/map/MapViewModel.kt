@@ -177,6 +177,17 @@ class MapViewModel @Inject constructor(
         return entitlementManager.evaluatePdfExport()
     }
 
+    fun loadSharedMeasurementByToken(shareToken: String) {
+        viewModelScope.launch {
+            val result = plotRepository.getSharedPlotByToken(shareToken)
+            if (result.isSuccess) {
+                result.getOrNull()?.let { record ->
+                    loadRecordIntoMap(record, isEditable = false)
+                }
+            }
+        }
+    }
+
     fun loadSharedMeasurement(ownerId: String, plotId: String) {
         viewModelScope.launch {
             val result = plotRepository.getSharedPlot(ownerId, plotId)

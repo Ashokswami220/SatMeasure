@@ -14,7 +14,8 @@ data class MeasurementRecord(
     var points: List<PointData> = emptyList(),
     var mapStyleId: String = "satellite_streets",
     var unitId: String = "square_meter",
-    var thumbnailBase64: String = ""
+    var thumbnailBase64: String = "",
+    var shareToken: String = ""
 )
 
 @IgnoreExtraProperties

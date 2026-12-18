@@ -99,6 +99,7 @@ class MainActivity : AppCompatActivity() {
     lateinit var billingRepository: BillingRepository
 
     private val deepLinkParams = MutableStateFlow<Pair<String?, String?>>(null to null)
+    private val deepLinkShareToken = MutableStateFlow<String?>(null)
 
     override fun onCreate(savedInstanceState: Bundle?) {
         super.onCreate(savedInstanceState)
@@ -158,6 +159,7 @@ class MainActivity : AppCompatActivity() {
             }
 
             val (sharedPlotId, sharedOwnerId) = deepLinkParams.collectAsState().value
+            val sharedToken by deepLinkShareToken.collectAsState()
             val coroutineScope = rememberCoroutineScope()
 
             var snapshotBitmap by remember { mutableStateOf<ImageBitmap?>(null) }
@@ -248,6 +250,7 @@ class MainActivity : AppCompatActivity() {
                 SatMeasureTheme(darkTheme = useDarkTheme, dynamicColor = dynamicColor) {
                     Box(modifier = Modifier.fillMaxSize()) {
                         SatMesNavApp(
+                            initialShareToken = sharedToken,
                             initialPlotId = sharedPlotId,
                             initialOwnerId = sharedOwnerId,
                             useDarkTheme = useDarkTheme
@@ -336,6 +339,11 @@ class MainActivity : AppCompatActivity() {
         if (Intent.ACTION_VIEW == incomingIntent?.action) {
             val uri = incomingIntent.data
             if (uri != null) {
+                val shareToken = uri.getQueryParameter("id")?.trim()
+                if (!shareToken.isNullOrEmpty()) {
+                    deepLinkShareToken.value = shareToken
+                    return
+                }
                 val plotId = uri.getQueryParameter("plotId")
                 val ownerId = uri.getQueryParameter("ownerId")
                 if (plotId != null && ownerId != null) {
