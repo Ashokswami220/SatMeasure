@@ -354,4 +354,11 @@
     <string name="label_saved_date">दिनांक: %1$s</string>
     <string name="label_saved_area">क्षेत्रफल: %1$s</string>
     <string name="label_saved_points">%1$d कोने</string>
+    <string name="action_share_plot">साझा करें</string>
+    <string name="share_plot_message">SatMeasure पर \"%1$s\" भूमि माप देखें: %2$s</string>
+    <string name="premium_perk_ad_free">विज्ञापन-मुक्त अनुभव</string>
+    <string name="premium_perk_cloud">असीमित क्लाउड प्लॉट</string>
+    <string name="premium_perk_pdf">बिना वॉटरमार्क ब्रांडेड PDF</string>
+    <string name="premium_perk_edit_share">प्लॉट संपादित व शेयर करें</string>
+    <string name="action_manage_plan">प्लान प्रबंधित करें</string>
 </resources>

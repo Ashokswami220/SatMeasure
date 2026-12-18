@@ -54,7 +54,6 @@ import com.pixxelight.satmeasure.ui.settings.components.AppearanceCard
 import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileSettingsCard
 import com.pixxelight.satmeasure.ui.settings.components.DebugProPreviewCard
 import com.pixxelight.satmeasure.ui.settings.components.HapticFeedbackCard
-import com.pixxelight.satmeasure.ui.settings.components.RemoveAdsCard
 import com.pixxelight.satmeasure.utils.HapticHelper
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -154,20 +153,6 @@ fun SettingsScreen(
                             vertical = dimensionResource(id = R.dimen.spacing_sm_minus)
                         )
                     )
-
-                    if (!uiState.entitlement.isPro) {
-                        RemoveAdsCard(
-                            isDarkTheme = isDarkTheme,
-                            isPro = false,
-                            onClick = {
-                                HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                                onOpenPaywall()
-                            },
-                            modifier = Modifier.padding(
-                                vertical = dimensionResource(id = R.dimen.text_sm)
-                            )
-                        )
-                    }
 
                     BusinessProfileSettingsCard(
                         isDarkTheme = isDarkTheme,

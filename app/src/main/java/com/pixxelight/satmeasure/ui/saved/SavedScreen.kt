@@ -95,7 +95,6 @@ fun SavedScreen(
     val entitlement by savedViewModel.entitlementState.collectAsState()
 
     val context = LocalContext.current
-    var topMenuExpanded by remember { mutableStateOf(false) }
     var showNoInternetDialog by remember { mutableStateOf(false) }
     val msgShareFailed = stringResource(id = R.string.error_deletion_request_failed)
 
@@ -163,46 +162,6 @@ fun SavedScreen(
                             )
                         }
                     },
-                    actions = {
-                        if (savedMeasurements.isNotEmpty()) {
-                            Box {
-                                IconButton(onClick = {
-                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                    topMenuExpanded = true
-                                }) {
-                                    Icon(
-                                        imageVector = Icons.Default.MoreVert,
-                                        contentDescription = stringResource(id = R.string.cd_menu)
-                                    )
-                                }
-                                DropdownMenu(
-                                    expanded = topMenuExpanded,
-                                    onDismissRequest = { topMenuExpanded = false }
-                                ) {
-                                    DropdownMenuItem(
-                                        text = {
-                                            Text(
-                                                text = stringResource(id = R.string.action_remove_all),
-                                                color = MaterialTheme.colorScheme.error
-                                            )
-                                        },
-                                        leadingIcon = {
-                                            Icon(
-                                                imageVector = Icons.Outlined.Delete,
-                                                contentDescription = null,
-                                                tint = MaterialTheme.colorScheme.error
-                                            )
-                                        },
-                                        onClick = {
-                                            HapticHelper.trigger(context, HapticHelper.Type.HEAVY)
-                                            topMenuExpanded = false
-                                            savedViewModel.deleteAllPlots()
-                                        }
-                                    )
-                                }
-                            }
-                        }
-                    },
                     colors = TopAppBarDefaults.topAppBarColors(
                         containerColor = MaterialTheme.colorScheme.background,
                         titleContentColor = MaterialTheme.colorScheme.onBackground,
@@ -242,7 +201,8 @@ fun SavedScreen(
                     )
                 }
             } else {
-                val shareMessageTemplate = stringResource(id = R.string.share_message)
+                val sharePlotMessageTemplate = stringResource(id = R.string.share_plot_message)
+                val fallbackPlotName = stringResource(id = R.string.default_unnamed_measurement)
                 LazyColumn(
                     contentPadding = PaddingValues(horizontal = 16.dp, vertical = 14.dp),
                     verticalArrangement = Arrangement.spacedBy(12.dp)
@@ -265,11 +225,12 @@ fun SavedScreen(
                                     onOffline = { showNoInternetDialog = true },
                                     onResult = { shareUrl, err ->
                                         if (shareUrl != null) {
+                                            val plotName = record.name.ifBlank { fallbackPlotName }
                                             val sendIntent = Intent().apply {
                                                 action = Intent.ACTION_SEND
                                                 putExtra(
                                                     Intent.EXTRA_TEXT,
-                                                    shareMessageTemplate.format(shareUrl)
+                                                    sharePlotMessageTemplate.format(plotName, shareUrl)
                                                 )
                                                 type = "text/plain"
                                             }
@@ -445,7 +406,7 @@ private fun MeasurementCard(
                     )
 
                     DropdownMenuItem(
-                        text = { Text(stringResource(id = R.string.menu_share)) },
+                        text = { Text(stringResource(id = R.string.action_share_plot)) },
                         leadingIcon = {
                             Icon(
                                 imageVector = Icons.Outlined.Share,

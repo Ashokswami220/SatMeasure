@@ -362,4 +362,11 @@
     <string name="label_saved_date">Date: %1$s</string>
     <string name="label_saved_area">Area: %1$s</string>
     <string name="label_saved_points">%1$d corners</string>
+    <string name="action_share_plot">Share</string>
+    <string name="share_plot_message">View \"%1$s\" land measurement on SatMeasure: %2$s</string>
+    <string name="premium_perk_ad_free">Ad-free experience</string>
+    <string name="premium_perk_cloud">Unlimited cloud plots</string>
+    <string name="premium_perk_pdf">Watermark-free branded PDFs</string>
+    <string name="premium_perk_edit_share">Edit &amp; share plot links</string>
+    <string name="action_manage_plan">Manage plan</string>
 </resources>
