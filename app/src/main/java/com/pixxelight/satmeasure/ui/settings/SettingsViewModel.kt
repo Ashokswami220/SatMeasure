@@ -6,6 +6,8 @@ import androidx.lifecycle.viewModelScope
 import com.pixxelight.satmeasure.data.ads.ConsentManager
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
+import com.pixxelight.satmeasure.data.remote.AppConfigRepository
+import com.pixxelight.satmeasure.data.remote.AppLegalConfig
 import com.pixxelight.satmeasure.data.remote.DeletionRequestRepository
 import com.pixxelight.satmeasure.data.remote.UserRepository
 import com.pixxelight.satmeasure.data.settings.DebugCurrencyOverride
@@ -39,6 +41,7 @@ data class SettingsUiState(
     val pendingDataRequest: DeletionRequest? = null,
     val pendingAccountRequest: DeletionRequest? = null,
     val isSubmittingRequest: Boolean = false,
+    val legalConfig: AppLegalConfig = AppLegalConfig(),
     val debugPlanOverride: DebugPlanOverride = DebugPlanOverride.NONE,
     val debugCurrencyOverride: DebugCurrencyOverride = DebugCurrencyOverride.AUTO
 )
@@ -49,6 +52,7 @@ class SettingsViewModel @Inject constructor(
     private val settingsRepository: SettingsRepository,
     private val authRepository: AuthRepository,
     private val userRepository: UserRepository,
+    private val appConfigRepository: AppConfigRepository,
     private val deletionRequestRepository: DeletionRequestRepository,
     private val consentManager: ConsentManager,
     private val networkMonitor: NetworkMonitor,
@@ -80,9 +84,10 @@ class SettingsViewModel @Inject constructor(
 
     private val debugOverridesFlow = combine(
         settingsRepository.debugPlanOverrideFlow,
-        settingsRepository.debugCurrencyOverrideFlow
-    ) { planOverride, currencyOverride ->
-        planOverride to currencyOverride
+        settingsRepository.debugCurrencyOverrideFlow,
+        appConfigRepository.observeLegalConfig()
+    ) { planOverride, currencyOverride, legalConfig ->
+        Triple(planOverride, currencyOverride, legalConfig)
     }
 
     val uiState: StateFlow<SettingsUiState> = combine(
@@ -91,7 +96,7 @@ class SettingsViewModel @Inject constructor(
         pendingRequestsFlow,
         isSubmittingFlow,
         debugOverridesFlow
-    ) { (themeMode, haptics), (entitlement, businessProfile, privacyRequired), (dataReq, accountReq), submitting, (debugPlan, debugCurrency) ->
+    ) { (themeMode, haptics), (entitlement, businessProfile, privacyRequired), (dataReq, accountReq), submitting, (debugPlan, debugCurrency, legalConfig) ->
         SettingsUiState(
             themeMode = themeMode,
             hapticsEnabled = haptics,
@@ -101,6 +106,7 @@ class SettingsViewModel @Inject constructor(
             pendingDataRequest = dataReq,
             pendingAccountRequest = accountReq,
             isSubmittingRequest = submitting,
+            legalConfig = legalConfig,
             debugPlanOverride = debugPlan,
             debugCurrencyOverride = debugCurrency
         )

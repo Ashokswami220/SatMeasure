@@ -86,6 +86,13 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.ownerKey);
     }
 
+    // Public remote app & legal links (Privacy Policy, Terms, Support email),
+    // readable by everyone and editable exclusively by Super Admin from Web Admin.
+    match /appConfig/{docId} {
+      allow read: if true;
+      allow write: if isSuperAdmin();
+    }
+
     match /deletionRequests/{requestId} {
       // Deterministic readable IDs `{email}_DATA` and `{email}_ACCOUNT` (plus legacy `{uid}_*`).
       allow read: if isSuperAdmin()

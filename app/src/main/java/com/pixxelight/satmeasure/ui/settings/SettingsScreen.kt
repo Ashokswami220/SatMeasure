@@ -99,11 +99,6 @@ import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileSettingsC
 import com.pixxelight.satmeasure.utils.HapticHelper
 import com.pixxelight.satmeasure.utils.findActivity
 
-private const val SUPPORT_EMAIL_URI = "mailto:Swamiashok2228@gmail.com?subject=SatMeasure%20Support"
-private const val FEEDBACK_EMAIL_URI = "mailto:Swamiashok2228@gmail.com?subject=SatMeasure%20Feedback"
-private const val PRIVACY_POLICY_URL = "https://satmeasure.pixxelight.com/privacy"
-private const val TERMS_CONDITIONS_URL = "https://satmeasure.pixxelight.com/terms"
-
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun SettingsScreen(
@@ -263,31 +258,35 @@ fun SettingsScreen(
                         )
                     }
 
-                    // 3. SUPPORT & LEGAL (Support, Feedback, Privacy Policy, Terms & Conditions)
+                    // 3. SUPPORT & LEGAL (Support, Feedback, Privacy Policy, Terms & Conditions — live via Web Admin)
                     SettingsSectionHeader(text = stringResource(id = R.string.section_support_legal))
                     SettingsGroupedSection {
                         SettingsActionRow(
                             icon = Icons.Outlined.SupportAgent,
                             title = stringResource(id = R.string.title_support),
-                            onClick = { openExternalUri(SUPPORT_EMAIL_URI) }
+                            onClick = {
+                                openExternalUri("mailto:${uiState.legalConfig.supportEmail}?subject=SatMeasure%20Support")
+                            }
                         )
                         SettingsRowDivider()
                         SettingsActionRow(
                             icon = Icons.Outlined.Feedback,
                             title = stringResource(id = R.string.send_feedback),
-                            onClick = { openExternalUri(FEEDBACK_EMAIL_URI) }
+                            onClick = {
+                                openExternalUri("mailto:${uiState.legalConfig.supportEmail}?subject=SatMeasure%20Feedback")
+                            }
                         )
                         SettingsRowDivider()
                         SettingsActionRow(
                             icon = Icons.Outlined.PrivacyTip,
                             title = stringResource(id = R.string.title_privacy_policy),
-                            onClick = { openExternalUri(PRIVACY_POLICY_URL) }
+                            onClick = { openExternalUri(uiState.legalConfig.privacyPolicyUrl) }
                         )
                         SettingsRowDivider()
                         SettingsActionRow(
                             icon = Icons.Outlined.Description,
                             title = stringResource(id = R.string.title_terms_conditions),
-                            onClick = { openExternalUri(TERMS_CONDITIONS_URL) }
+                            onClick = { openExternalUri(uiState.legalConfig.termsUrl) }
                         )
                     }
 
