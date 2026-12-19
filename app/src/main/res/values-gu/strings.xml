@@ -383,4 +383,7 @@
     <string name="title_legal">કાનૂની</string>
     <string name="title_privacy_policy">ગોપનીયતા નીતિ</string>
     <string name="title_terms_conditions">નિયમો અને શરતો</string>
+    <string name="section_preferences">પસંદગીઓ</string>
+    <string name="section_support_legal">સપોર્ટ અને કાનૂની</string>
+    <string name="title_support">સપોર્ટ</string>
 </resources>

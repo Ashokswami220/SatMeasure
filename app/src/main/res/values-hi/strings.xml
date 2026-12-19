@@ -376,4 +376,7 @@
     <string name="title_legal">कानूनी</string>
     <string name="title_privacy_policy">गोपनीयता नीति</string>
     <string name="title_terms_conditions">नियम और शर्तें</string>
+    <string name="section_preferences">प्राथमिकताएँ</string>
+    <string name="section_support_legal">सहायता और कानूनी</string>
+    <string name="title_support">सहायता</string>
 </resources>

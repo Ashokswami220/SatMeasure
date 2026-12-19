@@ -384,4 +384,7 @@
     <string name="title_legal">சட்டப்பூர்வம்</string>
     <string name="title_privacy_policy">தனியுரிமைக் கொள்கை</string>
     <string name="title_terms_conditions">விதிமுறைகள் &amp; நிபந்தனைகள்</string>
+    <string name="section_preferences">விருப்பங்கள்</string>
+    <string name="section_support_legal">ஆதரவு &amp; சட்டப்பூர்வம்</string>
+    <string name="title_support">ஆதரவு</string>
 </resources>

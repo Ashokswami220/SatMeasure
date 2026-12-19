@@ -383,4 +383,7 @@
     <string name="title_legal">ਕਾਨੂੰਨੀ</string>
     <string name="title_privacy_policy">ਪਰਦੇਦਾਰੀ ਨੀਤੀ</string>
     <string name="title_terms_conditions">ਨਿਯਮ ਅਤੇ ਸ਼ਰਤਾਂ</string>
+    <string name="section_preferences">ਤਰਜੀਹਾਂ</string>
+    <string name="section_support_legal">ਸਹਾਇਤਾ ਅਤੇ ਕਾਨੂੰਨੀ</string>
+    <string name="title_support">ਸਹਾਇਤਾ</string>
 </resources>

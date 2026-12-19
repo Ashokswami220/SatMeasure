@@ -383,4 +383,7 @@
     <string name="title_legal">कायदेशीर</string>
     <string name="title_privacy_policy">गोपनीयता धोरण</string>
     <string name="title_terms_conditions">अटी व शर्ती</string>
+    <string name="section_preferences">प्राधान्ये</string>
+    <string name="section_support_legal">मदत व कायदेशीर</string>
+    <string name="title_support">मदत</string>
 </resources>

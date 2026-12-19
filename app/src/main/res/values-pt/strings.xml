@@ -384,4 +384,7 @@
     <string name="title_legal">Legal</string>
     <string name="title_privacy_policy">Política de Privacidade</string>
     <string name="title_terms_conditions">Termos e Condições</string>
+    <string name="section_preferences">PREFERÊNCIAS</string>
+    <string name="section_support_legal">SUPORTE E LEGAL</string>
+    <string name="title_support">Suporte</string>
 </resources>

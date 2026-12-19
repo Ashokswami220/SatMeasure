@@ -384,4 +384,7 @@
     <string name="title_legal">చట్టపరమైన</string>
     <string name="title_privacy_policy">గోప్యతా విధానం</string>
     <string name="title_terms_conditions">నిబంధనలు &amp; షరతులు</string>
+    <string name="section_preferences">ప్రాధాన్యతలు</string>
+    <string name="section_support_legal">మద్దతు &amp; చట్టపరమైన</string>
+    <string name="title_support">మద్దతు</string>
 </resources>

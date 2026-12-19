@@ -76,8 +76,8 @@ fun BusinessProfileSettingsCard(
     Card(
         modifier = modifier
             .fillMaxWidth()
-            .height(dimensionResource(id = R.dimen.dimen_120))
-            .padding(horizontal = dimensionResource(id = R.dimen.spacing_lg)),
+            .height(94.dp)
+            .padding(horizontal = 16.dp),
         shape = WavyShape(phaseOffset = phase),
         colors = CardDefaults.cardColors(containerColor = MaterialTheme.colorScheme.background),
         border = BorderStroke(

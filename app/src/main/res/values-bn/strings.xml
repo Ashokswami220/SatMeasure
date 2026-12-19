@@ -384,4 +384,7 @@
     <string name="title_legal">আইনি</string>
     <string name="title_privacy_policy">গোপনীয়তা নীতি</string>
     <string name="title_terms_conditions">শর্তাবলী</string>
+    <string name="section_preferences">পছন্দসমূহ</string>
+    <string name="section_support_legal">সহায়তা ও আইনি</string>
+    <string name="title_support">সহায়তা</string>
 </resources>

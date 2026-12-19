@@ -384,4 +384,7 @@
     <string name="title_legal">Rechtliches</string>
     <string name="title_privacy_policy">Datenschutzerklärung</string>
     <string name="title_terms_conditions">Nutzungsbedingungen</string>
+    <string name="section_preferences">EINSTELLUNGEN</string>
+    <string name="section_support_legal">SUPPORT &amp; RECHTLICHES</string>
+    <string name="title_support">Support</string>
 </resources>

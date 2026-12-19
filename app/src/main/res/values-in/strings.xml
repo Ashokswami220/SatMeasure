@@ -384,4 +384,7 @@
     <string name="title_legal">Hukum</string>
     <string name="title_privacy_policy">Kebijakan Privasi</string>
     <string name="title_terms_conditions">Syarat &amp; Ketentuan</string>
+    <string name="section_preferences">PREFERENSI</string>
+    <string name="section_support_legal">DUKUNGAN &amp; HUKUM</string>
+    <string name="title_support">Dukungan</string>
 </resources>
