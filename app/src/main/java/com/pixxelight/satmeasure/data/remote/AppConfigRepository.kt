@@ -14,9 +14,9 @@ data class AppLegalConfig(
     val shareAppUrl: String = DEFAULT_SHARE_APP_URL
 ) {
     companion object {
-        const val DEFAULT_PRIVACY_POLICY_URL = "https://sites.google.com/view/satmeasure/privacy"
-        const val DEFAULT_TERMS_URL = "https://sites.google.com/view/satmeasure/terms"
-        const val DEFAULT_SUPPORT_EMAIL = "Swamiashok2228@gmail.com"
+        const val DEFAULT_PRIVACY_POLICY_URL = "https://pinplot.pixxelight.com/privacy"
+        const val DEFAULT_TERMS_URL = "https://pinplot.pixxelight.com/terms"
+        const val DEFAULT_SUPPORT_EMAIL = "pinplot@pixxelight.com"
         const val DEFAULT_SHARE_APP_URL = "https://pinplot.pixxelight.com/open"
     }
 }
