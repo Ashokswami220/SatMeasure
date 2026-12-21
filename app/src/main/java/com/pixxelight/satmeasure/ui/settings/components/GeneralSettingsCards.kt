@@ -371,7 +371,7 @@ fun LegalSettingsCard(
             LegalLinkRow(
                 icon = Icons.Outlined.PrivacyTip,
                 title = stringResource(id = R.string.title_privacy_policy),
-                onClick = { openLegalUrl("https://satmeasure.pixxelight.com/privacy") }
+                onClick = { openLegalUrl("https://pinplot.pixxelight.com/privacy") }
             )
 
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.corner_sm)))
@@ -379,7 +379,7 @@ fun LegalSettingsCard(
             LegalLinkRow(
                 icon = Icons.Outlined.Description,
                 title = stringResource(id = R.string.title_terms_conditions),
-                onClick = { openLegalUrl("https://satmeasure.pixxelight.com/terms") }
+                onClick = { openLegalUrl("https://pinplot.pixxelight.com/terms") }
             )
         }
     }

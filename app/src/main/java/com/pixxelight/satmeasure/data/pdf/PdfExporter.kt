@@ -46,7 +46,7 @@ class PdfExporter {
         const val CONTENT_BOTTOM_LIMIT = 790f
 
         // Replace with final Google Play Store URL once live
-        const val APP_DOWNLOAD_URL = "https://satmeasure.pixxelight.com"
+        const val APP_DOWNLOAD_URL = "https://pinplot.pixxelight.com/open"
 
         val COLOR_BRAND = Color.rgb(11, 115, 64)        // Deep survey emerald
         val COLOR_BRAND_DARK = Color.rgb(6, 78, 44)     // Rich dark emerald
@@ -1161,7 +1161,7 @@ class PdfExporter {
         )
 
         val rightText = when {
-            !isPro -> "Measured with $appName  •  satmeasure.pixxelight.com"
+            !isPro -> "Measured with $appName  •  pinplot.pixxelight.com"
             brandedProfile != null -> listOf(
                 brandedProfile.agency,
                 brandedProfile.name,

@@ -56,7 +56,7 @@ class SavedViewModel @Inject constructor(
             val result = plotRepository.createOrGetShareToken(userKey, record)
             result.fold(
                 onSuccess = { token ->
-                    onResult("https://satmeasure.pixxelight.com/share?id=$token", null)
+                    onResult("https://pinplot.pixxelight.com/share?id=$token", null)
                 },
                 onFailure = { err ->
                     onResult(null, err.localizedMessage)
