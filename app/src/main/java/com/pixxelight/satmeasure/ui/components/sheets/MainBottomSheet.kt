@@ -1,7 +1,8 @@
 package com.pixxelight.satmeasure.ui.components.sheets
 
 import android.content.res.Configuration
-import android.widget.Toast
+import androidx.compose.material.icons.filled.ContentCopy
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.Spring
 import androidx.compose.animation.core.spring
@@ -616,8 +617,11 @@ fun MeasurementCard(
                 val textToCopy = "$unit: $value"
                 val clip = android.content.ClipData.newPlainText("Copied Text", textToCopy)
                 clipboardManager.setPrimaryClip(clip)
-                Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT)
-                    .show()
+                GlobalToastManager.showToast(
+                    message = "Copied to clipboard",
+                    icon = Icons.Default.ContentCopy,
+                    durationMillis = 2200L
+                )
             }
         ),
         color = color.copy(alpha = 0.3f),
@@ -682,8 +686,11 @@ fun ConversionRow3(
                     ) as android.content.ClipboardManager
                     val clip = android.content.ClipData.newPlainText("Copied Text", textToCopy)
                     clipboardManager.setPrimaryClip(clip)
-                    Toast.makeText(context, "Copied to clipboard", Toast.LENGTH_SHORT)
-                        .show()
+                    GlobalToastManager.showToast(
+                        message = "Copied to clipboard",
+                        icon = Icons.Default.ContentCopy,
+                        durationMillis = 2200L
+                    )
                 }
             )
             .padding(

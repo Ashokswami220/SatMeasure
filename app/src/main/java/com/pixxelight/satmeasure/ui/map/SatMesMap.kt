@@ -6,7 +6,8 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Point
 import android.location.LocationManager
-import android.widget.Toast
+import androidx.compose.material.icons.filled.LocationOff
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -475,7 +476,13 @@ fun SatMapComponent(
 
             PinsMapOverlay(
                 context = context,
-                pinPoints = pinPoints
+                pinPoints = pinPoints,
+                isActivelyPlacing = activeMode == CalcMode.PINS,
+                previewTarget = if (activeMode == CalcMode.PINS) {
+                    connectTargetPoint?.toLatLng() ?: cameraTarget
+                } else {
+                    null
+                }
             )
 
             DrawMapOverlay(
@@ -631,11 +638,10 @@ fun SatMapComponent(
                             androidx.core.location.LocationManagerCompat.isLocationEnabled(it)
                         } ?: true
                         if (!isGpsOn) {
-                            Toast.makeText(
-                                context,
-                                context.getString(R.string.msg_enable_location_services),
-                                Toast.LENGTH_SHORT
-                            ).show()
+                            GlobalToastManager.showToast(
+                                message = context.getString(R.string.msg_enable_location_services),
+                                icon = Icons.Default.LocationOff
+                            )
                         } else {
                             val known = uiState.currentUserLocation
                             if (known != null) {

@@ -2,7 +2,8 @@ package com.pixxelight.satmeasure.ui.components.sheets
 
 import android.content.Intent
 import android.content.res.Configuration
-import android.widget.Toast
+import androidx.compose.material.icons.filled.ErrorOutline
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -90,8 +91,11 @@ fun AppSidebar(
 
     LaunchedEffect(authState.error) {
         authState.error?.let {
-            Toast.makeText(context, it, Toast.LENGTH_LONG)
-                .show()
+            GlobalToastManager.showToast(
+                message = it,
+                icon = Icons.Default.ErrorOutline,
+                durationMillis = 3800L
+            )
             authViewModel.clearError()
         }
     }

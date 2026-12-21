@@ -17,7 +17,15 @@ import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
+import androidx.compose.foundation.layout.ime
+import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.layout.padding
+import androidx.compose.ui.Alignment
+import androidx.compose.ui.platform.LocalDensity
+import androidx.compose.ui.unit.dp
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
@@ -49,8 +57,10 @@ import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.billing.BillingRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
+import com.pixxelight.satmeasure.ui.components.CustomToast
 import com.pixxelight.satmeasure.ui.navigation.SatMesNavApp
 import com.pixxelight.satmeasure.ui.theme.SatMeasureTheme
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -253,6 +263,20 @@ class MainActivity : AppCompatActivity() {
                             initialPlotId = sharedPlotId,
                             initialOwnerId = sharedOwnerId,
                             useDarkTheme = useDarkTheme
+                        )
+
+                        // Global Bottom CustomToast host (floats cleanly above keyboard & bottom bars)
+                        val toastState by GlobalToastManager.toastState.collectAsState()
+                        val isKeyboardOpen = WindowInsets.ime.getBottom(LocalDensity.current) > 0
+                        CustomToast(
+                            message = toastState.message,
+                            isVisible = toastState.isVisible,
+                            icon = toastState.icon,
+                            modifier = Modifier
+                                .align(Alignment.BottomCenter)
+                                .navigationBarsPadding()
+                                .imePadding()
+                                .padding(bottom = if (isKeyboardOpen) 16.dp else 28.dp)
                         )
 
                         // GPU-only transition overlay (0 Compose recompositions during animation)

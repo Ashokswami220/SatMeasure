@@ -5,7 +5,9 @@ import android.graphics.Bitmap
 import android.graphics.BitmapFactory
 import android.net.Uri
 import android.util.Base64
-import android.widget.Toast
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.PickVisualMediaRequest
 import androidx.activity.result.contract.ActivityResultContracts
@@ -186,14 +188,16 @@ fun BusinessBrandingScreen(
                                 onOffline = { showNoInternetDialog = true },
                                 onResult = { ok, err ->
                                     if (ok) {
-                                        Toast.makeText(context, msgSaved, Toast.LENGTH_SHORT).show()
+                                        GlobalToastManager.showToast(
+                                            message = msgSaved,
+                                            icon = Icons.Default.CheckCircle
+                                        )
                                         onBackClick()
                                     } else {
-                                        Toast.makeText(
-                                            context,
-                                            err ?: msgFailed,
-                                            Toast.LENGTH_SHORT
-                                        ).show()
+                                        GlobalToastManager.showToast(
+                                            message = err ?: msgFailed,
+                                            icon = Icons.Default.ErrorOutline
+                                        )
                                     }
                                 }
                             )

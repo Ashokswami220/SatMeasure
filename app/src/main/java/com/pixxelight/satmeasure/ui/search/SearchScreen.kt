@@ -3,7 +3,8 @@ package com.pixxelight.satmeasure.ui.search
 import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
-import android.widget.Toast
+import androidx.compose.material.icons.filled.ErrorOutline
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.animateContentSize
@@ -170,11 +171,10 @@ fun SearchScreen(
                             prediction = suggestion,
                             onPlaceResolved = onPlaceSelected,
                             onError = {
-                                Toast.makeText(
-                                    context,
-                                    context.getString(R.string.msg_invalid_numbers),
-                                    Toast.LENGTH_SHORT
-                                ).show()
+                                GlobalToastManager.showToast(
+                                    message = context.getString(R.string.msg_invalid_numbers),
+                                    icon = Icons.Default.ErrorOutline
+                                )
                             }
                         )
                     }
@@ -682,17 +682,29 @@ private fun CompactCoordinateSearchCard(
                         onCoordinateSearch(result.latitude, result.longitude)
                     }
                     CoordinateParseResult.Error.LATITUDE_OUT_OF_RANGE -> {
-                        Toast.makeText(context, msgInvalidLat, Toast.LENGTH_SHORT).show()
+                        GlobalToastManager.showToast(
+                            message = msgInvalidLat,
+                            icon = Icons.Default.ErrorOutline
+                        )
                     }
                     CoordinateParseResult.Error.LONGITUDE_OUT_OF_RANGE -> {
-                        Toast.makeText(context, msgInvalidLng, Toast.LENGTH_SHORT).show()
+                        GlobalToastManager.showToast(
+                            message = msgInvalidLng,
+                            icon = Icons.Default.ErrorOutline
+                        )
                     }
                     CoordinateParseResult.Error.INVALID_NUMBERS -> {
-                        Toast.makeText(context, msgInvalidNumbers, Toast.LENGTH_SHORT).show()
+                        GlobalToastManager.showToast(
+                            message = msgInvalidNumbers,
+                            icon = Icons.Default.ErrorOutline
+                        )
                     }
                     CoordinateParseResult.Error.INCOMPLETE,
                     CoordinateParseResult.Error.EMPTY -> {
-                        Toast.makeText(context, msgUseComma, Toast.LENGTH_SHORT).show()
+                        GlobalToastManager.showToast(
+                            message = msgUseComma,
+                            icon = Icons.Default.ErrorOutline
+                        )
                     }
                 }
             }

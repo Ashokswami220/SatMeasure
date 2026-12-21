@@ -3,7 +3,9 @@ package com.pixxelight.satmeasure.ui.settings
 import android.content.Intent
 import android.content.res.Configuration
 import android.net.Uri
-import android.widget.Toast
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
@@ -217,7 +219,10 @@ fun SettingsScreen(
                             if (!uiState.entitlement.isPro) {
                                 onOpenPaywall()
                             } else if (authState.currentUser == null) {
-                                Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
+                                GlobalToastManager.showToast(
+                                    message = msgNoUserSignedIn,
+                                    icon = Icons.Default.ErrorOutline
+                                )
                             } else {
                                 onOpenBusinessBranding()
                             }
@@ -309,18 +314,20 @@ fun SettingsScreen(
                             isBusy = uiState.isSubmittingRequest,
                             onClick = {
                                 if (authState.currentUser == null) {
-                                    Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
+                                    GlobalToastManager.showToast(
+                                        message = msgNoUserSignedIn,
+                                        icon = Icons.Default.ErrorOutline
+                                    )
                                 } else {
                                     showDeleteDataDialog = true
                                 }
                             },
                             onCancelRequest = {
                                 settingsViewModel.cancelDeletionRequest(DeletionRequestType.DATA) { ok, err ->
-                                    Toast.makeText(
-                                        context,
-                                        if (ok) msgDeletionCancelled else (err ?: msgDeletionFailed),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    GlobalToastManager.showToast(
+                                        message = if (ok) msgDeletionCancelled else (err ?: msgDeletionFailed),
+                                        icon = if (ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline
+                                    )
                                 }
                             }
                         )
@@ -341,18 +348,20 @@ fun SettingsScreen(
                             isBusy = uiState.isSubmittingRequest,
                             onClick = {
                                 if (authState.currentUser == null) {
-                                    Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
+                                    GlobalToastManager.showToast(
+                                        message = msgNoUserSignedIn,
+                                        icon = Icons.Default.ErrorOutline
+                                    )
                                 } else {
                                     showDeleteAccountDialog = true
                                 }
                             },
                             onCancelRequest = {
                                 settingsViewModel.cancelDeletionRequest(DeletionRequestType.ACCOUNT) { ok, err ->
-                                    Toast.makeText(
-                                        context,
-                                        if (ok) msgDeletionCancelled else (err ?: msgDeletionFailed),
-                                        Toast.LENGTH_SHORT
-                                    ).show()
+                                    GlobalToastManager.showToast(
+                                        message = if (ok) msgDeletionCancelled else (err ?: msgDeletionFailed),
+                                        icon = if (ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline
+                                    )
                                 }
                             }
                         )
@@ -467,11 +476,11 @@ fun SettingsScreen(
             onConfirm = {
                 showDeleteDataDialog = false
                 settingsViewModel.submitDeletionRequest(DeletionRequestType.DATA) { ok, err ->
-                    Toast.makeText(
-                        context,
-                        if (ok) msgDeletionRequested else (err ?: msgDeletionFailed),
-                        Toast.LENGTH_LONG
-                    ).show()
+                    GlobalToastManager.showToast(
+                        message = if (ok) msgDeletionRequested else (err ?: msgDeletionFailed),
+                        icon = if (ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
+                        durationMillis = 3800L
+                    )
                 }
             }
         )
@@ -483,11 +492,11 @@ fun SettingsScreen(
             onConfirm = {
                 showDeleteAccountDialog = false
                 settingsViewModel.submitDeletionRequest(DeletionRequestType.ACCOUNT) { ok, err ->
-                    Toast.makeText(
-                        context,
-                        if (ok) msgDeletionRequested else (err ?: msgDeletionFailed),
-                        Toast.LENGTH_LONG
-                    ).show()
+                    GlobalToastManager.showToast(
+                        message = if (ok) msgDeletionRequested else (err ?: msgDeletionFailed),
+                        icon = if (ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline,
+                        durationMillis = 3800L
+                    )
                 }
             }
         )

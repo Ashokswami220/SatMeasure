@@ -4,7 +4,13 @@ import android.app.Activity
 import android.content.res.Configuration
 import android.graphics.Bitmap
 import android.util.Base64
-import android.widget.Toast
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.PictureAsPdf
+import androidx.compose.material.icons.filled.Translate
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.core.graphics.scale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -128,11 +134,10 @@ fun MainScreen(
     ) { uri ->
         if (uri != null) {
             exportViewModel.writePendingPdfToUri(uri) { success ->
-                Toast.makeText(
-                    context,
-                    if (success) msgPdfExportedSuccessfully else msgFailedToSavePdf,
-                    Toast.LENGTH_SHORT
-                ).show()
+                GlobalToastManager.showToast(
+                    message = if (success) msgPdfExportedSuccessfully else msgFailedToSavePdf,
+                    icon = if (success) Icons.Default.CheckCircle else Icons.Default.ErrorOutline
+                )
             }
         }
     }
@@ -295,7 +300,10 @@ fun MainScreen(
                         }
 
                         RewardedAdOutcome.UNAVAILABLE_FALLBACK -> {
-                            Toast.makeText(context, msgAdUnavailableGrace, Toast.LENGTH_SHORT).show()
+                            GlobalToastManager.showToast(
+                                message = msgAdUnavailableGrace,
+                                icon = Icons.Default.Info
+                            )
                             when (payload.type) {
                                 QuotaLimitType.CLOUD_SAVE -> setShowSaveDialog(true)
                                 QuotaLimitType.MONTHLY_PDF -> setShowExportDialog(true)
@@ -307,7 +315,10 @@ fun MainScreen(
                         }
 
                         RewardedAdOutcome.DISMISSED_WITHOUT_REWARD -> {
-                            Toast.makeText(context, msgAdIncomplete, Toast.LENGTH_SHORT).show()
+                            GlobalToastManager.showToast(
+                                message = msgAdIncomplete,
+                                icon = Icons.Default.ErrorOutline
+                            )
                         }
                     }
                 }
@@ -343,8 +354,11 @@ fun MainScreen(
                         perimeterMeters = currentPerimeter,
                         mapStyleId = currentMapStyleId,
                         thumbnailBase64 = thumbBase64
-                    ) { _, msg ->
-                        Toast.makeText(context, msg, Toast.LENGTH_SHORT).show()
+                    ) { ok, msg ->
+                        GlobalToastManager.showToast(
+                            message = msg,
+                            icon = if (ok) Icons.Default.CheckCircle else Icons.Default.ErrorOutline
+                        )
                     }
                 }
 
@@ -378,7 +392,10 @@ fun MainScreen(
             onExport = { options ->
                 mapViewModel.onAction(MapAction.SetPdfExportOptions(options))
                 setShowExportDialog(false)
-                Toast.makeText(context, msgGeneratingPdf, Toast.LENGTH_SHORT).show()
+                GlobalToastManager.showToast(
+                    message = msgGeneratingPdf,
+                    icon = Icons.Default.PictureAsPdf
+                )
 
                 exportViewModel.generatePdf(
                     options = options,
@@ -391,7 +408,10 @@ fun MainScreen(
                         exportPdfLauncher.launch(suggestedName)
                     },
                     onError = {
-                        Toast.makeText(context, msgFailedToSavePdf, Toast.LENGTH_SHORT).show()
+                        GlobalToastManager.showToast(
+                            message = msgFailedToSavePdf,
+                            icon = Icons.Default.ErrorOutline
+                        )
                     }
                 )
             }
@@ -450,6 +470,22 @@ fun MainScreen(
                     }
                 )
 
+                val topBannerState by GlobalToastManager.topBannerState.collectAsState()
+                var hasShownStarterTopBanner by rememberSaveable { mutableStateOf(false) }
+
+                LaunchedEffect(Unit) {
+                    if (!hasShownStarterTopBanner) {
+                        delay(1600.milliseconds)
+                        hasShownStarterTopBanner = true
+                        GlobalToastManager.showTopBanner(
+                            title = "Try PinPlot in Hindi / हिन्दी?",
+                            subtitle = "Tap to choose from 13 languages",
+                            icon = Icons.Default.Translate,
+                            onClick = { onNavigate(SatMesRoutes.SETTINGS) }
+                        )
+                    }
+                }
+
                 MainTopControls(
                     onMenuClick = { scope.launch { drawerState.open() } },
                     onStyleToggle = { showStyleSheet = true },
@@ -460,7 +496,14 @@ fun MainScreen(
                         if (!expanded) {
                             setLastInteractionTime(System.currentTimeMillis())
                         }
-                    }
+                    },
+                    topBanner = topBannerState,
+                    onTopBannerClick = {
+                        val action = topBannerState.onClick
+                        GlobalToastManager.dismissTopBanner()
+                        action()
+                    },
+                    onTopBannerDismiss = { GlobalToastManager.dismissTopBanner() }
                 )
 
                 MainCustomBottomSheet(

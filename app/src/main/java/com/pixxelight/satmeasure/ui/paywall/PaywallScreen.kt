@@ -2,7 +2,10 @@ package com.pixxelight.satmeasure.ui.paywall
 
 import android.content.Intent
 import android.net.Uri
-import android.widget.Toast
+import androidx.compose.material.icons.filled.CheckCircle
+import androidx.compose.material.icons.filled.ErrorOutline
+import androidx.compose.material.icons.filled.Info
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.LinearEasing
@@ -319,12 +322,20 @@ fun PaywallScreen(
             when (result) {
                 is BillingActionResult.Success -> {
                     if (result.isProActive) {
-                        Toast.makeText(context, msgUnlocked, Toast.LENGTH_LONG).show()
+                        GlobalToastManager.showToast(
+                            message = msgUnlocked,
+                            icon = Icons.Default.CheckCircle,
+                            durationMillis = 3800L
+                        )
                     }
                 }
                 BillingActionResult.Cancelled -> Unit
                 is BillingActionResult.Error -> {
-                    Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                    GlobalToastManager.showToast(
+                        message = result.message,
+                        icon = Icons.Default.ErrorOutline,
+                        durationMillis = 3800L
+                    )
                 }
             }
         }
@@ -334,15 +345,19 @@ fun PaywallScreen(
         viewModel.restorePurchases { result ->
             when (result) {
                 is BillingActionResult.Success -> {
-                    Toast.makeText(
-                        context,
-                        if (result.isProActive) msgRestored else msgNoPurchasesFound,
-                        Toast.LENGTH_LONG
-                    ).show()
+                    GlobalToastManager.showToast(
+                        message = if (result.isProActive) msgRestored else msgNoPurchasesFound,
+                        icon = if (result.isProActive) Icons.Default.CheckCircle else Icons.Default.Info,
+                        durationMillis = 3800L
+                    )
                 }
                 BillingActionResult.Cancelled -> Unit
                 is BillingActionResult.Error -> {
-                    Toast.makeText(context, result.message, Toast.LENGTH_LONG).show()
+                    GlobalToastManager.showToast(
+                        message = result.message,
+                        icon = Icons.Default.ErrorOutline,
+                        durationMillis = 3800L
+                    )
                 }
             }
         }
@@ -377,7 +392,10 @@ fun PaywallScreen(
     fun openBrandingScreen() {
         HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
         if (authState.currentUser == null) {
-            Toast.makeText(context, msgNoUserSignedIn, Toast.LENGTH_SHORT).show()
+            GlobalToastManager.showToast(
+                message = msgNoUserSignedIn,
+                icon = Icons.Default.ErrorOutline
+            )
         } else {
             onOpenBusinessBranding()
         }

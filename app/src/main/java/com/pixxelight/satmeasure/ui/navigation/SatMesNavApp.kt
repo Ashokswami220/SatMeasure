@@ -1,7 +1,10 @@
 package com.pixxelight.satmeasure.ui.navigation
 
 import android.app.Activity
-import android.widget.Toast
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Info
+import androidx.compose.material.icons.filled.Warning
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
@@ -95,7 +98,11 @@ fun SatMesNavApp(
     val msgSessionEnded = stringResource(id = R.string.msg_session_ended)
     LaunchedEffect(Unit) {
         authViewModel.sessionRevokedEvent.collect {
-            Toast.makeText(context, msgSessionEnded, Toast.LENGTH_LONG).show()
+            GlobalToastManager.showToast(
+                message = msgSessionEnded,
+                icon = Icons.Default.Warning,
+                durationMillis = 4000L
+            )
         }
     }
 
@@ -188,8 +195,11 @@ fun SatMesNavApp(
                             activity?.finish()
                         } else {
                             backPressedTime = currentTime
-                            Toast.makeText(context, exitMessage, Toast.LENGTH_SHORT)
-                                .show()
+                            GlobalToastManager.showToast(
+                                message = exitMessage,
+                                icon = Icons.Default.Info,
+                                durationMillis = 2000L
+                            )
                         }
                     }
                 }

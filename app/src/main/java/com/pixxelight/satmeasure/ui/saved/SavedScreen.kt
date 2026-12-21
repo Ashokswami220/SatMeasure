@@ -3,7 +3,8 @@ package com.pixxelight.satmeasure.ui.saved
 import android.content.Intent
 import android.graphics.BitmapFactory
 import android.util.Base64
-import android.widget.Toast
+import androidx.compose.material.icons.filled.ErrorOutline
+import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
@@ -364,11 +365,10 @@ fun SavedScreen(
                                                 Intent.createChooser(sendIntent, null)
                                             )
                                         } else {
-                                            Toast.makeText(
-                                                context,
-                                                err ?: msgShareFailed,
-                                                Toast.LENGTH_SHORT
-                                            ).show()
+                                            GlobalToastManager.showToast(
+                                                message = err ?: msgShareFailed,
+                                                icon = Icons.Default.ErrorOutline
+                                            )
                                         }
                                     }
                                 )
