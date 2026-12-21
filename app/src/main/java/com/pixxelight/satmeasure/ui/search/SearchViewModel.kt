@@ -6,6 +6,7 @@ import com.pixxelight.satmeasure.data.places.PlacePrediction
 import com.pixxelight.satmeasure.data.places.PlacesRepository
 import com.pixxelight.satmeasure.data.places.SearchHistoryItem
 import com.pixxelight.satmeasure.data.places.SearchHistoryStore
+import com.pixxelight.satmeasure.domain.geo.CoordinateInputParser
 import com.pixxelight.satmeasure.domain.model.GeoPoint
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.Job
@@ -76,7 +77,8 @@ class SearchViewModel @Inject constructor(
     }
 
     fun onCoordinateInputChange(input: String) {
-        _uiState.update { it.copy(coordinateInput = input) }
+        val sanitized = CoordinateInputParser.sanitizeInput(input)
+        _uiState.update { it.copy(coordinateInput = sanitized) }
     }
 
     fun onSuggestionSelected(

@@ -109,6 +109,9 @@
     <string name="hint_lat_lng_example">e.g. 28.5355, 77.3910</string>
     <string name="msg_invalid_numbers">Invalid numbers</string>
     <string name="msg_use_comma_to_separate">Please use a comma to separate</string>
+    <string name="msg_invalid_latitude">Latitude must be between -90 and 90</string>
+    <string name="msg_invalid_longitude">Longitude must be between -180 and 180</string>
+    <string name="action_paste">Paste</string>
     <string name="action_go_to_coordinates">Go to Coordinates</string>
     <string name="action_open_gmaps">Open G-Maps</string>
     <string name="action_how_to_find">How to Find</string>

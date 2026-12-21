@@ -109,6 +109,9 @@
     <string name="hint_lat_lng_example">ఉదా. 28.5355, 77.3910</string>
     <string name="msg_invalid_numbers">చెల్లని సంఖ్యలు</string>
     <string name="msg_use_comma_to_separate">వేరు చేయడానికి దయచేసి కామా ఉపయోగించండి</string>
+    <string name="msg_invalid_latitude">అక్షాంశం -90 నుండి 90 మధ్య ఉండాలి</string>
+    <string name="msg_invalid_longitude">రేఖాంశం -180 నుండి 180 మధ్య ఉండాలి</string>
+    <string name="action_paste">పేస్ట్ చేయండి</string>
     <string name="action_go_to_coordinates">కోఆర్డినేట్‌లకు వెళ్ళండి</string>
     <string name="action_open_gmaps">Google Maps తెరవండి</string>
     <string name="action_how_to_find">ఎలా కనుగొనాలి</string>

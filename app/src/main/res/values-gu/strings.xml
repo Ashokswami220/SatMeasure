@@ -108,6 +108,9 @@
     <string name="hint_lat_lng_example">દા.ત. 28.5355, 77.3910</string>
     <string name="msg_invalid_numbers">અમાન્ય સંખ્યાઓ</string>
     <string name="msg_use_comma_to_separate">અલગ કરવા માટે કૃપા કરીને અલ્પવિરામ (,) નો ઉપયોગ કરો</string>
+    <string name="msg_invalid_latitude">અક્ષાંશ -90 થી 90 ની વચ્ચે હોવો જોઈએ</string>
+    <string name="msg_invalid_longitude">રેખાંશ -180 થી 180 ની વચ્ચે હોવો જોઈએ</string>
+    <string name="action_paste">પેસ્ટ કરો</string>
     <string name="action_go_to_coordinates">નિર્દેશાંકો પર જાઓ</string>
     <string name="action_open_gmaps">G-Maps ખોલો</string>
     <string name="action_how_to_find">કેવી રીતે શોધવું</string>

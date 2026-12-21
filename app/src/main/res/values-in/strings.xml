@@ -109,6 +109,9 @@
     <string name="hint_lat_lng_example">mis. 28.5355, 77.3910</string>
     <string name="msg_invalid_numbers">Angka tidak valid</string>
     <string name="msg_use_comma_to_separate">Gunakan koma untuk memisahkan</string>
+    <string name="msg_invalid_latitude">Lintang harus antara -90 dan 90</string>
+    <string name="msg_invalid_longitude">Bujur harus antara -180 dan 180</string>
+    <string name="action_paste">Tempel</string>
     <string name="action_go_to_coordinates">Buka Koordinat</string>
     <string name="action_open_gmaps">Buka G-Maps</string>
     <string name="action_how_to_find">Cara Menemukan</string>

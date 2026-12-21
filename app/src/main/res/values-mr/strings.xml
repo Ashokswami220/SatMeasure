@@ -108,6 +108,9 @@
     <string name="hint_lat_lng_example">उदा. 28.5355, 77.3910</string>
     <string name="msg_invalid_numbers">अवैध संख्या</string>
     <string name="msg_use_comma_to_separate">कृपया वेगळे करण्यासाठी स्वल्पविराम (,) वापरा</string>
+    <string name="msg_invalid_latitude">अक्षांश -90 ते 90 दरम्यान असावा</string>
+    <string name="msg_invalid_longitude">रेखांश -180 ते 180 दरम्यान असावा</string>
+    <string name="action_paste">पेस्ट करा</string>
     <string name="action_go_to_coordinates">निर्देशांकांवर जा</string>
     <string name="action_open_gmaps">G-Maps उघडा</string>
     <string name="action_how_to_find">कसे शोधायचे</string>

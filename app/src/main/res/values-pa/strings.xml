@@ -108,6 +108,9 @@
     <string name="hint_lat_lng_example">ਜਿਵੇਂ: 28.5355, 77.3910</string>
     <string name="msg_invalid_numbers">ਅਵੈਧ ਨੰਬਰ</string>
     <string name="msg_use_comma_to_separate">ਵੱਖ ਕਰਨ ਲਈ ਕਿਰਪਾ ਕਰਕੇ ਕਾਮਾ (,) ਵਰਤੋ</string>
+    <string name="msg_invalid_latitude">ਅਕਸ਼ਾਂਸ਼ -90 ਤੋਂ 90 ਦੇ ਵਿਚਕਾਰ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ</string>
+    <string name="msg_invalid_longitude">ਦੇਸ਼ਾਂਤਰ -180 ਤੋਂ 180 ਦੇ ਵਿਚਕਾਰ ਹੋਣਾ ਚਾਹੀਦਾ ਹੈ</string>
+    <string name="action_paste">ਪੇਸਟ ਕਰੋ</string>
     <string name="action_go_to_coordinates">ਨਿਰਦੇਸ਼ਾਂਕਾਂ \'ਤੇ ਜਾਓ</string>
     <string name="action_open_gmaps">G-Maps ਖੋਲ੍ਹੋ</string>
     <string name="action_how_to_find">ਕਿਵੇਂ ਲੱਭੀਏ</string>

@@ -109,6 +109,9 @@
     <string name="hint_lat_lng_example">எ.கா. 28.5355, 77.3910</string>
     <string name="msg_invalid_numbers">தவறான எண்கள்</string>
     <string name="msg_use_comma_to_separate">பிரிக்க தயவுசெய்து காற்புள்ளியைப் பயன்படுத்தவும்</string>
+    <string name="msg_invalid_latitude">அட்சரேகை -90 முதல் 90 வரை இருக்க வேண்டும்</string>
+    <string name="msg_invalid_longitude">தீர்க்கரேகை -180 முதல் 180 வரை இருக்க வேண்டும்</string>
+    <string name="action_paste">ஒட்டுக</string>
     <string name="action_go_to_coordinates">ஆயத்தொலைவுகளுக்குச் செல்</string>
     <string name="action_open_gmaps">Google Maps திற</string>
     <string name="action_how_to_find">கண்டறிவது எப்படி</string>

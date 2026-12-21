@@ -109,6 +109,9 @@
     <string name="hint_lat_lng_example">যেমন: 28.5355, 77.3910</string>
     <string name="msg_invalid_numbers">অবৈধ সংখ্যা</string>
     <string name="msg_use_comma_to_separate">আলাদা করতে অনুগ্রহ করে কমা ব্যবহার করুন</string>
+    <string name="msg_invalid_latitude">অক্ষাংশ -90 থেকে 90 এর মধ্যে হতে হবে</string>
+    <string name="msg_invalid_longitude">দ্রাঘিমাংশ -180 থেকে 180 এর মধ্যে হতে হবে</string>
+    <string name="action_paste">পেস্ট করুন</string>
     <string name="action_go_to_coordinates">স্থানাঙ্কে যান</string>
     <string name="action_open_gmaps">Google Maps খুলুন</string>
     <string name="action_how_to_find">কীভাবে খুঁজবেন</string>

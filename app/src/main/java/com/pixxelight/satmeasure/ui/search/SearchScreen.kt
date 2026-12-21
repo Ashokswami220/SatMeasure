@@ -1,5 +1,6 @@
 package com.pixxelight.satmeasure.ui.search
 
+import android.content.ClipboardManager
 import android.content.Context
 import android.content.Intent
 import android.widget.Toast
@@ -17,12 +18,15 @@ import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
-import androidx.compose.foundation.layout.imePadding
+import androidx.compose.foundation.layout.ime
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.systemBars
+import androidx.compose.foundation.layout.union
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
@@ -30,6 +34,7 @@ import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
+import androidx.compose.foundation.text.KeyboardActions
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
@@ -37,6 +42,7 @@ import androidx.compose.material.icons.automirrored.filled.ArrowBackIos
 import androidx.compose.material.icons.automirrored.filled.KeyboardArrowRight
 import androidx.compose.material.icons.filled.Clear
 import androidx.compose.material.icons.filled.Close
+import androidx.compose.material.icons.filled.ContentPaste
 import androidx.compose.material.icons.filled.ExpandLess
 import androidx.compose.material.icons.filled.History
 import androidx.compose.material.icons.filled.LocationOn
@@ -72,11 +78,14 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
+import androidx.compose.ui.text.input.ImeAction
 import androidx.compose.ui.text.input.KeyboardType
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
@@ -85,6 +94,8 @@ import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.places.PlacePrediction
 import com.pixxelight.satmeasure.data.places.SearchHistoryItem
+import com.pixxelight.satmeasure.domain.geo.CoordinateInputParser
+import com.pixxelight.satmeasure.domain.geo.CoordinateParseResult
 import com.pixxelight.satmeasure.domain.model.GeoPoint
 import com.pixxelight.satmeasure.utils.HapticHelper
 
@@ -113,12 +124,13 @@ fun SearchScreen(
         isHistoryExpanded = false
     }
 
-    Scaffold { innerPadding ->
+    Scaffold(
+        contentWindowInsets = WindowInsets.systemBars.union(WindowInsets.ime)
+    ) { innerPadding ->
         Column(
             modifier = Modifier
                 .fillMaxSize()
                 .padding(innerPadding)
-                .imePadding()
                 .padding(horizontal = dimensionResource(id = R.dimen.text_lg))
         ) {
             Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
@@ -189,11 +201,21 @@ fun SearchScreen(
                 )
             } else {
                 // Idle layout: Recent Searches (up to 3 + "More >" if > 3) followed closely by Coordinate Card
+                val idleScrollState = rememberScrollState()
+                var isCoordinateFocused by remember { mutableStateOf(false) }
+                val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
+
+                LaunchedEffect(isCoordinateFocused, idleScrollState.maxValue) {
+                    if (isCoordinateFocused && imeBottomPx > 0) {
+                        idleScrollState.scrollTo(idleScrollState.maxValue)
+                    }
+                }
+
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
-                        .verticalScroll(rememberScrollState())
+                        .verticalScroll(idleScrollState)
                         .animateContentSize()
                 ) {
                     if (uiState.searchHistory.isNotEmpty()) {
@@ -220,6 +242,7 @@ fun SearchScreen(
                         CompactCoordinateSearchCard(
                             coordinateInput = uiState.coordinateInput,
                             onCoordinateInputChange = searchViewModel::onCoordinateInputChange,
+                            onFieldFocusChange = { isCoordinateFocused = it },
                             nativeSearchBarColor = nativeSearchBarColor,
                             context = context,
                             onHowToClick = onHowToClick,
@@ -609,6 +632,7 @@ private fun SearchHistoryRow(
 private fun CompactCoordinateSearchCard(
     coordinateInput: String,
     onCoordinateInputChange: (String) -> Unit,
+    onFieldFocusChange: (Boolean) -> Unit,
     nativeSearchBarColor: Color,
     context: Context,
     onHowToClick: () -> Unit,
@@ -634,13 +658,68 @@ private fun CompactCoordinateSearchCard(
 
             Spacer(modifier = Modifier.height(8.dp))
 
+            val msgInvalidNumbers = stringResource(id = R.string.msg_invalid_numbers)
+            val msgUseComma = stringResource(id = R.string.msg_use_comma_to_separate)
+            val msgInvalidLat = stringResource(id = R.string.msg_invalid_latitude)
+            val msgInvalidLng = stringResource(id = R.string.msg_invalid_longitude)
+
+            val parseResult = remember(coordinateInput) {
+                CoordinateInputParser.parse(coordinateInput)
+            }
+            val hasTwoTokens = remember(coordinateInput) {
+                CoordinateInputParser.hasTwoTokens(coordinateInput)
+            }
+            val inlineError = when (parseResult) {
+                CoordinateParseResult.Error.LATITUDE_OUT_OF_RANGE -> msgInvalidLat
+                CoordinateParseResult.Error.LONGITUDE_OUT_OF_RANGE -> msgInvalidLng
+                else -> null
+            }
+
+            fun submitCoordinates() {
+                HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                when (val result = CoordinateInputParser.parse(coordinateInput)) {
+                    is CoordinateParseResult.Valid -> {
+                        onCoordinateSearch(result.latitude, result.longitude)
+                    }
+                    CoordinateParseResult.Error.LATITUDE_OUT_OF_RANGE -> {
+                        Toast.makeText(context, msgInvalidLat, Toast.LENGTH_SHORT).show()
+                    }
+                    CoordinateParseResult.Error.LONGITUDE_OUT_OF_RANGE -> {
+                        Toast.makeText(context, msgInvalidLng, Toast.LENGTH_SHORT).show()
+                    }
+                    CoordinateParseResult.Error.INVALID_NUMBERS -> {
+                        Toast.makeText(context, msgInvalidNumbers, Toast.LENGTH_SHORT).show()
+                    }
+                    CoordinateParseResult.Error.INCOMPLETE,
+                    CoordinateParseResult.Error.EMPTY -> {
+                        Toast.makeText(context, msgUseComma, Toast.LENGTH_SHORT).show()
+                    }
+                }
+            }
+
             OutlinedTextField(
                 value = coordinateInput,
                 onValueChange = onCoordinateInputChange,
                 label = { Text(stringResource(R.string.label_lat_lng)) },
                 placeholder = { Text(stringResource(R.string.hint_lat_lng_example)) },
-                keyboardOptions = KeyboardOptions(keyboardType = KeyboardType.Text),
-                modifier = Modifier.fillMaxWidth(),
+                isError = inlineError != null,
+                supportingText = inlineError?.let { errorText ->
+                    { Text(text = errorText) }
+                },
+                keyboardOptions = KeyboardOptions(
+                    keyboardType = KeyboardType.Number,
+                    imeAction = ImeAction.Go
+                ),
+                keyboardActions = KeyboardActions(
+                    onGo = {
+                        if (hasTwoTokens) {
+                            submitCoordinates()
+                        }
+                    }
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .onFocusChanged { onFieldFocusChange(it.isFocused) },
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true,
                 trailingIcon = {
@@ -648,36 +727,40 @@ private fun CompactCoordinateSearchCard(
                         IconButton(onClick = { onCoordinateInputChange("") }) {
                             Icon(Icons.Default.Clear, stringResource(id = R.string.clear))
                         }
+                    } else {
+                        IconButton(onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            val clipboard = context.getSystemService(
+                                Context.CLIPBOARD_SERVICE
+                            ) as? ClipboardManager
+                            val pasted = clipboard?.primaryClip
+                                ?.takeIf { it.itemCount > 0 }
+                                ?.getItemAt(0)
+                                ?.coerceToText(context)
+                                ?.toString()
+                                .orEmpty()
+                            if (pasted.isNotBlank()) {
+                                onCoordinateInputChange(pasted)
+                            }
+                        }) {
+                            Icon(
+                                Icons.Default.ContentPaste,
+                                contentDescription = stringResource(id = R.string.action_paste)
+                            )
+                        }
                     }
                 }
             )
 
             Spacer(modifier = Modifier.height(10.dp))
 
-            val msgInvalidNumbers = stringResource(id = R.string.msg_invalid_numbers)
-            val msgUseComma = stringResource(id = R.string.msg_use_comma_to_separate)
-
             Button(
-                onClick = {
-                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
-                    val parts = coordinateInput.split(",")
-                    if (parts.size == 2) {
-                        val lat = parts[0].trim().toDoubleOrNull()
-                        val lng = parts[1].trim().toDoubleOrNull()
-                        if (lat != null && lng != null) {
-                            onCoordinateSearch(lat, lng)
-                        } else {
-                            Toast.makeText(context, msgInvalidNumbers, Toast.LENGTH_SHORT).show()
-                        }
-                    } else {
-                        Toast.makeText(context, msgUseComma, Toast.LENGTH_SHORT).show()
-                    }
-                },
+                onClick = { submitCoordinates() },
                 modifier = Modifier
                     .fillMaxWidth()
                     .height(44.dp),
                 shape = RoundedCornerShape(12.dp),
-                enabled = coordinateInput.contains(",")
+                enabled = hasTwoTokens && inlineError == null
             ) {
                 Icon(
                     Icons.Default.LocationOn,
