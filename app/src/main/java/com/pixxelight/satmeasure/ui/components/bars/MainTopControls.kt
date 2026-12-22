@@ -2,23 +2,24 @@ package com.pixxelight.satmeasure.ui.components.bars
 
 import android.content.res.Configuration
 import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.FastOutSlowInEasing
 import androidx.compose.animation.core.Spring
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.core.animateFloatAsState
 import androidx.compose.animation.core.spring
-import androidx.compose.animation.expandHorizontally
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkHorizontally
+import androidx.compose.animation.core.tween
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Box
+import androidx.compose.foundation.layout.BoxWithConstraints
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.Row
 import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.WindowInsets
 import androidx.compose.foundation.layout.fillMaxHeight
+import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.padding
@@ -44,18 +45,24 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.VerticalDivider
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.getValue
+import androidx.compose.runtime.mutableStateOf
+import androidx.compose.runtime.remember
+import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.graphics.graphicsLayer
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextOverflow
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
+import androidx.compose.ui.zIndex
 import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.utils.HapticHelper
 import com.pixxelight.satmeasure.utils.TopBannerState
@@ -76,6 +83,7 @@ fun MainTopControls(
 
     // Smoothly rotates ExpandMore based on orientation and state
     val context = LocalContext.current
+    val density = LocalDensity.current
     val buttonSize = dimensionResource(id = R.dimen.button_height)
     val targetRotation = if (isLandscape) {
         if (expanded) 270f else 90f
@@ -88,13 +96,19 @@ fun MainTopControls(
         label = "rotate"
     )
 
+    // Keep the last visible banner content so collapse animation stays smooth while tucking back in
+    var renderedBanner by remember { mutableStateOf(topBanner) }
+    if (topBanner.isVisible) {
+        renderedBanner = topBanner
+    }
+
     Box(
         modifier = Modifier
             .fillMaxWidth()
             .windowInsetsPadding(WindowInsets.safeDrawing)
             .padding(dimensionResource(id = R.dimen.text_lg))
     ) {
-        // --- LEFT: Hamburger Menu (expands smoothly into Top In-App Notification Pill) ---
+        // --- LEFT: Hamburger Menu (emerges smoothly from Menu circle & tucks back into it on close) ---
         // Portrait: expands up to 12.dp before the right button.
         // Landscape: caps at half screen width (matching the 0.5f left bottom sheet).
         val leftBannerContainerModifier = if (isLandscape) {
@@ -107,65 +121,82 @@ fun MainTopControls(
                 .padding(end = buttonSize + 12.dp)
         }
 
-        Box(
+        BoxWithConstraints(
             modifier = leftBannerContainerModifier,
             contentAlignment = Alignment.TopStart
         ) {
+            val expandedWidth = maxWidth.coerceAtLeast(buttonSize)
+
+            val pillWidth by animateDpAsState(
+                targetValue = if (topBanner.isVisible) expandedWidth else buttonSize,
+                animationSpec = if (topBanner.isVisible) {
+                    spring(
+                        dampingRatio = 0.80f,
+                        stiffness = Spring.StiffnessMediumLow
+                    )
+                } else {
+                    tween(
+                        durationMillis = 320,
+                        easing = FastOutSlowInEasing
+                    )
+                },
+                label = "topBannerWidth"
+            )
+
+            val contentProgress by animateFloatAsState(
+                targetValue = if (topBanner.isVisible) 1f else 0f,
+                animationSpec = if (topBanner.isVisible) {
+                    tween(
+                        durationMillis = 260,
+                        delayMillis = 80,
+                        easing = FastOutSlowInEasing
+                    )
+                } else {
+                    tween(
+                        durationMillis = 160,
+                        easing = FastOutSlowInEasing
+                    )
+                },
+                label = "topBannerContentProgress"
+            )
+
+            val slideDistancePx = with(density) { 26.dp.toPx() }
+            val isPillExtended = pillWidth > buttonSize + 2.dp
+
             Surface(
                 shape = CircleShape,
                 color = MaterialTheme.colorScheme.surface,
                 contentColor = MaterialTheme.colorScheme.onSurface,
                 tonalElevation = 6.dp,
                 shadowElevation = 6.dp,
-                border = if (topBanner.isVisible) {
+                border = if (contentProgress > 0.05f) {
                     BorderStroke(
                         1.dp,
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.25f)
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.25f * contentProgress)
                     )
                 } else {
                     null
                 },
                 modifier = Modifier
+                    .width(pillWidth)
                     .height(buttonSize)
-                    .animateContentSize(
-                        animationSpec = spring(
-                            dampingRatio = 0.84f,
-                            stiffness = Spring.StiffnessMediumLow
-                        )
-                    )
             ) {
-                Row(
-                    verticalAlignment = Alignment.CenterVertically,
-                    modifier = if (topBanner.isVisible) Modifier.fillMaxWidth() else Modifier
+                Box(
+                    modifier = Modifier
+                        .fillMaxSize()
+                        .clip(CircleShape)
                 ) {
-                    // Menu Button — always stays clickable independently
-                    Box(
-                        modifier = Modifier
-                            .size(buttonSize)
-                            .clip(CircleShape)
-                            .clickable {
-                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                onMenuClick()
-                            },
-                        contentAlignment = Alignment.Center
-                    ) {
-                        Icon(
-                            imageVector = Icons.Default.Menu,
-                            contentDescription = stringResource(id = R.string.open_menu)
-                        )
-                    }
-
-                    // Expandable In-App Notification Toast Content
-                    AnimatedVisibility(
-                        visible = topBanner.isVisible,
-                        enter = expandHorizontally(expandFrom = Alignment.Start) + fadeIn(),
-                        exit = shrinkHorizontally(shrinkTowards = Alignment.Start) + fadeOut()
-                    ) {
+                    // Sliding Notification Body — emerges from behind the Menu button & tucks back into it
+                    if (isPillExtended) {
                         Row(
                             verticalAlignment = Alignment.CenterVertically,
                             modifier = Modifier
-                                .fillMaxWidth()
-                                .fillMaxHeight()
+                                .fillMaxSize()
+                                .padding(start = buttonSize)
+                                .graphicsLayer {
+                                    alpha = contentProgress
+                                    translationX = -slideDistancePx * (1f - contentProgress)
+                                }
                         ) {
                             VerticalDivider(
                                 modifier = Modifier.height(24.dp),
@@ -178,7 +209,7 @@ fun MainTopControls(
                                 modifier = Modifier
                                     .weight(1f)
                                     .fillMaxHeight()
-                                    .clickable {
+                                    .clickable(enabled = topBanner.isVisible) {
                                         HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
                                         onTopBannerClick()
                                     }
@@ -194,7 +225,7 @@ fun MainTopControls(
                                     contentAlignment = Alignment.Center
                                 ) {
                                     Icon(
-                                        imageVector = topBanner.icon,
+                                        imageVector = renderedBanner.icon,
                                         contentDescription = null,
                                         tint = MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(16.dp)
@@ -207,7 +238,7 @@ fun MainTopControls(
                                     modifier = Modifier.weight(1f)
                                 ) {
                                     Text(
-                                        text = topBanner.title,
+                                        text = renderedBanner.title,
                                         style = MaterialTheme.typography.labelLarge,
                                         fontWeight = FontWeight.SemiBold,
                                         fontSize = 13.sp,
@@ -216,9 +247,9 @@ fun MainTopControls(
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
                                     )
-                                    if (!topBanner.subtitle.isNullOrBlank()) {
+                                    if (!renderedBanner.subtitle.isNullOrBlank()) {
                                         Text(
-                                            text = topBanner.subtitle,
+                                            text = renderedBanner.subtitle ?: "",
                                             style = MaterialTheme.typography.labelSmall,
                                             fontSize = 11.sp,
                                             lineHeight = 14.sp,
@@ -236,6 +267,7 @@ fun MainTopControls(
                                     HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
                                     onTopBannerDismiss()
                                 },
+                                enabled = topBanner.isVisible,
                                 modifier = Modifier
                                     .padding(end = 4.dp)
                                     .size(36.dp)
@@ -248,6 +280,39 @@ fun MainTopControls(
                                 )
                             }
                         }
+                    }
+
+                    // Menu Button Anchor — seamless inside expanded pill (no circular border/ripple when toast is open)
+                    val menuInteractionSource = remember { MutableInteractionSource() }
+                    Box(
+                        modifier = Modifier
+                            .align(Alignment.CenterStart)
+                            .size(buttonSize)
+                            .zIndex(2f)
+                            .then(
+                                if (isPillExtended) {
+                                    Modifier.clickable(
+                                        interactionSource = menuInteractionSource,
+                                        indication = null
+                                    ) {
+                                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                        onMenuClick()
+                                    }
+                                } else {
+                                    Modifier
+                                        .clip(CircleShape)
+                                        .clickable {
+                                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                            onMenuClick()
+                                        }
+                                }
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.Menu,
+                            contentDescription = stringResource(id = R.string.open_menu)
+                        )
                     }
                 }
             }

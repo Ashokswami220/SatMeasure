@@ -210,6 +210,7 @@ fun SatMesNavApp(
                     onNavigateBack = { navController.popBackStack() },
                     onNavigateToMap = { navigateToDest(SatMesRoutes.MAP) },
                     onOpenPaywall = { navController.navigate(SatMesRoutes.PAYWALL) },
+                    onOpenTutorial = { navController.navigate(SatMesRoutes.TUTORIAL) },
                     mapViewModel = mapViewModel
                 )
             }

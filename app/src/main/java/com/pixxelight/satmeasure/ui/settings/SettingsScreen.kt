@@ -65,6 +65,7 @@ import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.rememberModalBottomSheetState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -99,6 +100,8 @@ import com.pixxelight.satmeasure.ui.components.dialogs.DeleteAccountWarningDialo
 import com.pixxelight.satmeasure.ui.components.dialogs.DeleteDataWarningDialog
 import com.pixxelight.satmeasure.ui.settings.components.BusinessProfileSettingsCard
 import com.pixxelight.satmeasure.utils.HapticHelper
+import com.pixxelight.satmeasure.utils.PendingDeepOpenBus
+import com.pixxelight.satmeasure.utils.SettingsSheetTarget
 import com.pixxelight.satmeasure.utils.findActivity
 
 @OptIn(ExperimentalMaterial3Api::class)
@@ -137,6 +140,16 @@ fun SettingsScreen(
     var showDeleteAccountDialog by remember { mutableStateOf(false) }
     var showLanguageSheet by remember { mutableStateOf(false) }
     var showThemeSheet by remember { mutableStateOf(false) }
+
+    // Deep-open Language or Theme bottom sheet when launched from Upper Toast
+    val pendingSheet by PendingDeepOpenBus.settingsSheet.collectAsState()
+    LaunchedEffect(pendingSheet) {
+        when (PendingDeepOpenBus.consumeSettingsSheet()) {
+            SettingsSheetTarget.LANGUAGE -> showLanguageSheet = true
+            SettingsSheetTarget.THEME -> showThemeSheet = true
+            null -> Unit
+        }
+    }
 
     val msgNoUserSignedIn = stringResource(id = R.string.error_no_user_signed_in)
     val msgDeletionRequested = stringResource(id = R.string.msg_deletion_request_submitted)

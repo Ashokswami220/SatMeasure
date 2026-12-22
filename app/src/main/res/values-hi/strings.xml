@@ -62,6 +62,8 @@
     <string name="cd_menu">मेनू</string>
     <string name="action_remove_all">सभी हटाएँ</string>
     <string name="msg_no_saved_measurements">अभी तक कोई सहेजा गया माप नहीं है।</string>
+    <string name="msg_dont_know_how_to_calculate">क्षेत्रफल निकालना नहीं जानते? त्वरित ट्यूटोरियल देखें।</string>
+    <string name="action_see_tutorial">ट्यूटोरियल देखें</string>
     <string name="cd_edit">संपादित करें</string>
     <string name="action_open">खोलें</string>
 

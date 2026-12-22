@@ -79,6 +79,8 @@ import androidx.compose.runtime.remember
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.focus.FocusRequester
+import androidx.compose.ui.focus.focusRequester
 import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
@@ -99,6 +101,10 @@ import com.pixxelight.satmeasure.domain.geo.CoordinateInputParser
 import com.pixxelight.satmeasure.domain.geo.CoordinateParseResult
 import com.pixxelight.satmeasure.domain.model.GeoPoint
 import com.pixxelight.satmeasure.utils.HapticHelper
+import com.pixxelight.satmeasure.utils.PendingDeepOpenBus
+import com.pixxelight.satmeasure.utils.SearchFocusTarget
+import kotlinx.coroutines.delay
+import kotlin.time.Duration.Companion.milliseconds
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -113,6 +119,20 @@ fun SearchScreen(
     val uiState by searchViewModel.uiState.collectAsState()
     val nativeSearchBarColor = SearchBarDefaults.colors().containerColor
     var isHistoryExpanded by remember { mutableStateOf(false) }
+    val placeFocusRequester = remember { FocusRequester() }
+    val coordinateFocusRequester = remember { FocusRequester() }
+
+    val pendingSearchFocus by PendingDeepOpenBus.searchFocus.collectAsState()
+    LaunchedEffect(pendingSearchFocus) {
+        val target = PendingDeepOpenBus.consumeSearchFocus() ?: return@LaunchedEffect
+        delay(220.milliseconds)
+        runCatching {
+            when (target) {
+                SearchFocusTarget.PLACE -> placeFocusRequester.requestFocus()
+                SearchFocusTarget.COORDINATES -> coordinateFocusRequester.requestFocus()
+            }
+        }
+    }
 
     // Collapse expanded history automatically if list shrinks to <= 3 or user starts typing
     LaunchedEffect(uiState.searchHistory.size, uiState.query) {
@@ -148,7 +168,8 @@ fun SearchScreen(
                     }
                 },
                 nativeSearchBarColor = nativeSearchBarColor,
-                context = context
+                context = context,
+                focusRequester = placeFocusRequester
             )
 
             Spacer(modifier = Modifier.height(12.dp))
@@ -243,6 +264,7 @@ fun SearchScreen(
                             coordinateInput = uiState.coordinateInput,
                             onCoordinateInputChange = searchViewModel::onCoordinateInputChange,
                             onFieldFocusChange = { isCoordinateFocused = it },
+                            focusRequester = coordinateFocusRequester,
                             nativeSearchBarColor = nativeSearchBarColor,
                             context = context,
                             onHowToClick = onHowToClick,
@@ -270,7 +292,8 @@ private fun SearchPill(
     onQueryChange: (String) -> Unit,
     onBackClick: () -> Unit,
     nativeSearchBarColor: Color,
-    context: Context
+    context: Context,
+    focusRequester: FocusRequester
 ) {
     TextField(
         value = searchQuery,
@@ -316,7 +339,9 @@ private fun SearchPill(
             unfocusedContainerColor = nativeSearchBarColor,
             focusedContainerColor = nativeSearchBarColor
         ),
-        modifier = Modifier.fillMaxWidth(),
+        modifier = Modifier
+            .fillMaxWidth()
+            .focusRequester(focusRequester),
         singleLine = true
     )
 }
@@ -633,6 +658,7 @@ private fun CompactCoordinateSearchCard(
     coordinateInput: String,
     onCoordinateInputChange: (String) -> Unit,
     onFieldFocusChange: (Boolean) -> Unit,
+    focusRequester: FocusRequester,
     nativeSearchBarColor: Color,
     context: Context,
     onHowToClick: () -> Unit,
@@ -731,6 +757,7 @@ private fun CompactCoordinateSearchCard(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
+                    .focusRequester(focusRequester)
                     .onFocusChanged { onFieldFocusChange(it.isFocused) },
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true,

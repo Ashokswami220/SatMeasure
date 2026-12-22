@@ -10,8 +10,11 @@ import com.pixxelight.satmeasure.data.analytics.AnalyticsLogger
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.model.PointData
+import com.pixxelight.satmeasure.data.remote.AppConfigRepository
 import com.pixxelight.satmeasure.data.remote.PlotRepository
+import com.pixxelight.satmeasure.data.remote.RemoteAnnouncementConfig
 import com.pixxelight.satmeasure.data.settings.LastLocationStore
+import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
 import com.pixxelight.satmeasure.domain.geo.MathHelpers
 import com.pixxelight.satmeasure.domain.model.EntitlementState
@@ -22,8 +25,10 @@ import com.pixxelight.satmeasure.ui.map.models.CalcMode
 import com.pixxelight.satmeasure.ui.map.models.ShapeType
 import dagger.hilt.android.lifecycle.HiltViewModel
 import kotlinx.coroutines.flow.MutableStateFlow
+import kotlinx.coroutines.flow.SharingStarted
 import kotlinx.coroutines.flow.StateFlow
 import kotlinx.coroutines.flow.asStateFlow
+import kotlinx.coroutines.flow.stateIn
 import kotlinx.coroutines.flow.update
 import kotlinx.coroutines.launch
 import javax.inject.Inject
@@ -123,7 +128,9 @@ class MapViewModel @Inject constructor(
     private val authRepository: AuthRepository,
     private val lastLocationStore: LastLocationStore,
     private val rewardedAdRepository: RewardedAdRepository,
-    private val analyticsLogger: AnalyticsLogger
+    private val analyticsLogger: AnalyticsLogger,
+    private val appConfigRepository: AppConfigRepository,
+    private val settingsRepository: SettingsRepository
 ) : ViewModel() {
 
     companion object {
@@ -139,6 +146,21 @@ class MapViewModel @Inject constructor(
     val isLoadingAd: StateFlow<Boolean> = _isLoadingAd.asStateFlow()
 
     val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
+
+    val remoteAnnouncementState: StateFlow<RemoteAnnouncementConfig> =
+        appConfigRepository.observeAnnouncementConfig()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), RemoteAnnouncementConfig())
+
+    val dismissedBannerIdState: StateFlow<String> =
+        settingsRepository.dismissedBannerIdFlow
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), "")
+
+    fun dismissRemoteBanner(bannerId: String) {
+        if (bannerId.isBlank()) return
+        viewModelScope.launch {
+            settingsRepository.setDismissedBannerId(bannerId)
+        }
+    }
 
     fun preloadRewardedAds() {
         rewardedAdRepository.preloadAll()

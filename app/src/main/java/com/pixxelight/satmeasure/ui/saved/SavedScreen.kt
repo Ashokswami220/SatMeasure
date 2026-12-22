@@ -7,9 +7,14 @@ import androidx.compose.material.icons.filled.ErrorOutline
 import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.compose.foundation.BorderStroke
 import androidx.compose.foundation.Canvas
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.clickable
+import androidx.compose.ui.graphics.PathEffect
+import androidx.compose.ui.text.style.TextAlign
+import androidx.compose.material.icons.rounded.PlayCircleOutline
+import androidx.compose.material3.FilledTonalButton
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -98,6 +103,7 @@ fun SavedScreen(
     onNavigateBack: () -> Unit,
     onNavigateToMap: () -> Unit,
     onOpenPaywall: () -> Unit = {},
+    onOpenTutorial: () -> Unit = {},
     mapViewModel: MapViewModel,
     savedViewModel: SavedViewModel = hiltViewModel()
 ) {
@@ -296,25 +302,15 @@ fun SavedScreen(
                 .background(MaterialTheme.colorScheme.background)
         ) {
             if (savedMeasurements.isEmpty()) {
-                Column(
+                EmptySavedAreasState(
+                    onOpenTutorial = {
+                        HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                        onOpenTutorial()
+                    },
                     modifier = Modifier
                         .align(Alignment.Center)
-                        .padding(horizontal = 32.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally,
-                    verticalArrangement = Arrangement.spacedBy(10.dp)
-                ) {
-                    Icon(
-                        imageVector = Icons.Outlined.Map,
-                        contentDescription = null,
-                        tint = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.45f),
-                        modifier = Modifier.size(44.dp)
-                    )
-                    Text(
-                        text = stringResource(id = R.string.msg_no_saved_measurements),
-                        style = MaterialTheme.typography.bodyMedium,
-                        color = MaterialTheme.colorScheme.onBackground.copy(alpha = 0.65f)
-                    )
-                }
+                        .padding(horizontal = 28.dp, vertical = 24.dp)
+                )
             } else {
                 val sharePlotMessageTemplate = stringResource(id = R.string.share_plot_message)
                 val fallbackPlotName = stringResource(id = R.string.default_unnamed_measurement)
@@ -746,6 +742,153 @@ private fun PremiumLockBadge() {
                 fontSize = 10.sp,
                 fontWeight = FontWeight.Bold,
                 color = MaterialTheme.colorScheme.onPrimaryContainer
+            )
+        }
+    }
+}
+
+@Composable
+private fun EmptySavedAreasState(
+    onOpenTutorial: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    val primary = MaterialTheme.colorScheme.primary
+    val secondaryContainer = MaterialTheme.colorScheme.secondaryContainer
+    val surfaceVariant = MaterialTheme.colorScheme.surfaceVariant
+    val onSurface = MaterialTheme.colorScheme.onSurface
+    val onSurfaceVariant = MaterialTheme.colorScheme.onSurfaceVariant
+
+    Column(
+        modifier = modifier.fillMaxWidth(),
+        horizontalAlignment = Alignment.CenterHorizontally
+    ) {
+        // Custom minimal satellite-plot + 4 pins + cloud sync illustration
+        Box(
+            modifier = Modifier.size(164.dp),
+            contentAlignment = Alignment.Center
+        ) {
+            Canvas(modifier = Modifier.fillMaxSize()) {
+                val w = size.width
+                val h = size.height
+
+                // Soft circular studio backdrop
+                drawCircle(
+                    color = surfaceVariant.copy(alpha = 0.55f),
+                    radius = w * 0.44f,
+                    center = Offset(w * 0.5f, h * 0.52f)
+                )
+
+                // Subtle map grid lines inside backdrop
+                val gridStroke = Stroke(
+                    width = 1.6f,
+                    pathEffect = PathEffect.dashPathEffect(floatArrayOf(8f, 8f), 0f)
+                )
+                drawLine(
+                    color = onSurfaceVariant.copy(alpha = 0.14f),
+                    start = Offset(w * 0.16f, h * 0.42f),
+                    end = Offset(w * 0.84f, h * 0.42f),
+                    strokeWidth = 1.6f,
+                    pathEffect = gridStroke.pathEffect
+                )
+                drawLine(
+                    color = onSurfaceVariant.copy(alpha = 0.14f),
+                    start = Offset(w * 0.16f, h * 0.64f),
+                    end = Offset(w * 0.84f, h * 0.64f),
+                    strokeWidth = 1.6f,
+                    pathEffect = gridStroke.pathEffect
+                )
+                drawLine(
+                    color = onSurfaceVariant.copy(alpha = 0.14f),
+                    start = Offset(w * 0.48f, h * 0.18f),
+                    end = Offset(w * 0.48f, h * 0.86f),
+                    strokeWidth = 1.6f,
+                    pathEffect = gridStroke.pathEffect
+                )
+
+                // Land plot quadrilateral
+                val p1 = Offset(w * 0.30f, h * 0.36f)
+                val p2 = Offset(w * 0.72f, h * 0.28f)
+                val p3 = Offset(w * 0.78f, h * 0.67f)
+                val p4 = Offset(w * 0.24f, h * 0.72f)
+
+                val plotPath = Path().apply {
+                    moveTo(p1.x, p1.y)
+                    lineTo(p2.x, p2.y)
+                    lineTo(p3.x, p3.y)
+                    lineTo(p4.x, p4.y)
+                    close()
+                }
+
+                drawPath(
+                    path = plotPath,
+                    color = primary.copy(alpha = 0.20f)
+                )
+                drawPath(
+                    path = plotPath,
+                    color = primary,
+                    style = Stroke(width = 4.2f)
+                )
+
+                // 4 corner survey pin dots
+                listOf(p1, p2, p3, p4).forEach { pt ->
+                    drawCircle(
+                        color = secondaryContainer,
+                        radius = 10f,
+                        center = pt
+                    )
+                    drawCircle(
+                        color = primary,
+                        radius = 6f,
+                        center = pt
+                    )
+                }
+
+                // Floating cloud silhouette at top-right
+                val cx = w * 0.73f
+                val cy = h * 0.22f
+                drawCircle(color = secondaryContainer, radius = 14f, center = Offset(cx - 10f, cy + 4f))
+                drawCircle(color = secondaryContainer, radius = 18f, center = Offset(cx + 4f, cy - 2f))
+                drawCircle(color = secondaryContainer, radius = 13f, center = Offset(cx + 18f, cy + 5f))
+                drawCircle(color = primary, radius = 4.5f, center = Offset(cx + 4f, cy + 2f))
+            }
+        }
+
+        Spacer(modifier = Modifier.height(14.dp))
+
+        Text(
+            text = stringResource(id = R.string.msg_no_saved_measurements),
+            style = MaterialTheme.typography.titleMedium,
+            fontWeight = FontWeight.Bold,
+            color = onSurface,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(8.dp))
+
+        Text(
+            text = stringResource(id = R.string.msg_dont_know_how_to_calculate),
+            style = MaterialTheme.typography.bodyMedium,
+            color = onSurfaceVariant,
+            textAlign = TextAlign.Center
+        )
+
+        Spacer(modifier = Modifier.height(16.dp))
+
+        FilledTonalButton(
+            onClick = onOpenTutorial,
+            shape = RoundedCornerShape(14.dp),
+            contentPadding = PaddingValues(horizontal = 20.dp, vertical = 12.dp)
+        ) {
+            Icon(
+                imageVector = Icons.Rounded.PlayCircleOutline,
+                contentDescription = null,
+                modifier = Modifier.size(18.dp)
+            )
+            Spacer(modifier = Modifier.width(8.dp))
+            Text(
+                text = stringResource(id = R.string.action_see_tutorial),
+                style = MaterialTheme.typography.labelLarge,
+                fontWeight = FontWeight.SemiBold
             )
         }
     }

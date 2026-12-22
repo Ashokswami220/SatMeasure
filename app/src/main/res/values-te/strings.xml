@@ -62,6 +62,8 @@
     <string name="cd_menu">మెనూ</string>
     <string name="action_remove_all">అన్నింటినీ తొలగించండి</string>
     <string name="msg_no_saved_measurements">ఇంకా సేవ్ చేసిన కొలతలు ఏవీ లేవు.</string>
+    <string name="msg_dont_know_how_to_calculate">ఎలా కొలవాలో తెలియదా? ట్యుటోరియల్ చూడండి.</string>
+    <string name="action_see_tutorial">ట్యుటోరియల్ చూడండి</string>
     <string name="cd_edit">సవరించండి</string>
     <string name="action_open">తెరవండి</string>
 

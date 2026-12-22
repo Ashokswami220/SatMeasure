@@ -62,6 +62,8 @@
     <string name="cd_menu">Menú</string>
     <string name="action_remove_all">Eliminar todo</string>
     <string name="msg_no_saved_measurements">Aún no hay mediciones guardadas.</string>
+    <string name="msg_dont_know_how_to_calculate">¿No sabes cómo calcular? Mira el tutorial rápido.</string>
+    <string name="action_see_tutorial">Ver tutorial</string>
     <string name="cd_edit">Editar</string>
     <string name="action_open">Abrir</string>
 

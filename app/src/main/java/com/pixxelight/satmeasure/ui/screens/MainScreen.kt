@@ -2,15 +2,24 @@ package com.pixxelight.satmeasure.ui.screens
 
 import android.app.Activity
 import android.content.res.Configuration
+import android.content.Intent
 import android.graphics.Bitmap
+import android.net.Uri
 import android.util.Base64
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.CheckCircle
 import androidx.compose.material.icons.filled.ErrorOutline
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.PictureAsPdf
-import androidx.compose.material.icons.filled.Translate
+import com.pixxelight.satmeasure.ui.paywall.PaywallPlanOption
 import com.pixxelight.satmeasure.utils.GlobalToastManager
+import com.pixxelight.satmeasure.utils.PendingDeepOpenBus
+import com.pixxelight.satmeasure.utils.SearchFocusTarget
+import com.pixxelight.satmeasure.utils.SettingsSheetTarget
+import com.pixxelight.satmeasure.utils.TopBannerActionType
+import com.pixxelight.satmeasure.utils.TopBannerAudience
+import com.pixxelight.satmeasure.utils.TopBannerCatalog
+import com.pixxelight.satmeasure.utils.TopBannerIconKey
 import androidx.core.graphics.scale
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -471,18 +480,118 @@ fun MainScreen(
                 )
 
                 val topBannerState by GlobalToastManager.topBannerState.collectAsState()
+                val remoteAnnouncement by mapViewModel.remoteAnnouncementState.collectAsState()
+                val dismissedBannerId by mapViewModel.dismissedBannerIdState.collectAsState()
+                var activeRemoteBannerId by remember { mutableStateOf<String?>(null) }
                 var hasShownStarterTopBanner by rememberSaveable { mutableStateOf(false) }
 
-                LaunchedEffect(Unit) {
-                    if (!hasShownStarterTopBanner) {
-                        delay(1600.milliseconds)
+                fun executeTopBannerAction(actionType: TopBannerActionType, externalUrl: String = "") {
+                    when (actionType) {
+                        TopBannerActionType.PREMIUM_MONTHLY -> {
+                            PendingDeepOpenBus.requestPaywallPlan(PaywallPlanOption.MONTHLY)
+                            onNavigate(SatMesRoutes.PAYWALL)
+                        }
+                        TopBannerActionType.PREMIUM_YEARLY -> {
+                            PendingDeepOpenBus.requestPaywallPlan(PaywallPlanOption.YEARLY)
+                            onNavigate(SatMesRoutes.PAYWALL)
+                        }
+                        TopBannerActionType.PREMIUM_LIFETIME -> {
+                            PendingDeepOpenBus.requestPaywallPlan(PaywallPlanOption.LIFETIME)
+                            onNavigate(SatMesRoutes.PAYWALL)
+                        }
+                        TopBannerActionType.SAVED_AREAS -> {
+                            onNavigate(SatMesRoutes.HISTORY)
+                        }
+                        TopBannerActionType.PDF_EXPORT -> {
+                            // Announcement only
+                        }
+                        TopBannerActionType.SEARCH_TEXT -> {
+                            PendingDeepOpenBus.requestSearchFocus(SearchFocusTarget.PLACE)
+                            onNavigate(SatMesRoutes.SEARCH)
+                        }
+                        TopBannerActionType.SEARCH_COORDINATES -> {
+                            PendingDeepOpenBus.requestSearchFocus(SearchFocusTarget.COORDINATES)
+                            onNavigate(SatMesRoutes.SEARCH)
+                        }
+                        TopBannerActionType.MAP_STYLE -> {
+                            showStyleSheet = true
+                        }
+                        TopBannerActionType.THEME_MODE -> {
+                            PendingDeepOpenBus.requestSettingsSheet(SettingsSheetTarget.THEME)
+                            onNavigate(SatMesRoutes.SETTINGS)
+                        }
+                        TopBannerActionType.LANGUAGE -> {
+                            PendingDeepOpenBus.requestSettingsSheet(SettingsSheetTarget.LANGUAGE)
+                            onNavigate(SatMesRoutes.SETTINGS)
+                        }
+                        TopBannerActionType.PDF_BRANDING -> {
+                            if (entitlementState.isPro && authState.currentUser != null) {
+                                onNavigate(SatMesRoutes.BUSINESS_BRANDING)
+                            } else {
+                                onNavigate(SatMesRoutes.PAYWALL)
+                            }
+                        }
+                        TopBannerActionType.CUSTOM -> {
+                            val trimmed = externalUrl.trim()
+                            if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {
+                                runCatching {
+                                    context.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(trimmed)))
+                                }
+                            }
+                        }
+                    }
+                }
+
+                // Priority 1: Live Super Admin Remote Announcement (`appConfig/announcement`)
+                LaunchedEffect(remoteAnnouncement, dismissedBannerId, entitlementState.isPro) {
+                    val audience = TopBannerAudience.fromKey(remoteAnnouncement.audience)
+                    val matchesAudience = when (audience) {
+                        TopBannerAudience.ALL -> true
+                        TopBannerAudience.FREE_ONLY -> !entitlementState.isPro
+                        TopBannerAudience.PRO_ONLY -> entitlementState.isPro
+                    }
+                    val bannerId = remoteAnnouncement.bannerId.ifBlank { remoteAnnouncement.title }
+                    if (remoteAnnouncement.active &&
+                        remoteAnnouncement.title.isNotBlank() &&
+                        matchesAudience &&
+                        bannerId != dismissedBannerId
+                    ) {
+                        val actionType = TopBannerActionType.fromKey(remoteAnnouncement.actionType)
+                        val icon = TopBannerIconKey.fromKey(remoteAnnouncement.iconKey).toImageVector()
+                        activeRemoteBannerId = bannerId
                         hasShownStarterTopBanner = true
                         GlobalToastManager.showTopBanner(
-                            title = "Try PinPlot in Hindi / हिन्दी?",
-                            subtitle = "Tap to choose from 13 languages",
-                            icon = Icons.Default.Translate,
-                            onClick = { onNavigate(SatMesRoutes.SETTINGS) }
+                            title = remoteAnnouncement.title,
+                            subtitle = remoteAnnouncement.subtitle.takeIf { it.isNotBlank() },
+                            icon = icon,
+                            onClick = {
+                                mapViewModel.dismissRemoteBanner(bannerId)
+                                activeRemoteBannerId = null
+                                executeTopBannerAction(actionType, remoteAnnouncement.externalUrl)
+                            }
                         )
+                    } else if (!remoteAnnouncement.active && activeRemoteBannerId != null) {
+                        activeRemoteBannerId = null
+                        GlobalToastManager.dismissTopBanner()
+                    }
+                }
+
+                // Fallback starter preview when no remote Super Admin banner is active
+                LaunchedEffect(remoteAnnouncement.active) {
+                    if (!hasShownStarterTopBanner && !remoteAnnouncement.active) {
+                        delay(1600.milliseconds)
+                        if (!remoteAnnouncement.active && !GlobalToastManager.topBannerState.value.isVisible) {
+                            val starter = TopBannerCatalog.presetFor(TopBannerActionType.LANGUAGE)
+                            if (starter != null) {
+                                hasShownStarterTopBanner = true
+                                GlobalToastManager.showTopBanner(
+                                    title = starter.title,
+                                    subtitle = starter.subtitle,
+                                    icon = starter.iconKey.toImageVector(),
+                                    onClick = { executeTopBannerAction(starter.actionType) }
+                                )
+                            }
+                        }
                     }
                 }
 
@@ -503,7 +612,13 @@ fun MainScreen(
                         GlobalToastManager.dismissTopBanner()
                         action()
                     },
-                    onTopBannerDismiss = { GlobalToastManager.dismissTopBanner() }
+                    onTopBannerDismiss = {
+                        activeRemoteBannerId?.let { id ->
+                            mapViewModel.dismissRemoteBanner(id)
+                            activeRemoteBannerId = null
+                        }
+                        GlobalToastManager.dismissTopBanner()
+                    }
                 )
 
                 MainCustomBottomSheet(

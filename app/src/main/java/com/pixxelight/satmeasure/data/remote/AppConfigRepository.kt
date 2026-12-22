@@ -21,14 +21,80 @@ data class AppLegalConfig(
     }
 }
 
+data class RemoteAnnouncementConfig(
+    val active: Boolean = false,
+    val bannerId: String = "",
+    val title: String = "",
+    val subtitle: String = "",
+    val iconKey: String = "BELL",
+    val actionType: String = "CUSTOM",
+    val externalUrl: String = "",
+    val audience: String = "ALL",
+    val discountEnabled: Boolean = false,
+    val discountPlan: String = "",
+    val discountPercent: Int = 0,
+    val discountedPriceInr: String = "",
+    val discountedPriceUsd: String = "",
+    val promoBadge: String = "",
+    val offeringId: String = ""
+)
+
 /**
- * Observes public remote app links (`appConfig/legal`) managed via the Super Admin web panel,
- * falling back cleanly to built-in Google Sites / email defaults when offline or uninitialized.
+ * Observes public remote app & legal config (`appConfig/legal`) and remote top-banner
+ * announcements/discounts (`appConfig/announcement`) managed via the Super Admin web panel.
  */
 @Singleton
 class AppConfigRepository @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
+    fun observeAnnouncementConfig(): Flow<RemoteAnnouncementConfig> = callbackFlow {
+        trySend(RemoteAnnouncementConfig())
+        val registration = firestore
+            .collection("appConfig")
+            .document("announcement")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null || snapshot == null || !snapshot.exists()) {
+                    return@addSnapshotListener
+                }
+                val active = snapshot.getBoolean("active") == true
+                val bannerId = snapshot.getString("bannerId")?.trim().orEmpty()
+                val title = snapshot.getString("title")?.trim().orEmpty()
+                val subtitle = snapshot.getString("subtitle")?.trim().orEmpty()
+                val iconKey = snapshot.getString("iconKey")?.trim().orEmpty().ifBlank { "BELL" }
+                val actionType = snapshot.getString("actionType")?.trim().orEmpty().ifBlank { "CUSTOM" }
+                val externalUrl = snapshot.getString("externalUrl")?.trim().orEmpty()
+                val audience = snapshot.getString("audience")?.trim().orEmpty().ifBlank { "ALL" }
+                val discountEnabled = snapshot.getBoolean("discountEnabled") == true
+                val discountPlan = snapshot.getString("discountPlan")?.trim().orEmpty()
+                val discountPercent = (snapshot.getLong("discountPercent") ?: 0L).toInt().coerceIn(0, 95)
+                val discountedPriceInr = snapshot.getString("discountedPriceInr")?.trim().orEmpty()
+                val discountedPriceUsd = snapshot.getString("discountedPriceUsd")?.trim().orEmpty()
+                val promoBadge = snapshot.getString("promoBadge")?.trim().orEmpty()
+                val offeringId = snapshot.getString("offeringId")?.trim().orEmpty()
+
+                trySend(
+                    RemoteAnnouncementConfig(
+                        active = active,
+                        bannerId = bannerId,
+                        title = title,
+                        subtitle = subtitle,
+                        iconKey = iconKey,
+                        actionType = actionType,
+                        externalUrl = externalUrl,
+                        audience = audience,
+                        discountEnabled = discountEnabled,
+                        discountPlan = discountPlan,
+                        discountPercent = discountPercent,
+                        discountedPriceInr = discountedPriceInr,
+                        discountedPriceUsd = discountedPriceUsd,
+                        promoBadge = promoBadge,
+                        offeringId = offeringId
+                    )
+                )
+            }
+        awaitClose { registration.remove() }
+    }
+
     fun observeLegalConfig(): Flow<AppLegalConfig> = callbackFlow {
         trySend(AppLegalConfig())
         val registration = firestore

@@ -51,6 +51,7 @@ import androidx.compose.material.icons.outlined.SquareFoot
 import androidx.compose.material.icons.outlined.Verified
 import androidx.compose.material.icons.rounded.Check
 import androidx.compose.material.icons.rounded.Close
+import androidx.compose.material.icons.rounded.LocalOffer
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Card
@@ -106,6 +107,7 @@ import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.NoInternetDialog
 import com.pixxelight.satmeasure.ui.settings.components.WavyShape
 import com.pixxelight.satmeasure.utils.HapticHelper
+import com.pixxelight.satmeasure.utils.PendingDeepOpenBus
 import com.pixxelight.satmeasure.utils.findActivity
 import java.text.SimpleDateFormat
 import java.util.Date
@@ -178,9 +180,31 @@ fun PaywallScreen(
     val entitlement by viewModel.entitlementState.collectAsState()
     val billingEntitlement by viewModel.billingEntitlementState.collectAsState()
     val offerings by viewModel.offeringsState.collectAsState()
+    val remoteAnnouncement by viewModel.remoteAnnouncementState.collectAsState()
     val debugPlanOverride by viewModel.debugPlanOverrideState.collectAsState()
     val debugCurrencyOverride by viewModel.debugCurrencyOverrideState.collectAsState()
     val authState by authViewModel.uiState.collectAsState()
+
+    // Pre-select plan if opened from an Upper Toast (Monthly / Yearly / Lifetime)
+    val pendingPlan by PendingDeepOpenBus.paywallPlan.collectAsState()
+    LaunchedEffect(pendingPlan) {
+        PendingDeepOpenBus.consumePaywallPlan()?.let { plan ->
+            viewModel.selectPlan(plan)
+        }
+    }
+
+    // Load discounted RevenueCat Offering automatically when Super Admin promo specifies an offeringId
+    LaunchedEffect(remoteAnnouncement.active, remoteAnnouncement.discountEnabled, remoteAnnouncement.offeringId) {
+        val targetOffering = if (remoteAnnouncement.active &&
+            remoteAnnouncement.discountEnabled &&
+            remoteAnnouncement.offeringId.isNotBlank()
+        ) {
+            remoteAnnouncement.offeringId
+        } else {
+            null
+        }
+        viewModel.refreshOfferings(targetOffering)
+    }
 
     var pendingActionAfterSignIn by remember { mutableStateOf<PendingBillingAction?>(null) }
     var showNoInternetDialog by remember { mutableStateOf(false) }
@@ -198,33 +222,65 @@ fun PaywallScreen(
     val useDebugPreviewPrices = BuildConfig.DEBUG && (
         debugCurrencyOverride != DebugCurrencyOverride.AUTO || isIndia
     )
-    val monthlyPrice = if (useDebugPreviewPrices) {
+    val baseMonthlyPrice = if (useDebugPreviewPrices) {
         if (isIndia) "₹39" else "$1.99"
     } else {
         offerings.monthlyPackage?.product?.price?.formatted
             ?: if (isIndia) "₹39" else "$1.99"
     }
-    val yearlyPrice = if (useDebugPreviewPrices) {
+    val baseYearlyPrice = if (useDebugPreviewPrices) {
         if (isIndia) "₹299" else "$14.99"
     } else {
         offerings.yearlyPackage?.product?.price?.formatted
             ?: if (isIndia) "₹299" else "$14.99"
     }
-    val lifetimePrice = if (useDebugPreviewPrices) {
+    val baseLifetimePrice = if (useDebugPreviewPrices) {
         if (isIndia) "₹799" else "$29.99"
     } else {
         offerings.lifetimePackage?.product?.price?.formatted
             ?: if (isIndia) "₹799" else "$29.99"
     }
 
+    // Live Super Admin Promo Discount overlay (pairs with RevenueCat promo offeringId for Play checkout)
+    val isPromoActive = remoteAnnouncement.active && remoteAnnouncement.discountEnabled
+    val promoPlanTarget = remoteAnnouncement.discountPlan.uppercase(Locale.US)
+    val promoAppliesToMonthly = isPromoActive && (promoPlanTarget == "MONTHLY" || promoPlanTarget == "ALL")
+    val promoAppliesToYearly = isPromoActive && (promoPlanTarget == "YEARLY" || promoPlanTarget == "ALL")
+    val promoAppliesToLifetime = isPromoActive && (promoPlanTarget == "LIFETIME" || promoPlanTarget == "ALL")
+    val promoOverridePrice = if (isIndia) {
+        remoteAnnouncement.discountedPriceInr.takeIf { it.isNotBlank() }
+    } else {
+        remoteAnnouncement.discountedPriceUsd.takeIf { it.isNotBlank() }
+    }
+    val promoBadgeText = remoteAnnouncement.promoBadge.takeIf { it.isNotBlank() }
+        ?: if (remoteAnnouncement.discountPercent > 0) "${remoteAnnouncement.discountPercent}% OFF" else null
+
+    val monthlyPrice = if (promoAppliesToMonthly && promoOverridePrice != null) promoOverridePrice else baseMonthlyPrice
+    val yearlyPrice = if (promoAppliesToYearly && promoOverridePrice != null) promoOverridePrice else baseYearlyPrice
+    val lifetimePrice = if (promoAppliesToLifetime && promoOverridePrice != null) promoOverridePrice else baseLifetimePrice
+
+    val monthlyStrikePrice = if (promoAppliesToMonthly && monthlyPrice != baseMonthlyPrice) baseMonthlyPrice else null
+    val lifetimeStrikePrice = if (promoAppliesToLifetime && lifetimePrice != baseLifetimePrice) baseLifetimePrice else null
+
     val isInrPricing = yearlyPrice.contains("₹")
-    val yearlyStrikePrice = if (isInrPricing) "₹468" else "$23.88"
+    val yearlyStrikePrice = if (promoAppliesToYearly && yearlyPrice != baseYearlyPrice) {
+        baseYearlyPrice
+    } else if (isInrPricing) {
+        "₹468"
+    } else {
+        "$23.88"
+    }
     val yearlyPerMonth = if (isInrPricing) {
         "₹25${stringResource(id = R.string.period_short_month)}"
     } else {
         "$1.25${stringResource(id = R.string.period_short_month)}"
     }
     val yearlySavePercent = if (isInrPricing) 36 else 37
+    val yearlyEffectiveBadge = if (promoAppliesToYearly && promoBadgeText != null) {
+        promoBadgeText
+    } else {
+        stringResource(id = R.string.plan_save_percent, yearlySavePercent)
+    }
 
     val msgUnlocked = stringResource(id = R.string.msg_pro_unlocked)
     val msgRestored = stringResource(id = R.string.msg_pro_restored)
@@ -693,6 +749,66 @@ fun PaywallScreen(
 
                 when (activeTier) {
                     ActivePremiumTier.NONE -> {
+                        if (isPromoActive && (promoBadgeText != null || remoteAnnouncement.title.isNotBlank())) {
+                            Surface(
+                                shape = RoundedCornerShape(16.dp),
+                                color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
+                                border = BorderStroke(
+                                    1.dp,
+                                    MaterialTheme.colorScheme.primary.copy(alpha = 0.35f)
+                                ),
+                                modifier = Modifier
+                                    .fillMaxWidth()
+                                    .padding(bottom = 14.dp)
+                            ) {
+                                Row(
+                                    modifier = Modifier.padding(horizontal = 14.dp, vertical = 10.dp),
+                                    verticalAlignment = Alignment.CenterVertically,
+                                    horizontalArrangement = Arrangement.spacedBy(10.dp)
+                                ) {
+                                    Icon(
+                                        imageVector = Icons.Rounded.LocalOffer,
+                                        contentDescription = null,
+                                        tint = MaterialTheme.colorScheme.primary,
+                                        modifier = Modifier.size(18.dp)
+                                    )
+                                    Column(modifier = Modifier.weight(1f)) {
+                                        Text(
+                                            text = remoteAnnouncement.title.ifBlank { "Special Premium Offer" },
+                                            style = MaterialTheme.typography.labelLarge,
+                                            fontWeight = FontWeight.Bold,
+                                            color = MaterialTheme.colorScheme.onSurface,
+                                            maxLines = 1,
+                                            overflow = TextOverflow.Ellipsis
+                                        )
+                                        if (remoteAnnouncement.subtitle.isNotBlank()) {
+                                            Text(
+                                                text = remoteAnnouncement.subtitle,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                                                maxLines = 1,
+                                                overflow = TextOverflow.Ellipsis
+                                            )
+                                        }
+                                    }
+                                    if (promoBadgeText != null) {
+                                        Surface(
+                                            shape = CircleShape,
+                                            color = MaterialTheme.colorScheme.primary
+                                        ) {
+                                            Text(
+                                                text = promoBadgeText,
+                                                style = MaterialTheme.typography.labelSmall,
+                                                fontWeight = FontWeight.Bold,
+                                                color = MaterialTheme.colorScheme.onPrimary,
+                                                modifier = Modifier.padding(horizontal = 10.dp, vertical = 4.dp)
+                                            )
+                                        }
+                                    }
+                                }
+                            }
+                        }
+
                         // FREE USER VIEW: Comparison Card + 3 Horizontal Pricing Cards
                         PlanComparisonCard(isDark = isDark)
 
@@ -707,9 +823,9 @@ fun PaywallScreen(
                                 title = stringResource(id = R.string.plan_pro_monthly),
                                 price = monthlyPrice,
                                 period = stringResource(id = R.string.period_short_month),
-                                strikePrice = null,
+                                strikePrice = monthlyStrikePrice,
                                 perMonthLabel = null,
-                                saveBadge = null,
+                                saveBadge = if (promoAppliesToMonthly) promoBadgeText else null,
                                 isPopular = false,
                                 selected = uiState.selectedPlan == PaywallPlanOption.MONTHLY,
                                 isDark = isDark,
@@ -725,8 +841,8 @@ fun PaywallScreen(
                                 price = yearlyPrice,
                                 period = stringResource(id = R.string.period_short_year),
                                 strikePrice = yearlyStrikePrice,
-                                perMonthLabel = yearlyPerMonth,
-                                saveBadge = stringResource(id = R.string.plan_save_percent, yearlySavePercent),
+                                perMonthLabel = if (promoAppliesToYearly && promoBadgeText != null) null else yearlyPerMonth,
+                                saveBadge = yearlyEffectiveBadge,
                                 isPopular = true,
                                 selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
                                 isDark = isDark,
@@ -741,9 +857,9 @@ fun PaywallScreen(
                                 title = stringResource(id = R.string.plan_pro_lifetime),
                                 price = lifetimePrice,
                                 period = stringResource(id = R.string.period_short_once),
-                                strikePrice = null,
+                                strikePrice = lifetimeStrikePrice,
                                 perMonthLabel = null,
-                                saveBadge = null,
+                                saveBadge = if (promoAppliesToLifetime) promoBadgeText else null,
                                 isPopular = false,
                                 selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
                                 isDark = isDark,

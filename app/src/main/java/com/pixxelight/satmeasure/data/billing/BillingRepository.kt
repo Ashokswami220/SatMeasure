@@ -207,7 +207,11 @@ class BillingRepository @Inject constructor(
         }
     }
 
-    fun refreshOfferings() {
+    @Volatile
+    private var activePreferredOfferingId: String? = null
+
+    fun refreshOfferings(preferredOfferingId: String? = activePreferredOfferingId) {
+        activePreferredOfferingId = preferredOfferingId?.trim()?.takeIf { it.isNotEmpty() }
         if (!isConfigured.get()) initialize()
         if (!isConfigured.get()) return
 
@@ -222,7 +226,7 @@ class BillingRepository @Inject constructor(
                     )
                 },
                 onSuccess = { offerings ->
-                    _offerings.value = mapOfferings(offerings)
+                    _offerings.value = mapOfferings(offerings, activePreferredOfferingId)
                 }
             )
         } catch (e: Exception) {
@@ -236,8 +240,13 @@ class BillingRepository @Inject constructor(
 
     suspend fun purchase(
         activity: Activity,
-        planOption: PaywallPlanOption
+        planOption: PaywallPlanOption,
+        preferredOfferingId: String? = activePreferredOfferingId
     ): BillingActionResult {
+        val targetOffering = preferredOfferingId?.trim()?.takeIf { it.isNotEmpty() }
+        if (targetOffering != activePreferredOfferingId) {
+            activePreferredOfferingId = targetOffering
+        }
         if (!isConfigured.get()) initialize()
         if (!isConfigured.get()) {
             return BillingActionResult.Error("Billing is not configured yet.")
@@ -251,7 +260,7 @@ class BillingRepository @Inject constructor(
         if (pkg == null) {
             val loaded = fetchOfferingsSync()
             if (loaded != null) {
-                _offerings.value = mapOfferings(loaded)
+                _offerings.value = mapOfferings(loaded, activePreferredOfferingId)
                 pkg = findPackage(planOption)
             }
         }
@@ -341,8 +350,14 @@ class BillingRepository @Inject constructor(
         }
     }
 
-    private fun mapOfferings(offerings: Offerings): BillingOfferingsState {
-        val current = offerings.current ?: offerings.all.values.firstOrNull()
+    private fun mapOfferings(
+        offerings: Offerings,
+        preferredOfferingId: String? = null
+    ): BillingOfferingsState {
+        val preferred = preferredOfferingId
+            ?.takeIf { it.isNotBlank() }
+            ?.let { id -> offerings.all[id] }
+        val current = preferred ?: offerings.current ?: offerings.all.values.firstOrNull()
         val packages = current?.availablePackages.orEmpty()
 
         val yearly = current?.annual

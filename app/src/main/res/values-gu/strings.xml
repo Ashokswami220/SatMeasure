@@ -61,6 +61,8 @@
     <string name="cd_menu">મેનુ</string>
     <string name="action_remove_all">બધા દૂર કરો</string>
     <string name="msg_no_saved_measurements">હજી સુધી કોઈ સાચવેલું માપ નથી.</string>
+    <string name="msg_dont_know_how_to_calculate">ક્ષેત્રફળ કેવી રીતે માપવું તે નથી જાણતા? ટ્યુટોરિયલ જુઓ.</string>
+    <string name="action_see_tutorial">ટ્યુટોરિયલ જુઓ</string>
     <string name="cd_edit">સંપાદિત કરો</string>
     <string name="action_open">ખોલો</string>
 

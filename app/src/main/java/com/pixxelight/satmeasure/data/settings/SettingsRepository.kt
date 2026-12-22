@@ -57,6 +57,7 @@ class SettingsRepository @Inject constructor(
         private val DEBUG_PLAN_OVERRIDE_KEY = stringPreferencesKey("debug_plan_override")
         private val DEBUG_CURRENCY_OVERRIDE_KEY = stringPreferencesKey("debug_currency_override")
         private val APP_LANGUAGE_KEY = stringPreferencesKey("app_language")
+        private val DISMISSED_BANNER_ID_KEY = stringPreferencesKey("dismissed_banner_id")
 
         private const val PREFS_CACHE_NAME = "satmeasure_ui_cache"
         private const val CACHE_KEY_THEME = "theme_mode"
@@ -94,6 +95,16 @@ class SettingsRepository @Inject constructor(
             stored
         } else {
             getCachedLanguage()
+        }
+    }
+
+    val dismissedBannerIdFlow: Flow<String> = context.settingsDataStore.data.map { preferences ->
+        preferences[DISMISSED_BANNER_ID_KEY].orEmpty()
+    }
+
+    suspend fun setDismissedBannerId(bannerId: String) {
+        context.settingsDataStore.edit { preferences ->
+            preferences[DISMISSED_BANNER_ID_KEY] = bannerId
         }
     }
 

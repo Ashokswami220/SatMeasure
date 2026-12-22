@@ -62,6 +62,8 @@
     <string name="cd_menu">মেনু</string>
     <string name="action_remove_all">সব সরিয়ে ফেলুন</string>
     <string name="msg_no_saved_measurements">এখনও কোনো মাপ সংরক্ষিত হয়নি।</string>
+    <string name="msg_dont_know_how_to_calculate">কীভাবে মাপতে হয় জানেন না? দ্রুত টিউটোরিয়াল দেখুন।</string>
+    <string name="action_see_tutorial">টিউটোরিয়াল দেখুন</string>
     <string name="cd_edit">সম্পাদনা করুন</string>
     <string name="action_open">খুলুন</string>
 

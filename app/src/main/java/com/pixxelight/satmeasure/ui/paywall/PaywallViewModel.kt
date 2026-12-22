@@ -10,6 +10,8 @@ import com.pixxelight.satmeasure.data.billing.BillingActionResult
 import com.pixxelight.satmeasure.data.billing.BillingEntitlementState
 import com.pixxelight.satmeasure.data.billing.BillingOfferingsState
 import com.pixxelight.satmeasure.data.billing.BillingRepository
+import com.pixxelight.satmeasure.data.remote.AppConfigRepository
+import com.pixxelight.satmeasure.data.remote.RemoteAnnouncementConfig
 import com.pixxelight.satmeasure.data.settings.DebugCurrencyOverride
 import com.pixxelight.satmeasure.data.settings.DebugPlanOverride
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
@@ -55,6 +57,7 @@ class PaywallViewModel @Inject constructor(
     entitlementManager: EntitlementManager,
     private val billingRepository: BillingRepository,
     settingsRepository: SettingsRepository,
+    appConfigRepository: AppConfigRepository,
     private val networkMonitor: NetworkMonitor,
     private val analyticsLogger: AnalyticsLogger
 ) : ViewModel() {
@@ -62,6 +65,9 @@ class PaywallViewModel @Inject constructor(
     val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
     val billingEntitlementState: StateFlow<BillingEntitlementState> = billingRepository.billingEntitlement
     val offeringsState: StateFlow<BillingOfferingsState> = billingRepository.offerings
+    val remoteAnnouncementState: StateFlow<RemoteAnnouncementConfig> =
+        appConfigRepository.observeAnnouncementConfig()
+            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), RemoteAnnouncementConfig())
     val debugPlanOverrideState: StateFlow<DebugPlanOverride> = settingsRepository.debugPlanOverrideFlow
         .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), DebugPlanOverride.NONE)
     val debugCurrencyOverrideState: StateFlow<DebugCurrencyOverride> = settingsRepository.debugCurrencyOverrideFlow
@@ -83,8 +89,8 @@ class PaywallViewModel @Inject constructor(
 
     fun isOnline(): Boolean = networkMonitor.isOnline()
 
-    fun refreshOfferings() {
-        billingRepository.refreshOfferings()
+    fun refreshOfferings(preferredOfferingId: String? = null) {
+        billingRepository.refreshOfferings(preferredOfferingId)
     }
 
     fun purchaseSelectedPlan(
@@ -93,9 +99,15 @@ class PaywallViewModel @Inject constructor(
     ) {
         if (_uiState.value.isProcessingPurchase || _uiState.value.isRestoring) return
         val plan = _uiState.value.selectedPlan
+        val promo = remoteAnnouncementState.value
+        val preferredOffering = if (promo.active && promo.discountEnabled && promo.offeringId.isNotBlank()) {
+            promo.offeringId
+        } else {
+            null
+        }
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessingPurchase = true) }
-            val result = billingRepository.purchase(activity, plan)
+            val result = billingRepository.purchase(activity, plan, preferredOffering)
             _uiState.update { it.copy(isProcessingPurchase = false) }
             if (result is BillingActionResult.Success && result.isProActive) {
                 analyticsLogger.logPurchaseCompleted(plan.name.lowercase())

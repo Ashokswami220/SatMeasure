@@ -61,6 +61,8 @@
     <string name="cd_menu">ਮੇਨੂ</string>
     <string name="action_remove_all">ਸਭ ਹਟਾਓ</string>
     <string name="msg_no_saved_measurements">ਅਜੇ ਤੱਕ ਕੋਈ ਸੇਵ ਕੀਤਾ ਮਾਪ ਨਹੀਂ ਹੈ।</string>
+    <string name="msg_dont_know_how_to_calculate">ਖੇਤਰਫਲ ਮਾਪਣਾ ਨਹੀਂ ਜਾਣਦੇ? ਟਿਊਟੋਰਿਅਲ ਦੇਖੋ।</string>
+    <string name="action_see_tutorial">ਟਿਊਟੋਰਿਅਲ ਦੇਖੋ</string>
     <string name="cd_edit">ਸੋਧੋ</string>
     <string name="action_open">ਖੋਲ੍ਹੋ</string>
 
