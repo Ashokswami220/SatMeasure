@@ -392,4 +392,27 @@
     <string name="section_preferences">PREFERENSI</string>
     <string name="section_support_legal">DUKUNGAN &amp; HUKUM</string>
     <string name="title_support">Dukungan</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">Upgrade Premium · Paket Bulanan</string>
+    <string name="banner_premium_monthly_sub">Bebas iklan, cloud tanpa batas &amp; PDF HD</string>
+    <string name="banner_premium_yearly_title">Hemat 36% dengan Premium Tahunan</string>
+    <string name="banner_premium_yearly_sub">Paling populer · Ketuk lihat paket</string>
+    <string name="banner_premium_lifetime_title">Buka Premium Seumur Hidup Sekali</string>
+    <string name="banner_premium_lifetime_sub">Bayar sekali, fitur Pro selamanya</string>
+    <string name="banner_saved_areas_title">Simpan lahan Anda di cloud</string>
+    <string name="banner_saved_areas_sub">Akses kapan saja · Buka Area Tersimpan</string>
+    <string name="banner_pdf_export_title">Ekspor Laporan PDF A4 HD</string>
+    <string name="banner_pdf_export_sub">Bagikan peta satelit &amp; rincian luas</string>
+    <string name="banner_search_text_title">Cari desa atau kota dengan cepat</string>
+    <string name="banner_search_text_sub">Ketuk untuk mencari lokasi di peta</string>
+    <string name="banner_search_coords_title">Buka koordinat GPS secara tepat</string>
+    <string name="banner_search_coords_sub">Tempel Lat, Lng dari Google Maps</string>
+    <string name="banner_map_style_title">Ganti Satelit, Hibrida &amp; Medan</string>
+    <string name="banner_map_style_sub">Ketuk untuk ubah gaya peta</string>
+    <string name="banner_theme_mode_title">Coba mode Terang &amp; Gelap</string>
+    <string name="banner_theme_mode_sub">Ketuk untuk ubah tema aplikasi</string>
+    <string name="banner_language_title">Gunakan PinPlot dalam 13 bahasa</string>
+    <string name="banner_language_sub">Indonesia, Inggris, Hindi &amp; lainnya</string>
+    <string name="banner_pdf_branding_title">Tambahkan logo ke PDF A4</string>
+    <string name="banner_pdf_branding_sub">Nama usaha &amp; telepon di laporan</string>
 </resources>

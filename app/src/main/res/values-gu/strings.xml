@@ -391,4 +391,27 @@
     <string name="section_preferences">પસંદગીઓ</string>
     <string name="section_support_legal">સપોર્ટ અને કાનૂની</string>
     <string name="title_support">સપોર્ટ</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">પ્રીમિયમ લો · માસિક પ્લાન</string>
+    <string name="banner_premium_monthly_sub">જાહેરાત-મુક્ત, અનલિમિટેડ ક્લાઉડ અને HD PDF</string>
+    <string name="banner_premium_yearly_title">વાર્ષિક પ્રીમિયમ પર 36% બચાવો</string>
+    <string name="banner_premium_yearly_sub">સૌથી લોકપ્રિય · પ્લાન જોવા ટેપ કરો</string>
+    <string name="banner_premium_lifetime_title">લાઇફટાઇમ પ્રીમિયમ એકવાર અનલોક કરો</string>
+    <string name="banner_premium_lifetime_sub">એકવાર ચૂકવો, કાયમ માટે પ્રો મેળવો</string>
+    <string name="banner_saved_areas_title">તમારા પ્લોટ ક્લાઉડ પર સેવ કરો</string>
+    <string name="banner_saved_areas_sub">ગમે ત્યારે જુઓ · સેવ્ડ એરિયા ખોલો</string>
+    <string name="banner_pdf_export_title">HD A4 PDF રિપોર્ટ એક્સપોર્ટ કરો</string>
+    <string name="banner_pdf_export_sub">સેટેલાઇટ મેપ અને વીઘા સારાંશ શેર કરો</string>
+    <string name="banner_search_text_title">કોઈપણ ગામ કે શહેર ઝડપથી શોધો</string>
+    <string name="banner_search_text_sub">મેપ પર સ્થળ શોધવા ટેપ કરો</string>
+    <string name="banner_search_coords_title">ચોક્કસ GPS કોઓર્ડિનેટ્સ પર જાઓ</string>
+    <string name="banner_search_coords_sub">Google Maps માંથી Lat, Lng પેસ્ટ કરો</string>
+    <string name="banner_map_style_title">સેટેલાઇટ, હાઇબ્રિડ અને ટેરેન બદલો</string>
+    <string name="banner_map_style_sub">મેપ સ્ટાઇલ બદલવા ટેપ કરો</string>
+    <string name="banner_theme_mode_title">લાઇટ અને ડાર્ક ફિલ્ડ મોડ અજમાવો</string>
+    <string name="banner_theme_mode_sub">એપ થીમ બદલવા ટેપ કરો</string>
+    <string name="banner_language_title">13 ભાષાઓમાં PinPlot વાપરો</string>
+    <string name="banner_language_sub">ગુજરાતી, હિન્દી, મરાઠી અને વધુ</string>
+    <string name="banner_pdf_branding_title">A4 PDF પર તમારો લોગો ઉમેરો</string>
+    <string name="banner_pdf_branding_sub">રિપોર્ટ પર એજન્સીનું નામ અને ફોન</string>
 </resources>

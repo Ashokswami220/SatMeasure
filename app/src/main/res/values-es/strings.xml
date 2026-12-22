@@ -392,4 +392,27 @@
     <string name="section_preferences">PREFERENCIAS</string>
     <string name="section_support_legal">SOPORTE Y LEGAL</string>
     <string name="title_support">Soporte</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">Hazte Premium · Plan Mensual</string>
+    <string name="banner_premium_monthly_sub">Sin anuncios, nube ilimitada y PDF HD</string>
+    <string name="banner_premium_yearly_title">Ahorra 36% con Premium Anual</string>
+    <string name="banner_premium_yearly_sub">Más popular · Toca para ver el plan</string>
+    <string name="banner_premium_lifetime_title">Desbloquea Premium de por vida</string>
+    <string name="banner_premium_lifetime_sub">Pago único, funciones Pro para siempre</string>
+    <string name="banner_saved_areas_title">Guarda tus terrenos en la nube</string>
+    <string name="banner_saved_areas_sub">Accede cuando quieras · Abrir guardados</string>
+    <string name="banner_pdf_export_title">Exporta informes PDF A4 en HD</string>
+    <string name="banner_pdf_export_sub">Comparte mapa satelital y medidas</string>
+    <string name="banner_search_text_title">Busca cualquier ciudad o pueblo</string>
+    <string name="banner_search_text_sub">Toca para buscar lugares en el mapa</string>
+    <string name="banner_search_coords_title">Ve a coordenadas GPS exactas</string>
+    <string name="banner_search_coords_sub">Pega Lat, Lng desde Google Maps</string>
+    <string name="banner_map_style_title">Cambia a Satélite, Híbrido o Terreno</string>
+    <string name="banner_map_style_sub">Toca para cambiar estilo de mapa</string>
+    <string name="banner_theme_mode_title">Prueba el modo Claro y Oscuro</string>
+    <string name="banner_theme_mode_sub">Toca para cambiar el tema</string>
+    <string name="banner_language_title">Usa PinPlot en 13 idiomas</string>
+    <string name="banner_language_sub">Español, inglés, portugués y más</string>
+    <string name="banner_pdf_branding_title">Añade tu logo a los PDF A4</string>
+    <string name="banner_pdf_branding_sub">Nombre de empresa y teléfono en informes</string>
 </resources>

@@ -543,26 +543,36 @@ fun MainScreen(
                 }
 
                 // Priority 1: Live Super Admin Remote Announcement (`appConfig/announcement`)
-                LaunchedEffect(remoteAnnouncement, dismissedBannerId, entitlementState.isPro) {
+                val currentLocaleKey = configuration.locales.toLanguageTags()
+                LaunchedEffect(remoteAnnouncement, dismissedBannerId, entitlementState.isPro, currentLocaleKey) {
                     val audience = TopBannerAudience.fromKey(remoteAnnouncement.audience)
                     val matchesAudience = when (audience) {
                         TopBannerAudience.ALL -> true
                         TopBannerAudience.FREE_ONLY -> !entitlementState.isPro
                         TopBannerAudience.PRO_ONLY -> entitlementState.isPro
                     }
+                    val actionType = TopBannerActionType.fromKey(remoteAnnouncement.actionType)
+                    val localizedPair = if (remoteAnnouncement.useLocalizedPresetText) {
+                        TopBannerCatalog.resolveLocalizedText(context, actionType)
+                    } else {
+                        null
+                    }
+                    val displayTitle = localizedPair?.first ?: remoteAnnouncement.title
+                    val displaySubtitle = (localizedPair?.second ?: remoteAnnouncement.subtitle)
+                        .takeIf { it.isNotBlank() }
+
                     val bannerId = remoteAnnouncement.bannerId.ifBlank { remoteAnnouncement.title }
                     if (remoteAnnouncement.active &&
-                        remoteAnnouncement.title.isNotBlank() &&
+                        displayTitle.isNotBlank() &&
                         matchesAudience &&
                         bannerId != dismissedBannerId
                     ) {
-                        val actionType = TopBannerActionType.fromKey(remoteAnnouncement.actionType)
                         val icon = TopBannerIconKey.fromKey(remoteAnnouncement.iconKey).toImageVector()
                         activeRemoteBannerId = bannerId
                         hasShownStarterTopBanner = true
                         GlobalToastManager.showTopBanner(
-                            title = remoteAnnouncement.title,
-                            subtitle = remoteAnnouncement.subtitle.takeIf { it.isNotBlank() },
+                            title = displayTitle,
+                            subtitle = displaySubtitle,
                             icon = icon,
                             onClick = {
                                 mapViewModel.dismissRemoteBanner(bannerId)
@@ -577,16 +587,20 @@ fun MainScreen(
                 }
 
                 // Fallback starter preview when no remote Super Admin banner is active
-                LaunchedEffect(remoteAnnouncement.active) {
+                LaunchedEffect(remoteAnnouncement.active, currentLocaleKey) {
                     if (!hasShownStarterTopBanner && !remoteAnnouncement.active) {
                         delay(1600.milliseconds)
                         if (!remoteAnnouncement.active && !GlobalToastManager.topBannerState.value.isVisible) {
                             val starter = TopBannerCatalog.presetFor(TopBannerActionType.LANGUAGE)
-                            if (starter != null) {
+                            val localized = TopBannerCatalog.resolveLocalizedText(
+                                context,
+                                TopBannerActionType.LANGUAGE
+                            )
+                            if (starter != null && localized != null) {
                                 hasShownStarterTopBanner = true
                                 GlobalToastManager.showTopBanner(
-                                    title = starter.title,
-                                    subtitle = starter.subtitle,
+                                    title = localized.first,
+                                    subtitle = localized.second,
                                     icon = starter.iconKey.toImageVector(),
                                     onClick = { executeTopBannerAction(starter.actionType) }
                                 )

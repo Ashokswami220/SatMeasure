@@ -392,4 +392,27 @@
     <string name="section_preferences">ప్రాధాన్యతలు</string>
     <string name="section_support_legal">మద్దతు &amp; చట్టపరమైన</string>
     <string name="title_support">మద్దతు</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">ప్రీమియం · నెలవారీ ప్లాన్</string>
+    <string name="banner_premium_monthly_sub">యాడ్స్ లేకుండా, అపరిమిత క్లౌడ్ &amp; HD PDF</string>
+    <string name="banner_premium_yearly_title">వార్షిక ప్రీమియంపై 36% ఆదా చేయండి</string>
+    <string name="banner_premium_yearly_sub">అత్యంత ప్రజాదరణ · ప్లాన్ చూడటానికి నొక్కండి</string>
+    <string name="banner_premium_lifetime_title">లైఫ్‌టైమ్ ప్రీమియం ఒకేసారి అన్‌లాక్ చేయండి</string>
+    <string name="banner_premium_lifetime_sub">ఒకేసారి చెల్లించి, ఎప్పటికీ ప్రో పొందండి</string>
+    <string name="banner_saved_areas_title">మీ భూమి ప్లాట్లను క్లౌడ్‌లో సేవ్ చేయండి</string>
+    <string name="banner_saved_areas_sub">ఎప్పుడైనా చూడండి · సేవ్డ్ ఏరియాలు తెరవండి</string>
+    <string name="banner_pdf_export_title">HD A4 PDF రిపోర్టులు ఎక్స్‌పోర్ట్ చేయండి</string>
+    <string name="banner_pdf_export_sub">శాటిలైట్ మ్యాప్ &amp; విస్తీర్ణం షేర్ చేయండి</string>
+    <string name="banner_search_text_title">ఏ గ్రామం లేదా నగరాన్నైనా వేగంగా వెతకండి</string>
+    <string name="banner_search_text_sub">మ్యాప్‌లో ప్రదేశం వెతకడానికి నొక్కండి</string>
+    <string name="banner_search_coords_title">ఖచ్చితమైన GPS కోఆర్డినేట్స్‌కు వెళ్లండి</string>
+    <string name="banner_search_coords_sub">Google Maps నుండి Lat, Lng పేస్ట్ చేయండి</string>
+    <string name="banner_map_style_title">శాటిలైట్, హైబ్రిడ్ &amp; టెరైన్ మార్చండి</string>
+    <string name="banner_map_style_sub">మ్యాప్ స్టైల్ మార్చడానికి నొక్కండి</string>
+    <string name="banner_theme_mode_title">లైట్ &amp; డార్క్ ఫీల్డ్ మోడ్ ప్రయత్నించండి</string>
+    <string name="banner_theme_mode_sub">యాప్ థీమ్ మార్చడానికి నొక్కండి</string>
+    <string name="banner_language_title">13 భాషల్లో PinPlot ఉపయోగించండి</string>
+    <string name="banner_language_sub">తెలుగు, హిందీ, ఇంగ్లీష్ &amp; మరిన్ని</string>
+    <string name="banner_pdf_branding_title">A4 PDF లో మీ లోగో జోడించండి</string>
+    <string name="banner_pdf_branding_sub">రిపోర్టులో మీ పేరు &amp; ఫోన్ నంబర్</string>
 </resources>

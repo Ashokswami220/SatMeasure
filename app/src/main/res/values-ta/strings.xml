@@ -392,4 +392,27 @@
     <string name="section_preferences">விருப்பங்கள்</string>
     <string name="section_support_legal">ஆதரவு &amp; சட்டப்பூர்வம்</string>
     <string name="title_support">ஆதரவு</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">பிரீமியம் · மாதாந்திர திட்டம்</string>
+    <string name="banner_premium_monthly_sub">விளம்பரமில்லை, அளவற்ற கிளவுட் &amp; HD PDF</string>
+    <string name="banner_premium_yearly_title">ஆண்டு பிரீமியத்தில் 36% சேமியுங்கள்</string>
+    <string name="banner_premium_yearly_sub">மிகவும் பிரபலமானது · பார்க்க தட்டவும்</string>
+    <string name="banner_premium_lifetime_title">வாழ்நாள் பிரீமியம் ஒருமுறை திறக்கவும்</string>
+    <string name="banner_premium_lifetime_sub">ஒருமுறை கட்டணம், எப்போதும் Pro</string>
+    <string name="banner_saved_areas_title">உங்கள் நில அளவுகளை கிளவுடில் சேமியுங்கள்</string>
+    <string name="banner_saved_areas_sub">எப்போதும் அணுக · சேமித்தவை திறக்கவும்</string>
+    <string name="banner_pdf_export_title">HD A4 PDF அறிக்கை உருவாக்கவும்</string>
+    <string name="banner_pdf_export_sub">செயற்கைக்கோள் வரைபடம் &amp; அளவு பகிரவும்</string>
+    <string name="banner_search_text_title">எந்த ஊரையும் நகரத்தையும் தேடுங்கள்</string>
+    <string name="banner_search_text_sub">வரைபடத்தில் இடத்தைத் தேட தட்டவும்</string>
+    <string name="banner_search_coords_title">துல்லியமான GPS ஆயங்களுக்குச் செல்லவும்</string>
+    <string name="banner_search_coords_sub">Google Maps Lat, Lng ஒட்டவும்</string>
+    <string name="banner_map_style_title">செயற்கைக்கோள், ஹைப்ரிட் &amp; நிலப்பரப்பு</string>
+    <string name="banner_map_style_sub">வரைபட பாணியை மாற்ற தட்டவும்</string>
+    <string name="banner_theme_mode_title">லைட் &amp; டார்க் ஃபீல்ட் மோட் முயற்சிக்கவும்</string>
+    <string name="banner_theme_mode_sub">தீம் மாற்ற தட்டவும்</string>
+    <string name="banner_language_title">13 மொழிகளில் PinPlot பயன்படுத்தவும்</string>
+    <string name="banner_language_sub">தமிழ், இந்தி, ஆங்கிலம் மற்றும் பல</string>
+    <string name="banner_pdf_branding_title">A4 PDF-இல் உங்கள் லோகோ சேர்க்கவும்</string>
+    <string name="banner_pdf_branding_sub">அறிக்கையில் நிறுவனப் பெயர் &amp; எண்</string>
 </resources>

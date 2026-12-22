@@ -30,6 +30,7 @@ data class RemoteAnnouncementConfig(
     val actionType: String = "CUSTOM",
     val externalUrl: String = "",
     val audience: String = "ALL",
+    val useLocalizedPresetText: Boolean = false,
     val discountEnabled: Boolean = false,
     val discountPlan: String = "",
     val discountPercent: Int = 0,
@@ -64,6 +65,7 @@ class AppConfigRepository @Inject constructor(
                 val actionType = snapshot.getString("actionType")?.trim().orEmpty().ifBlank { "CUSTOM" }
                 val externalUrl = snapshot.getString("externalUrl")?.trim().orEmpty()
                 val audience = snapshot.getString("audience")?.trim().orEmpty().ifBlank { "ALL" }
+                val useLocalizedPresetText = snapshot.getBoolean("useLocalizedPresetText") == true
                 val discountEnabled = snapshot.getBoolean("discountEnabled") == true
                 val discountPlan = snapshot.getString("discountPlan")?.trim().orEmpty()
                 val discountPercent = (snapshot.getLong("discountPercent") ?: 0L).toInt().coerceIn(0, 95)
@@ -82,6 +84,7 @@ class AppConfigRepository @Inject constructor(
                         actionType = actionType,
                         externalUrl = externalUrl,
                         audience = audience,
+                        useLocalizedPresetText = useLocalizedPresetText,
                         discountEnabled = discountEnabled,
                         discountPlan = discountPlan,
                         discountPercent = discountPercent,

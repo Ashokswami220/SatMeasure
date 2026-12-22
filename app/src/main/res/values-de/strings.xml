@@ -392,4 +392,27 @@
     <string name="section_preferences">EINSTELLUNGEN</string>
     <string name="section_support_legal">SUPPORT &amp; RECHTLICHES</string>
     <string name="title_support">Support</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">Hol dir Premium · Monatsplan</string>
+    <string name="banner_premium_monthly_sub">Werbefrei, unbegrenzte Cloud &amp; HD-PDFs</string>
+    <string name="banner_premium_yearly_title">36% sparen mit Jahres-Premium</string>
+    <string name="banner_premium_yearly_sub">Am beliebtesten · Plan ansehen</string>
+    <string name="banner_premium_lifetime_title">Lifetime-Premium einmal freischalten</string>
+    <string name="banner_premium_lifetime_sub">Einmal zahlen, dauerhaft Pro nutzen</string>
+    <string name="banner_saved_areas_title">Flächen sicher in der Cloud speichern</string>
+    <string name="banner_saved_areas_sub">Jederzeit abrufbar · Gespeicherte öffnen</string>
+    <string name="banner_pdf_export_title">HD A4-PDF-Berichte exportieren</string>
+    <string name="banner_pdf_export_sub">Satellitenkarte &amp; Flächenwerte teilen</string>
+    <string name="banner_search_text_title">Jede Stadt oder jedes Dorf finden</string>
+    <string name="banner_search_text_sub">Tippen für Ortssuche auf der Karte</string>
+    <string name="banner_search_coords_title">Zu exakten GPS-Koordinaten springen</string>
+    <string name="banner_search_coords_sub">Lat, Lng aus Google Maps einfügen</string>
+    <string name="banner_map_style_title">Satellit, Hybrid &amp; Gelände wechseln</string>
+    <string name="banner_map_style_sub">Tippen zum Ändern des Kartenstils</string>
+    <string name="banner_theme_mode_title">Hell- &amp; Dunkelmodus ausprobieren</string>
+    <string name="banner_theme_mode_sub">Tippen zum Wechseln des Designs</string>
+    <string name="banner_language_title">PinPlot in 13 Sprachen nutzen</string>
+    <string name="banner_language_sub">Deutsch, Englisch, Französisch &amp; mehr</string>
+    <string name="banner_pdf_branding_title">Eigenes Logo auf A4-PDFs setzen</string>
+    <string name="banner_pdf_branding_sub">Firmenname &amp; Telefon im Bericht</string>
 </resources>

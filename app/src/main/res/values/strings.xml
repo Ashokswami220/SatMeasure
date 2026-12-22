@@ -392,4 +392,27 @@
     <string name="section_preferences">PREFERENCES</string>
     <string name="section_support_legal">SUPPORT &amp; LEGAL</string>
     <string name="title_support">Support</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">Go Premium · Monthly Plan</string>
+    <string name="banner_premium_monthly_sub">Ad-free, unlimited cloud &amp; HD PDFs</string>
+    <string name="banner_premium_yearly_title">Save 36% with Yearly Premium</string>
+    <string name="banner_premium_yearly_sub">Most popular · Tap to view plan</string>
+    <string name="banner_premium_lifetime_title">Unlock Lifetime Premium Once</string>
+    <string name="banner_premium_lifetime_sub">Pay once, own all Pro tools forever</string>
+    <string name="banner_saved_areas_title">Save your land plots on cloud</string>
+    <string name="banner_saved_areas_sub">Access anytime · Tap to open Saved Areas</string>
+    <string name="banner_pdf_export_title">Export HD A4 PDF Reports</string>
+    <string name="banner_pdf_export_sub">Share satellite map &amp; Bigha summary</string>
+    <string name="banner_search_text_title">Find any village or city fast</string>
+    <string name="banner_search_text_sub">Tap to search places on the map</string>
+    <string name="banner_search_coords_title">Jump to exact GPS coordinates</string>
+    <string name="banner_search_coords_sub">Paste Lat, Lng from Google Maps</string>
+    <string name="banner_map_style_title">Switch Satellite, Hybrid &amp; Terrain</string>
+    <string name="banner_map_style_sub">Tap to change your map style</string>
+    <string name="banner_theme_mode_title">Try Light &amp; Dark field mode</string>
+    <string name="banner_theme_mode_sub">Tap to switch app theme</string>
+    <string name="banner_language_title">Use PinPlot in 13 languages</string>
+    <string name="banner_language_sub">Hindi, Marathi, Gujarati &amp; more</string>
+    <string name="banner_pdf_branding_title">Add your logo to A4 PDFs</string>
+    <string name="banner_pdf_branding_sub">Custom agency name &amp; phone on reports</string>
 </resources>

@@ -384,4 +384,27 @@
     <string name="section_preferences">प्राथमिकताएँ</string>
     <string name="section_support_legal">सहायता और कानूनी</string>
     <string name="title_support">सहायता</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">प्रीमियम लें · मासिक प्लान</string>
+    <string name="banner_premium_monthly_sub">बिना विज्ञापन, असीमित क्लाउड और HD PDF</string>
+    <string name="banner_premium_yearly_title">वार्षिक प्रीमियम पर 36% बचाएं</string>
+    <string name="banner_premium_yearly_sub">सबसे लोकप्रिय · प्लान देखने के लिए टैप करें</string>
+    <string name="banner_premium_lifetime_title">लाइफटाइम प्रीमियम एक बार अनलॉक करें</string>
+    <string name="banner_premium_lifetime_sub">एक बार भुगतान करें, हमेशा के लिए प्रो</string>
+    <string name="banner_saved_areas_title">अपनी जमीन के प्लॉट क्लाउड पर सेव करें</string>
+    <string name="banner_saved_areas_sub">कभी भी देखें · सेव्ड एरिया खोलें</string>
+    <string name="banner_pdf_export_title">HD A4 PDF रिपोर्ट एक्सपोर्ट करें</string>
+    <string name="banner_pdf_export_sub">सैटेलाइट मैप और बीघा सारांश शेयर करें</string>
+    <string name="banner_search_text_title">कोई भी गांव या शहर तुरंत खोजें</string>
+    <string name="banner_search_text_sub">मैप पर स्थान खोजने के लिए टैप करें</string>
+    <string name="banner_search_coords_title">सटीक GPS कोऑर्डिनेट्स पर जाएं</string>
+    <string name="banner_search_coords_sub">Google Maps से Lat, Lng पेस्ट करें</string>
+    <string name="banner_map_style_title">सैटेलाइट, हाइब्रिड और टेरेन बदलें</string>
+    <string name="banner_map_style_sub">मैप स्टाइल बदलने के लिए टैप करें</string>
+    <string name="banner_theme_mode_title">लाइट और डार्क फील्ड मोड आजमाएं</string>
+    <string name="banner_theme_mode_sub">ऐप थीम बदलने के लिए टैप करें</string>
+    <string name="banner_language_title">13 भाषाओं में PinPlot चलाएं</string>
+    <string name="banner_language_sub">हिन्दी, मराठी, गुजराती और अन्य</string>
+    <string name="banner_pdf_branding_title">A4 PDF पर अपना लोगो जोड़ें</string>
+    <string name="banner_pdf_branding_sub">रिपोर्ट पर एजेंसी का नाम और फ़ोन</string>
 </resources>

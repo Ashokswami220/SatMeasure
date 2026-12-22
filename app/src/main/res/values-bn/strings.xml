@@ -392,4 +392,27 @@
     <string name="section_preferences">পছন্দসমূহ</string>
     <string name="section_support_legal">সহায়তা ও আইনি</string>
     <string name="title_support">সহায়তা</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">প্রিমিয়াম নিন · মাসিক প্ল্যান</string>
+    <string name="banner_premium_monthly_sub">বিজ্ঞাপন-মুক্ত, আনলিমিটেড ক্লাউড ও HD PDF</string>
+    <string name="banner_premium_yearly_title">বার্ষিক প্রিমিয়ামে ৩৬% সাশ্রয় করুন</string>
+    <string name="banner_premium_yearly_sub">সবচেয়ে জনপ্রিয় · প্ল্যান দেখতে ট্যাপ করুন</string>
+    <string name="banner_premium_lifetime_title">একবারে লাইফটাইম প্রিমিয়াম আনলক করুন</string>
+    <string name="banner_premium_lifetime_sub">একবার পেমেন্ট, চিরকাল প্রো সুবিধা</string>
+    <string name="banner_saved_areas_title">ক্লাউডে আপনার জমির প্লট সেভ করুন</string>
+    <string name="banner_saved_areas_sub">যেকোনো সময় দেখুন · সেভড এরিয়া খুলুন</string>
+    <string name="banner_pdf_export_title">HD A4 PDF রিপোর্ট এক্সপোর্ট করুন</string>
+    <string name="banner_pdf_export_sub">স্যাটেলাইট ম্যাপ ও বিঘা হিসাব শেয়ার করুন</string>
+    <string name="banner_search_text_title">যেকোনো গ্রাম বা শহর দ্রুত খুঁজুন</string>
+    <string name="banner_search_text_sub">ম্যাপে জায়গা খুঁজতে ট্যাপ করুন</string>
+    <string name="banner_search_coords_title">সঠিক GPS কোঅর্ডিনেটে যান</string>
+    <string name="banner_search_coords_sub">Google Maps থেকে Lat, Lng পেস্ট করুন</string>
+    <string name="banner_map_style_title">স্যাটেলাইট, হাইব্রিড ও টেরেইন বদলান</string>
+    <string name="banner_map_style_sub">ম্যাপ স্টাইল বদলাতে ট্যাপ করুন</string>
+    <string name="banner_theme_mode_title">লাইট ও ডার্ক ফিল্ড মোড ব্যবহার করুন</string>
+    <string name="banner_theme_mode_sub">অ্যাপ থিম বদলাতে ট্যাপ করুন</string>
+    <string name="banner_language_title">১৩টি ভাষায় PinPlot ব্যবহার করুন</string>
+    <string name="banner_language_sub">বাংলা, হিন্দি, ইংরেজি ও আরও অনেক</string>
+    <string name="banner_pdf_branding_title">A4 PDF-এ আপনার লোগো যোগ করুন</string>
+    <string name="banner_pdf_branding_sub">রিপোর্টে আপনার নাম ও ফোন নম্বর</string>
 </resources>

@@ -392,4 +392,27 @@
     <string name="section_preferences">PREFERÊNCIAS</string>
     <string name="section_support_legal">SUPORTE E LEGAL</string>
     <string name="title_support">Suporte</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">Seja Premium · Plano Mensal</string>
+    <string name="banner_premium_monthly_sub">Sem anúncios, nuvem ilimitada e PDF HD</string>
+    <string name="banner_premium_yearly_title">Economize 36% no Premium Anual</string>
+    <string name="banner_premium_yearly_sub">Mais popular · Toque para ver o plano</string>
+    <string name="banner_premium_lifetime_title">Desbloqueie Premium Vitalício</string>
+    <string name="banner_premium_lifetime_sub">Pague uma vez, recursos Pro para sempre</string>
+    <string name="banner_saved_areas_title">Salve seus terrenos na nuvem</string>
+    <string name="banner_saved_areas_sub">Acesse sempre · Abrir áreas salvas</string>
+    <string name="banner_pdf_export_title">Exporte relatórios PDF A4 em HD</string>
+    <string name="banner_pdf_export_sub">Compartilhe mapa satélite e medidas</string>
+    <string name="banner_search_text_title">Encontre qualquer cidade ou local</string>
+    <string name="banner_search_text_sub">Toque para buscar no mapa</string>
+    <string name="banner_search_coords_title">Vá para coordenadas GPS exatas</string>
+    <string name="banner_search_coords_sub">Cole Lat, Lng do Google Maps</string>
+    <string name="banner_map_style_title">Alterne Satélite, Híbrido e Terreno</string>
+    <string name="banner_map_style_sub">Toque para mudar estilo do mapa</string>
+    <string name="banner_theme_mode_title">Experimente modo Claro e Escuro</string>
+    <string name="banner_theme_mode_sub">Toque para trocar o tema</string>
+    <string name="banner_language_title">Use PinPlot em 13 idiomas</string>
+    <string name="banner_language_sub">Português, espanhol, inglês e mais</string>
+    <string name="banner_pdf_branding_title">Adicione seu logo aos PDFs A4</string>
+    <string name="banner_pdf_branding_sub">Nome da empresa e telefone nos relatórios</string>
 </resources>

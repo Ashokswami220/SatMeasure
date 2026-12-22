@@ -392,4 +392,27 @@
     <string name="section_preferences">PRÉFÉRENCES</string>
     <string name="section_support_legal">ASSISTANCE ET MENTIONS LÉGALES</string>
     <string name="title_support">Assistance</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">Passez Premium · Offre Mensuelle</string>
+    <string name="banner_premium_monthly_sub">Sans pub, cloud illimité et PDF HD</string>
+    <string name="banner_premium_yearly_title">Économisez 36% avec Premium Annuel</string>
+    <string name="banner_premium_yearly_sub">Le plus populaire · Voir l\'offre</string>
+    <string name="banner_premium_lifetime_title">Débloquez Premium à vie</string>
+    <string name="banner_premium_lifetime_sub">Paiement unique, outils Pro à vie</string>
+    <string name="banner_saved_areas_title">Sauvegardez vos parcelles sur le cloud</string>
+    <string name="banner_saved_areas_sub">Accès partout · Ouvrir les parcelles</string>
+    <string name="banner_pdf_export_title">Exportez des rapports PDF A4 HD</string>
+    <string name="banner_pdf_export_sub">Partagez carte satellite et surface</string>
+    <string name="banner_search_text_title">Trouvez une ville ou un village</string>
+    <string name="banner_search_text_sub">Touchez pour rechercher sur la carte</string>
+    <string name="banner_search_coords_title">Aller à des coordonnées GPS exactes</string>
+    <string name="banner_search_coords_sub">Collez Lat, Lng depuis Google Maps</string>
+    <string name="banner_map_style_title">Changez Satellite, Hybride et Relief</string>
+    <string name="banner_map_style_sub">Touchez pour changer le style</string>
+    <string name="banner_theme_mode_title">Essayez les modes Clair et Sombre</string>
+    <string name="banner_theme_mode_sub">Touchez pour changer le thème</string>
+    <string name="banner_language_title">Utilisez PinPlot en 13 langues</string>
+    <string name="banner_language_sub">Français, anglais, espagnol et plus</string>
+    <string name="banner_pdf_branding_title">Ajoutez votre logo aux PDF A4</string>
+    <string name="banner_pdf_branding_sub">Nom d\'agence et téléphone sur rapports</string>
 </resources>

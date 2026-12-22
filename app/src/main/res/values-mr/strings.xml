@@ -391,4 +391,27 @@
     <string name="section_preferences">प्राधान्ये</string>
     <string name="section_support_legal">मदत व कायदेशीर</string>
     <string name="title_support">मदत</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">प्रीमियम घ्या · मासिक प्लॅन</string>
+    <string name="banner_premium_monthly_sub">जाहिरात-मुक्त, अमर्याद क्लाउड आणि HD PDF</string>
+    <string name="banner_premium_yearly_title">वार्षिक प्रीमियमवर 36% वाचवा</string>
+    <string name="banner_premium_yearly_sub">सर्वाधिक लोकप्रिय · प्लॅन पाहण्यासाठी टॅप करा</string>
+    <string name="banner_premium_lifetime_title">लाइफटाइम प्रीमियम एकदाच अनलॉक करा</string>
+    <string name="banner_premium_lifetime_sub">एकदाच भरा, कायमचे प्रो वापरा</string>
+    <string name="banner_saved_areas_title">तुमचे प्लॉट क्लाउडवर सेव्ह करा</string>
+    <string name="banner_saved_areas_sub">कधीही पहा · सेव्ह्ड एरिया उघडा</string>
+    <string name="banner_pdf_export_title">HD A4 PDF रिपोर्ट एक्सपोर्ट करा</string>
+    <string name="banner_pdf_export_sub">सॅटेलाइट मॅप आणि मोजमाप शेअर करा</string>
+    <string name="banner_search_text_title">कोणतेही गाव किंवा शहर पटकन शोधा</string>
+    <string name="banner_search_text_sub">मॅपवर ठिकाण शोधण्यासाठी टॅप करा</string>
+    <string name="banner_search_coords_title">अचूक GPS कोऑर्डिनेट्सवर जा</string>
+    <string name="banner_search_coords_sub">Google Maps मधून Lat, Lng पेस्ट करा</string>
+    <string name="banner_map_style_title">सॅटेलाइट, हायब्रिड आणि टेरेन बदला</string>
+    <string name="banner_map_style_sub">मॅप स्टाइल बदलण्यासाठी टॅप करा</string>
+    <string name="banner_theme_mode_title">लाइट आणि डार्क फील्ड मोड वापरा</string>
+    <string name="banner_theme_mode_sub">अ‍ॅप थीम बदलण्यासाठी टॅप करा</string>
+    <string name="banner_language_title">13 भाषांमध्ये PinPlot वापरा</string>
+    <string name="banner_language_sub">मराठी, हिंदी, गुजराती आणि इतर</string>
+    <string name="banner_pdf_branding_title">A4 PDF वर तुमचा लोगो जोडा</string>
+    <string name="banner_pdf_branding_sub">रिपोर्टवर एजन्सीचे नाव आणि फोन</string>
 </resources>

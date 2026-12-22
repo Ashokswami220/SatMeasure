@@ -1,5 +1,7 @@
 package com.pixxelight.satmeasure.utils
 
+import android.content.Context
+import androidx.annotation.StringRes
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.AutoAwesome
 import androidx.compose.material.icons.rounded.Badge
@@ -16,6 +18,7 @@ import androidx.compose.material.icons.rounded.Search
 import androidx.compose.material.icons.rounded.Translate
 import androidx.compose.material.icons.rounded.WorkspacePremium
 import androidx.compose.ui.graphics.vector.ImageVector
+import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.ui.paywall.PaywallPlanOption
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.StateFlow
@@ -154,96 +157,96 @@ object PendingDeepOpenBus {
 
 data class LocalTopBannerPreset(
     val id: String,
-    val title: String,
-    val subtitle: String,
+    @param:StringRes val titleRes: Int,
+    @param:StringRes val subtitleRes: Int,
     val iconKey: TopBannerIconKey,
     val actionType: TopBannerActionType,
     val audience: TopBannerAudience = TopBannerAudience.ALL
 )
 
 /**
- * Complete catalog of built-in local Upper Toast notifications.
+ * Complete catalog of built-in local Upper Toast notifications across all 13 app languages.
  * Every preset can be triggered locally (auto-scheduler) or launched remotely via Super Admin.
  */
 object TopBannerCatalog {
     val allLocalPresets: List<LocalTopBannerPreset> = listOf(
         LocalTopBannerPreset(
             id = "local_premium_monthly",
-            title = "Go Premium · Monthly Plan",
-            subtitle = "Ad-free, unlimited cloud & HD PDFs",
+            titleRes = R.string.banner_premium_monthly_title,
+            subtitleRes = R.string.banner_premium_monthly_sub,
             iconKey = TopBannerIconKey.PREMIUM,
             actionType = TopBannerActionType.PREMIUM_MONTHLY,
             audience = TopBannerAudience.FREE_ONLY
         ),
         LocalTopBannerPreset(
             id = "local_premium_yearly",
-            title = "Save 36% with Yearly Premium",
-            subtitle = "Most popular · Tap to view plan",
+            titleRes = R.string.banner_premium_yearly_title,
+            subtitleRes = R.string.banner_premium_yearly_sub,
             iconKey = TopBannerIconKey.PREMIUM,
             actionType = TopBannerActionType.PREMIUM_YEARLY,
             audience = TopBannerAudience.FREE_ONLY
         ),
         LocalTopBannerPreset(
             id = "local_premium_lifetime",
-            title = "Unlock Lifetime Premium Once",
-            subtitle = "Pay once, own all Pro tools forever",
+            titleRes = R.string.banner_premium_lifetime_title,
+            subtitleRes = R.string.banner_premium_lifetime_sub,
             iconKey = TopBannerIconKey.SPARKLES,
             actionType = TopBannerActionType.PREMIUM_LIFETIME,
             audience = TopBannerAudience.FREE_ONLY
         ),
         LocalTopBannerPreset(
             id = "local_saved_areas",
-            title = "Save your land plots on cloud",
-            subtitle = "Access anytime · Tap to open Saved Areas",
+            titleRes = R.string.banner_saved_areas_title,
+            subtitleRes = R.string.banner_saved_areas_sub,
             iconKey = TopBannerIconKey.CLOUD,
             actionType = TopBannerActionType.SAVED_AREAS
         ),
         LocalTopBannerPreset(
             id = "local_pdf_export",
-            title = "Export HD A4 PDF Reports",
-            subtitle = "Share satellite map & Bigha summary",
+            titleRes = R.string.banner_pdf_export_title,
+            subtitleRes = R.string.banner_pdf_export_sub,
             iconKey = TopBannerIconKey.PDF,
             actionType = TopBannerActionType.PDF_EXPORT
         ),
         LocalTopBannerPreset(
             id = "local_search_text",
-            title = "Find any village or city fast",
-            subtitle = "Tap to search places on the map",
+            titleRes = R.string.banner_search_text_title,
+            subtitleRes = R.string.banner_search_text_sub,
             iconKey = TopBannerIconKey.SEARCH,
             actionType = TopBannerActionType.SEARCH_TEXT
         ),
         LocalTopBannerPreset(
             id = "local_search_coordinates",
-            title = "Jump to exact GPS coordinates",
-            subtitle = "Paste Lat, Lng from Google Maps",
+            titleRes = R.string.banner_search_coords_title,
+            subtitleRes = R.string.banner_search_coords_sub,
             iconKey = TopBannerIconKey.COORDINATES,
             actionType = TopBannerActionType.SEARCH_COORDINATES
         ),
         LocalTopBannerPreset(
             id = "local_map_style",
-            title = "Switch Satellite, Hybrid & Terrain",
-            subtitle = "Tap to change your map style",
+            titleRes = R.string.banner_map_style_title,
+            subtitleRes = R.string.banner_map_style_sub,
             iconKey = TopBannerIconKey.MAP_STYLE,
             actionType = TopBannerActionType.MAP_STYLE
         ),
         LocalTopBannerPreset(
             id = "local_theme_mode",
-            title = "Try Light & Dark field mode",
-            subtitle = "Tap to switch app theme",
+            titleRes = R.string.banner_theme_mode_title,
+            subtitleRes = R.string.banner_theme_mode_sub,
             iconKey = TopBannerIconKey.THEME,
             actionType = TopBannerActionType.THEME_MODE
         ),
         LocalTopBannerPreset(
             id = "local_language",
-            title = "Use PinPlot in 13 languages",
-            subtitle = "Hindi, Marathi, Gujarati & more",
+            titleRes = R.string.banner_language_title,
+            subtitleRes = R.string.banner_language_sub,
             iconKey = TopBannerIconKey.LANGUAGE,
             actionType = TopBannerActionType.LANGUAGE
         ),
         LocalTopBannerPreset(
             id = "local_pdf_branding",
-            title = "Add your logo to A4 PDFs",
-            subtitle = "Custom agency name & phone on reports",
+            titleRes = R.string.banner_pdf_branding_title,
+            subtitleRes = R.string.banner_pdf_branding_sub,
             iconKey = TopBannerIconKey.BRANDING,
             actionType = TopBannerActionType.PDF_BRANDING
         )
@@ -251,4 +254,12 @@ object TopBannerCatalog {
 
     fun presetFor(actionType: TopBannerActionType): LocalTopBannerPreset? =
         allLocalPresets.firstOrNull { it.actionType == actionType }
+
+    fun resolveLocalizedText(
+        context: Context,
+        actionType: TopBannerActionType
+    ): Pair<String, String>? {
+        val preset = presetFor(actionType) ?: return null
+        return context.getString(preset.titleRes) to context.getString(preset.subtitleRes)
+    }
 }

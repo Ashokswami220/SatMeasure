@@ -391,4 +391,27 @@
     <string name="section_preferences">ਤਰਜੀਹਾਂ</string>
     <string name="section_support_legal">ਸਹਾਇਤਾ ਅਤੇ ਕਾਨੂੰਨੀ</string>
     <string name="title_support">ਸਹਾਇਤਾ</string>
+    <!-- Upper Toast Localized Presets -->
+    <string name="banner_premium_monthly_title">ਪ੍ਰੀਮੀਅਮ ਲਓ · ਮਹੀਨਾਵਾਰ ਪਲਾਨ</string>
+    <string name="banner_premium_monthly_sub">ਬਿਨਾਂ ਵਿਗਿਆਪਨ, ਅਸੀਮਿਤ ਕਲਾਉਡ ਅਤੇ HD PDF</string>
+    <string name="banner_premium_yearly_title">ਸਾਲਾਨਾ ਪ੍ਰੀਮੀਅਮ ਤੇ 36% ਬਚਾਓ</string>
+    <string name="banner_premium_yearly_sub">ਸਭ ਤੋਂ ਲੋਕਪ੍ਰਿਯ · ਪਲਾਨ ਦੇਖਣ ਲਈ ਟੈਪ ਕਰੋ</string>
+    <string name="banner_premium_lifetime_title">ਲਾਈਫਟਾਈਮ ਪ੍ਰੀਮੀਅਮ ਇੱਕ ਵਾਰ ਅਨਲਾਕ ਕਰੋ</string>
+    <string name="banner_premium_lifetime_sub">ਇੱਕ ਵਾਰ ਭੁਗਤਾਨ, ਹਮੇਸ਼ਾ ਲਈ ਪ੍ਰੋ</string>
+    <string name="banner_saved_areas_title">ਆਪਣੇ ਪਲਾਟ ਕਲਾਉਡ ਤੇ ਸੇਵ ਕਰੋ</string>
+    <string name="banner_saved_areas_sub">ਕਦੇ ਵੀ ਦੇਖੋ · ਸੇਵਡ ਏਰੀਆ ਖੋਲ੍ਹੋ</string>
+    <string name="banner_pdf_export_title">HD A4 PDF ਰਿਪੋਰਟ ਐਕਸਪੋਰਟ ਕਰੋ</string>
+    <string name="banner_pdf_export_sub">ਸੈਟੇਲਾਈਟ ਮੈਪ ਅਤੇ ਖੇਤਰਫਲ ਸ਼ੇਅਰ ਕਰੋ</string>
+    <string name="banner_search_text_title">ਕੋਈ ਵੀ ਪਿੰਡ ਜਾਂ ਸ਼ਹਿਰ ਜਲਦੀ ਲੱਭੋ</string>
+    <string name="banner_search_text_sub">ਮੈਪ ਤੇ ਥਾਂ ਲੱਭਣ ਲਈ ਟੈਪ ਕਰੋ</string>
+    <string name="banner_search_coords_title">ਸਹੀ GPS ਕੋਆਰਡੀਨੇਟਸ ਤੇ ਜਾਓ</string>
+    <string name="banner_search_coords_sub">Google Maps ਤੋਂ Lat, Lng ਪੇਸਟ ਕਰੋ</string>
+    <string name="banner_map_style_title">ਸੈਟੇਲਾਈਟ, ਹਾਈਬ੍ਰਿਡ ਅਤੇ ਟੈਰੇਨ ਬਦਲੋ</string>
+    <string name="banner_map_style_sub">ਮੈਪ ਸਟਾਈਲ ਬਦਲਣ ਲਈ ਟੈਪ ਕਰੋ</string>
+    <string name="banner_theme_mode_title">ਲਾਈਟ ਅਤੇ ਡਾਰਕ ਫੀਲਡ ਮੋਡ ਵਰਤੋ</string>
+    <string name="banner_theme_mode_sub">ਐਪ ਥੀਮ ਬਦਲਣ ਲਈ ਟੈਪ ਕਰੋ</string>
+    <string name="banner_language_title">13 ਭਾਸ਼ਾਵਾਂ ਵਿੱਚ PinPlot ਵਰਤੋ</string>
+    <string name="banner_language_sub">ਪੰਜਾਬੀ, ਹਿੰਦੀ, ਅੰਗਰੇਜ਼ੀ ਅਤੇ ਹੋਰ</string>
+    <string name="banner_pdf_branding_title">A4 PDF ਤੇ ਆਪਣਾ ਲੋਗੋ ਲਗਾਓ</string>
+    <string name="banner_pdf_branding_sub">ਰਿਪੋਰਟ ਤੇ ਏਜੰਸੀ ਦਾ ਨਾਮ ਅਤੇ ਫ਼ੋਨ</string>
 </resources>
