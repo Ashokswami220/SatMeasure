@@ -97,6 +97,7 @@
     <string name="label_perimeter">પરિમિતિ</string>
     <string name="label_bigha">વીઘા</string>
     <string name="label_other_local_units">અન્ય સ્થાનિક એકમો</string>
+    <string name="label_global_units">વૈશ્વિક એકમો</string>
     <string name="unit_meters">મીટર</string>
     <string name="unit_kilometers">કિલોમીટર</string>
     <string name="unit_feet">ફૂટ</string>

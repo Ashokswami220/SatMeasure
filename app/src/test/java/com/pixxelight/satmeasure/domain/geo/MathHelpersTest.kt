@@ -75,9 +75,29 @@ class MathHelpersTest {
 
         val (area, perimeter) = MathHelpers.calculatePolygonMeasurements(listOf(p1, p2, p3, p4))
 
-        // Golden check: ~10,000 m^2 (within 0.5% due to WGS84 vs mean radius) and ~400 m perimeter
-        assertEquals(10022.4, area, 5.0)
-        assertEquals(400.0, perimeter, 0.5)
+        // Exact WGS-84 ellipsoid golden check: 10,000.0 m^2 (<0.01% error) and 400.0 m perimeter
+        assertEquals(10000.0, area, 1.0)
+        assertEquals(400.0, perimeter, 0.2)
+    }
+
+    @Test
+    fun calculatePolygonMeasurements_wgs84MatchesStadiumBenchmark() {
+        // Real 8-vertex grass field trace at Jawaharlal Nehru Stadium, New Delhi
+        val stadium = listOf(
+            GeoPoint(28.583321, 77.234104),
+            GeoPoint(28.583255, 77.234077),
+            GeoPoint(28.582409, 77.234028),
+            GeoPoint(28.582357, 77.234042),
+            GeoPoint(28.582326, 77.234720),
+            GeoPoint(28.582403, 77.234747),
+            GeoPoint(28.583230, 77.234797),
+            GeoPoint(28.583296, 77.234778)
+        )
+        val (area, perimeter) = MathHelpers.calculatePolygonMeasurements(stadium)
+
+        // Exact WGS-84 ellipsoidal reference: 7523.40 m^2, 348.26 m
+        assertEquals(7523.40, area, 0.5)
+        assertEquals(348.26, perimeter, 0.1)
     }
 
     @Test

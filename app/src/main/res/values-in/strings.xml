@@ -98,6 +98,7 @@
     <string name="label_perimeter">Keliling</string>
     <string name="label_bigha">Bigha</string>
     <string name="label_other_local_units">Satuan lokal lainnya</string>
+    <string name="label_global_units">Satuan global</string>
     <string name="unit_meters">Meter</string>
     <string name="unit_kilometers">Kilometer</string>
     <string name="unit_feet">Kaki</string>

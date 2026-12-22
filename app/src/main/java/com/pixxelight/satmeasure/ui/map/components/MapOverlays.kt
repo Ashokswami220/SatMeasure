@@ -105,7 +105,10 @@ fun PinsMapOverlay(
         }
     }
 
+    // Never render a duplicate marker on top of an earlier pin (e.g. legacy saved closed loops where last == first)
+    val seenPositions = mutableSetOf<LatLng>()
     latLngPoints.forEachIndexed { index, latLng ->
+        if (!seenPositions.add(latLng)) return@forEachIndexed
         val pinNumber = index + 1
         key("pin-$pinNumber") {
             val icon = pinIconCache.getOrPut(pinNumber) {

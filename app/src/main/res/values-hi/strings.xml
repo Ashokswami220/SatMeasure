@@ -98,6 +98,7 @@
     <string name="label_perimeter">परिधि</string>
     <string name="label_bigha">बीघा</string>
     <string name="label_other_local_units">अन्य स्थानीय इकाइयाँ</string>
+    <string name="label_global_units">वैश्विक इकाइयाँ</string>
     <string name="unit_meters">मीटर</string>
     <string name="unit_kilometers">किलोमीटर</string>
     <string name="unit_feet">फीट</string>

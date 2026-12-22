@@ -98,6 +98,7 @@
     <string name="label_perimeter">சுற்றளவு</string>
     <string name="label_bigha">பிகா</string>
     <string name="label_other_local_units">பிற உள்ளூர் அலகுகள்</string>
+    <string name="label_global_units">உலகளாவிய அலகுகள்</string>
     <string name="unit_meters">மீட்டர்</string>
     <string name="unit_kilometers">கிலோமீட்டர்</string>
     <string name="unit_feet">அடி</string>

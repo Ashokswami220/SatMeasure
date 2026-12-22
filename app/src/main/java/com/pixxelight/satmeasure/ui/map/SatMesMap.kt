@@ -783,8 +783,14 @@ fun SatMapComponent(
                     },
                     connectTargetIndex = connectTargetIndex,
                     onConnect = {
-                        connectTargetPoint?.let { pt ->
-                            viewModel.onAction(MapAction.AddPinPoint(pt))
+                        if (connectTargetIndex == 1) {
+                            // Close the polygon cleanly back to Pin 1 without dropping a duplicate pin over Pin 1
+                            viewModel.onAction(MapAction.SetCompletedMode(CalcMode.PINS))
+                            viewModel.onAction(MapAction.SetActiveMode(null))
+                        } else {
+                            connectTargetPoint?.let { pt ->
+                                viewModel.onAction(MapAction.AddPinPoint(pt))
+                            }
                         }
                     },
                     onBackRequest = handleBackRequest,

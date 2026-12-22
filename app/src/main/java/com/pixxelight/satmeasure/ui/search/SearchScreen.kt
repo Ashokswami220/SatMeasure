@@ -6,12 +6,6 @@ import android.content.Intent
 import androidx.compose.material.icons.filled.ErrorOutline
 import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.activity.compose.BackHandler
-import androidx.compose.animation.AnimatedVisibility
-import androidx.compose.animation.animateContentSize
-import androidx.compose.animation.expandVertically
-import androidx.compose.animation.fadeIn
-import androidx.compose.animation.fadeOut
-import androidx.compose.animation.shrinkVertically
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -81,10 +75,8 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.focus.FocusRequester
 import androidx.compose.ui.focus.focusRequester
-import androidx.compose.ui.focus.onFocusChanged
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.platform.LocalContext
-import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -221,23 +213,15 @@ fun SearchScreen(
                         .padding(bottom = 12.dp)
                 )
             } else {
-                // Idle layout: Recent Searches (up to 3 + "More >" if > 3) followed closely by Coordinate Card
+                // Idle layout: Recent Searches (up to 3 + "More >" if > 3) followed closely by Coordinate Card.
+                // Let Scaffold's IME insets + native BringIntoView glide the focused field cleanly with zero bounce.
                 val idleScrollState = rememberScrollState()
-                var isCoordinateFocused by remember { mutableStateOf(false) }
-                val imeBottomPx = WindowInsets.ime.getBottom(LocalDensity.current)
-
-                LaunchedEffect(isCoordinateFocused, idleScrollState.maxValue) {
-                    if (isCoordinateFocused && imeBottomPx > 0) {
-                        idleScrollState.scrollTo(idleScrollState.maxValue)
-                    }
-                }
 
                 Column(
                     modifier = Modifier
                         .fillMaxWidth()
                         .weight(1f)
                         .verticalScroll(idleScrollState)
-                        .animateContentSize()
                 ) {
                     if (uiState.searchHistory.isNotEmpty()) {
                         RecentSearchesSection(
@@ -255,30 +239,23 @@ fun SearchScreen(
                     }
 
                     val coordinatesSubtitle = stringResource(id = R.string.label_coordinates)
-                    AnimatedVisibility(
-                        visible = !isHistoryExpanded,
-                        enter = fadeIn() + expandVertically(),
-                        exit = fadeOut() + shrinkVertically()
-                    ) {
-                        CompactCoordinateSearchCard(
-                            coordinateInput = uiState.coordinateInput,
-                            onCoordinateInputChange = searchViewModel::onCoordinateInputChange,
-                            onFieldFocusChange = { isCoordinateFocused = it },
-                            focusRequester = coordinateFocusRequester,
-                            nativeSearchBarColor = nativeSearchBarColor,
-                            context = context,
-                            onHowToClick = onHowToClick,
-                            onCoordinateSearch = { lat, lng ->
-                                searchViewModel.onCoordinateSubmitted(
-                                    lat = lat,
-                                    lng = lng,
-                                    coordinatesSubtitle = coordinatesSubtitle,
-                                    onPlaceResolved = onPlaceSelected
-                                )
-                            },
-                            modifier = Modifier.padding(bottom = 16.dp)
-                        )
-                    }
+                    CompactCoordinateSearchCard(
+                        coordinateInput = uiState.coordinateInput,
+                        onCoordinateInputChange = searchViewModel::onCoordinateInputChange,
+                        focusRequester = coordinateFocusRequester,
+                        nativeSearchBarColor = nativeSearchBarColor,
+                        context = context,
+                        onHowToClick = onHowToClick,
+                        onCoordinateSearch = { lat, lng ->
+                            searchViewModel.onCoordinateSubmitted(
+                                lat = lat,
+                                lng = lng,
+                                coordinatesSubtitle = coordinatesSubtitle,
+                                onPlaceResolved = onPlaceSelected
+                            )
+                        },
+                        modifier = Modifier.padding(bottom = 16.dp)
+                    )
                 }
             }
         }
@@ -657,7 +634,6 @@ private fun SearchHistoryRow(
 private fun CompactCoordinateSearchCard(
     coordinateInput: String,
     onCoordinateInputChange: (String) -> Unit,
-    onFieldFocusChange: (Boolean) -> Unit,
     focusRequester: FocusRequester,
     nativeSearchBarColor: Color,
     context: Context,
@@ -757,8 +733,7 @@ private fun CompactCoordinateSearchCard(
                 ),
                 modifier = Modifier
                     .fillMaxWidth()
-                    .focusRequester(focusRequester)
-                    .onFocusChanged { onFieldFocusChange(it.isFocused) },
+                    .focusRequester(focusRequester),
                 shape = RoundedCornerShape(12.dp),
                 singleLine = true,
                 trailingIcon = {

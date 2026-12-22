@@ -97,6 +97,7 @@
     <string name="label_perimeter">ਘੇਰਾ</string>
     <string name="label_bigha">ਬੀਘਾ</string>
     <string name="label_other_local_units">ਹੋਰ ਸਥਾਨਕ ਇਕਾਈਆਂ</string>
+    <string name="label_global_units">ਗਲੋਬਲ ਇਕਾਈਆਂ</string>
     <string name="unit_meters">ਮੀਟਰ</string>
     <string name="unit_kilometers">ਕਿਲੋਮੀਟਰ</string>
     <string name="unit_feet">ਫੁੱਟ</string>

@@ -98,6 +98,7 @@
     <string name="label_perimeter">পরিসীমা</string>
     <string name="label_bigha">বিঘা</string>
     <string name="label_other_local_units">অন্যান্য স্থানীয় একক</string>
+    <string name="label_global_units">বৈশ্বিক একক</string>
     <string name="unit_meters">মিটার</string>
     <string name="unit_kilometers">কিলোমিটার</string>
     <string name="unit_feet">ফুট</string>

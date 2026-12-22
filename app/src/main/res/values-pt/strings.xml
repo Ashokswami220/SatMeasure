@@ -98,6 +98,7 @@
     <string name="label_perimeter">Perímetro</string>
     <string name="label_bigha">Bigha</string>
     <string name="label_other_local_units">Outras unidades locais</string>
+    <string name="label_global_units">Unidades globais</string>
     <string name="unit_meters">Metros</string>
     <string name="unit_kilometers">Quilômetros</string>
     <string name="unit_feet">Pés</string>

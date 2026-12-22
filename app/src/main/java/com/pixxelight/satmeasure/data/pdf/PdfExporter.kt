@@ -199,6 +199,13 @@ class PdfExporter {
         val appName = context.getString(R.string.app_name)
         val document = PdfDocument()
 
+        // Strip redundant closing vertex (when last == first) so PDF shows only unique corners
+        val uniquePoints = if (points.size >= 4 && points.first() == points.last()) {
+            points.dropLast(1)
+        } else {
+            points
+        }
+
         val now = Date()
         val dateStr = SimpleDateFormat("dd MMM yyyy", Locale.getDefault()).format(now)
         val timeStr = SimpleDateFormat("hh:mm a", Locale.getDefault()).format(now)
@@ -314,15 +321,15 @@ class PdfExporter {
             )
 
             // Crisp floating coordinate pill in top-left corner of satellite photo
-            if (points.isNotEmpty()) {
-                val avgLat = points.map { it.lat }.average()
-                val avgLng = points.map { it.lng }.average()
+            if (uniquePoints.isNotEmpty()) {
+                val avgLat = uniquePoints.map { it.lat }.average()
+                val avgLng = uniquePoints.map { it.lng }.average()
                 val coordText = String.format(
                     Locale.US,
                     "%.5f° N, %.5f° E  •  %d pts",
                     avgLat,
                     avgLng,
-                    points.size
+                    uniquePoints.size
                 )
                 val pillTextPaint = Paint(Paint.ANTI_ALIAS_FLAG).apply {
                     color = COLOR_INK
@@ -519,9 +526,9 @@ class PdfExporter {
         fun drawTwoColumnGridTable(title: String, rows: List<Pair<String, String>>) {
             if (rows.isEmpty()) return
             val paired = rows.chunked(2)
-            val headerH = 26f
-            val rowH = 22f
-            ensureSpace(headerH + rowH * minOf(paired.size, 2) + 16f)
+            val headerH = 24f
+            val rowH = 19.5f
+            ensureSpace(headerH + rowH * minOf(paired.size, 2) + 12f)
 
             fun drawHeaderBand() {
                 val hRect = RectF(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + headerH)
@@ -581,18 +588,18 @@ class PdfExporter {
                 canvas.drawLine(MARGIN_X, currentY + rowH, MARGIN_X + CONTENT_WIDTH, currentY + rowH, linePaint)
                 currentY += rowH
             }
-            currentY += 16f
+            currentY += 11f
         }
 
         drawTwoColumnGridTable(context.getString(R.string.tab_bigha), formatAreaRows(bighaUnits))
         drawTwoColumnGridTable(context.getString(R.string.tab_local_units), formatAreaRows(localUnits))
 
         // Boundary Coordinates Section (2-column pill-badged grid)
-        if (options.includeCoordinates && points.isNotEmpty()) {
-            val headerH = 26f
-            val rowH = 21f
-            val paired = points.chunked(2)
-            ensureSpace(headerH + rowH * minOf(paired.size, 2) + 14f)
+        if (options.includeCoordinates && uniquePoints.isNotEmpty()) {
+            val headerH = 24f
+            val rowH = 19.5f
+            val paired = uniquePoints.chunked(2)
+            ensureSpace(headerH + rowH * minOf(paired.size, 2) + 12f)
 
             fun drawCoordHeader() {
                 val hRect = RectF(MARGIN_X, currentY, MARGIN_X + CONTENT_WIDTH, currentY + headerH)
@@ -611,9 +618,9 @@ class PdfExporter {
                     isFakeBoldText = true
                 }
                 canvas.drawText(
-                    "BOUNDARY COORDINATES (${points.size} VERTICES)",
+                    "BOUNDARY COORDINATES (${uniquePoints.size} VERTICES)",
                     MARGIN_X + 12f,
-                    currentY + 16.5f,
+                    currentY + 15.5f,
                     hPaint
                 )
                 currentY += headerH + 2f

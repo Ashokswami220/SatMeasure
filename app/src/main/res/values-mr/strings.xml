@@ -97,6 +97,7 @@
     <string name="label_perimeter">परिमिती</string>
     <string name="label_bigha">बिघा</string>
     <string name="label_other_local_units">इतर स्थानिक एकके</string>
+    <string name="label_global_units">जागतिक एकके</string>
     <string name="unit_meters">मीटर</string>
     <string name="unit_kilometers">किलोमीटर</string>
     <string name="unit_feet">फूट</string>

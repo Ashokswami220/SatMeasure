@@ -98,6 +98,7 @@
     <string name="label_perimeter">చుట్టుకొలత</string>
     <string name="label_bigha">బీఘా</string>
     <string name="label_other_local_units">ఇతర స్థానిక యూనిట్లు</string>
+    <string name="label_global_units">గ్లోబల్ యూనిట్లు</string>
     <string name="unit_meters">మీటర్లు</string>
     <string name="unit_kilometers">కిలోమీటర్లు</string>
     <string name="unit_feet">అడుగులు</string>

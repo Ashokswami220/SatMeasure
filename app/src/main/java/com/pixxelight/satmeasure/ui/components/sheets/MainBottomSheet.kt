@@ -1,6 +1,8 @@
 package com.pixxelight.satmeasure.ui.components.sheets
 
+import android.content.Context
 import android.content.res.Configuration
+import android.telephony.TelephonyManager
 import androidx.compose.material.icons.filled.ContentCopy
 import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.compose.animation.core.Animatable
@@ -68,6 +70,8 @@ import com.pixxelight.satmeasure.utils.AreaUnit
 import com.pixxelight.satmeasure.utils.HapticHelper
 import com.pixxelight.satmeasure.utils.MeasurementConverter
 import kotlinx.coroutines.launch
+import java.util.Locale
+import java.util.TimeZone
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
@@ -365,64 +369,24 @@ fun MainBottomSheet(
                 )
                 Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_sm)))
 
-                // --- Bigha Section ---
-                Text(
-                    text = stringResource(id = R.string.label_bigha),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_sm)))
-                val bighas = MeasurementConverter.getAllBighaUnits()
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(
-                        dimensionResource(id = R.dimen.corner_sm)
-                    )
-                ) {
-                    bighas.forEach { bigha ->
-                        val converted = MeasurementConverter.convertArea(areaSqFt, bigha)
-                        ConversionRow3(
-                            modifier = Modifier.fillMaxWidth(), stateName = stringResource(
-                                id = bigha.state.displayNameResId
-                            ), unitName = stringResource(id = R.string.unit_bigha),
-                            value = converted
-                        )
-                    }
+                val isIndia = remember(context) { detectIsIndiaRegion(context) }
+
+                if (isIndia) {
+                    // India order: Bigha -> Global Units -> Other Local Units
+                    BighaUnitsSection(areaSqFt = areaSqFt)
+                    UnitsSectionDivider()
+                    GlobalUnitsSection(areaSqFt = areaSqFt)
+                    UnitsSectionDivider()
+                    OtherLocalUnitsSection(areaSqFt = areaSqFt)
+                } else {
+                    // Outside India order: Global Units -> Bigha -> Other Local Units
+                    GlobalUnitsSection(areaSqFt = areaSqFt)
+                    UnitsSectionDivider()
+                    BighaUnitsSection(areaSqFt = areaSqFt)
+                    UnitsSectionDivider()
+                    OtherLocalUnitsSection(areaSqFt = areaSqFt)
                 }
 
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
-                HorizontalDivider(
-                    thickness = dimensionResource(id = R.dimen.dimen_1),
-                    color = MaterialTheme.colorScheme.onSurfaceVariant.copy(
-                        alpha = 0.2f
-                    )
-                )
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_sm)))
-
-                // --- Other Local Units Section ---
-                Text(
-                    text = stringResource(id = R.string.label_other_local_units),
-                    style = MaterialTheme.typography.titleMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary
-                )
-                Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_sm)))
-                val locals = MeasurementConverter.getOtherLocalUnits()
-                Column(
-                    verticalArrangement = Arrangement.spacedBy(
-                        dimensionResource(id = R.dimen.corner_sm)
-                    )
-                ) {
-                    locals.forEach { local ->
-                        val converted = MeasurementConverter.convertArea(areaSqFt, local.second)
-                        ConversionRow3(
-                            modifier = Modifier.fillMaxWidth(),
-                            stateName = stringResource(id = local.first), unitName = stringResource(
-                                id = local.second.displayNameResId
-                            ), value = converted
-                        )
-                    }
-                }
                 Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_xxxl)))
             }
         }
@@ -719,7 +683,177 @@ fun ConversionRow3(
 
 fun formatValue(value: Double): String {
     if (value == 0.0) return "--"
-    return String.format(java.util.Locale.getDefault(), "%.2f", value)
+    return if (value > 0.0 && value < 0.01) {
+        String.format(Locale.getDefault(), "%.4f", value)
+    } else {
+        String.format(Locale.getDefault(), "%.2f", value)
+    }
+}
+
+@Composable
+private fun UnitsSectionDivider() {
+    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
+    HorizontalDivider(
+        thickness = dimensionResource(id = R.dimen.dimen_1),
+        color = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.2f)
+    )
+    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_sm)))
+}
+
+@Composable
+private fun GlobalUnitsSection(areaSqFt: Double) {
+    Text(
+        text = stringResource(id = R.string.label_global_units),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary
+    )
+    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_sm)))
+    val globalUnits = remember { MeasurementConverter.getGlobalUnits() }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(
+            dimensionResource(id = R.dimen.corner_sm)
+        )
+    ) {
+        globalUnits.forEach { unit ->
+            val converted = MeasurementConverter.convertArea(areaSqFt, unit)
+            GlobalConversionRow(
+                modifier = Modifier.fillMaxWidth(),
+                unitName = stringResource(id = unit.displayNameResId),
+                value = converted
+            )
+        }
+    }
+}
+
+@Composable
+private fun BighaUnitsSection(areaSqFt: Double) {
+    Text(
+        text = stringResource(id = R.string.label_bigha),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary
+    )
+    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_sm)))
+    val bighas = remember { MeasurementConverter.getAllBighaUnits() }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(
+            dimensionResource(id = R.dimen.corner_sm)
+        )
+    ) {
+        bighas.forEach { bigha ->
+            val converted = MeasurementConverter.convertArea(areaSqFt, bigha)
+            ConversionRow3(
+                modifier = Modifier.fillMaxWidth(),
+                stateName = stringResource(id = bigha.state.displayNameResId),
+                unitName = stringResource(id = R.string.unit_bigha),
+                value = converted
+            )
+        }
+    }
+}
+
+@Composable
+private fun OtherLocalUnitsSection(areaSqFt: Double) {
+    Text(
+        text = stringResource(id = R.string.label_other_local_units),
+        style = MaterialTheme.typography.titleMedium,
+        fontWeight = FontWeight.Bold,
+        color = MaterialTheme.colorScheme.primary
+    )
+    Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.spacing_sm)))
+    val locals = remember { MeasurementConverter.getOtherLocalUnits() }
+    Column(
+        verticalArrangement = Arrangement.spacedBy(
+            dimensionResource(id = R.dimen.corner_sm)
+        )
+    ) {
+        locals.forEach { local ->
+            val converted = MeasurementConverter.convertArea(areaSqFt, local.second)
+            ConversionRow3(
+                modifier = Modifier.fillMaxWidth(),
+                stateName = stringResource(id = local.first),
+                unitName = stringResource(id = local.second.displayNameResId),
+                value = converted
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalFoundationApi::class)
+@Composable
+private fun GlobalConversionRow(
+    modifier: Modifier = Modifier,
+    unitName: String,
+    value: Double
+) {
+    val context = LocalContext.current
+    val formattedValue = formatValue(value)
+
+    Row(
+        modifier = modifier
+            .background(
+                MaterialTheme.colorScheme.surfaceVariant.copy(alpha = 0.3f),
+                RoundedCornerShape(dimensionResource(id = R.dimen.corner_sm))
+            )
+            .clip(RoundedCornerShape(dimensionResource(id = R.dimen.corner_sm)))
+            .combinedClickable(
+                onClick = {
+                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                },
+                onLongClick = {
+                    HapticHelper.trigger(context, HapticHelper.Type.HEAVY)
+                    val textToCopy = "$unitName: $formattedValue"
+                    val clipboardManager = context.getSystemService(
+                        Context.CLIPBOARD_SERVICE
+                    ) as android.content.ClipboardManager
+                    val clip = android.content.ClipData.newPlainText("Copied Text", textToCopy)
+                    clipboardManager.setPrimaryClip(clip)
+                    GlobalToastManager.showToast(
+                        message = "Copied to clipboard",
+                        icon = Icons.Default.ContentCopy,
+                        durationMillis = 2200L
+                    )
+                }
+            )
+            .padding(
+                horizontal = dimensionResource(id = R.dimen.text_sm),
+                vertical = dimensionResource(id = R.dimen.dimen_10)
+            ),
+        horizontalArrangement = Arrangement.SpaceBetween,
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        Text(
+            text = unitName,
+            style = MaterialTheme.typography.labelMedium,
+            fontWeight = FontWeight.SemiBold,
+            color = MaterialTheme.colorScheme.onSurface,
+            modifier = Modifier.weight(1f)
+        )
+        Text(
+            text = formattedValue,
+            style = MaterialTheme.typography.bodyMedium,
+            fontWeight = FontWeight.Bold,
+            color = MaterialTheme.colorScheme.primary,
+            textAlign = TextAlign.End
+        )
+    }
+}
+
+private fun detectIsIndiaRegion(context: Context): Boolean {
+    val tm = context.getSystemService(Context.TELEPHONY_SERVICE) as? TelephonyManager
+    val simCountry = tm?.simCountryIso?.uppercase(Locale.US).orEmpty()
+    if (simCountry.length == 2) return simCountry == "IN"
+    val netCountry = tm?.networkCountryIso?.uppercase(Locale.US).orEmpty()
+    if (netCountry.length == 2) return netCountry == "IN"
+
+    val tz = TimeZone.getDefault().id
+    if (tz.equals("Asia/Kolkata", ignoreCase = true) ||
+        tz.equals("Asia/Calcutta", ignoreCase = true)
+    ) {
+        return true
+    }
+    return Locale.getDefault().country.equals("IN", ignoreCase = true)
 }
 
 @Composable
