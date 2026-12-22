@@ -15,13 +15,24 @@ data class AppLegalConfig(
     val privacyPolicyUrl: String = DEFAULT_PRIVACY_POLICY_URL,
     val termsUrl: String = DEFAULT_TERMS_URL,
     val supportEmail: String = DEFAULT_SUPPORT_EMAIL,
-    val shareAppUrl: String = DEFAULT_SHARE_APP_URL
+    val feedbackEmail: String = DEFAULT_SUPPORT_EMAIL,
+    val shareAppUrl: String = DEFAULT_SHARE_APP_URL,
+    val aboutWebsiteUrl: String = DEFAULT_ABOUT_WEBSITE_URL,
+    val aboutGithubUrl: String = DEFAULT_ABOUT_GITHUB_URL,
+    val aboutTwitterUrl: String = DEFAULT_ABOUT_TWITTER_URL,
+    val aboutInstagramUrl: String = DEFAULT_ABOUT_INSTAGRAM_URL,
+    val aboutLinkedinUrl: String = DEFAULT_ABOUT_LINKEDIN_URL
 ) {
     companion object {
         const val DEFAULT_PRIVACY_POLICY_URL = "https://pinplot.pixxelight.com/privacy"
         const val DEFAULT_TERMS_URL = "https://pinplot.pixxelight.com/terms"
         const val DEFAULT_SUPPORT_EMAIL = "pinplot@pixxelight.com"
         const val DEFAULT_SHARE_APP_URL = "https://pinplot.pixxelight.com/open"
+        const val DEFAULT_ABOUT_WEBSITE_URL = "https://pixxelight.com"
+        const val DEFAULT_ABOUT_GITHUB_URL = "https://github.com/Ashokswami220"
+        const val DEFAULT_ABOUT_TWITTER_URL = "https://x.com/AshokSwami22"
+        const val DEFAULT_ABOUT_INSTAGRAM_URL = "https://instagram.com/swamiashok220"
+        const val DEFAULT_ABOUT_LINKEDIN_URL = "https://www.linkedin.com/company/pixxelight/"
     }
 }
 
@@ -141,17 +152,47 @@ class AppConfigRepository @Inject constructor(
                     ?.trim()
                     ?.takeIf { it.contains("@") }
                     ?: AppLegalConfig.DEFAULT_SUPPORT_EMAIL
+                val feedbackEmail = snapshot.getString("feedbackEmail")
+                    ?.trim()
+                    ?.takeIf { it.contains("@") }
+                    ?: email
                 val shareUrl = snapshot.getString("shareAppUrl")
                     ?.trim()
                     ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
                     ?: AppLegalConfig.DEFAULT_SHARE_APP_URL
+                val aboutWebsite = snapshot.getString("aboutWebsiteUrl")
+                    ?.trim()
+                    ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    ?: AppLegalConfig.DEFAULT_ABOUT_WEBSITE_URL
+                val aboutGithub = snapshot.getString("aboutGithubUrl")
+                    ?.trim()
+                    ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    ?: AppLegalConfig.DEFAULT_ABOUT_GITHUB_URL
+                val aboutTwitter = snapshot.getString("aboutTwitterUrl")
+                    ?.trim()
+                    ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    ?: AppLegalConfig.DEFAULT_ABOUT_TWITTER_URL
+                val aboutInstagram = snapshot.getString("aboutInstagramUrl")
+                    ?.trim()
+                    ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    ?: AppLegalConfig.DEFAULT_ABOUT_INSTAGRAM_URL
+                val aboutLinkedin = snapshot.getString("aboutLinkedinUrl")
+                    ?.trim()
+                    ?.takeIf { it.startsWith("http://") || it.startsWith("https://") }
+                    ?: AppLegalConfig.DEFAULT_ABOUT_LINKEDIN_URL
 
                 trySend(
                     AppLegalConfig(
                         privacyPolicyUrl = privacy,
                         termsUrl = terms,
                         supportEmail = email,
-                        shareAppUrl = shareUrl
+                        feedbackEmail = feedbackEmail,
+                        shareAppUrl = shareUrl,
+                        aboutWebsiteUrl = aboutWebsite,
+                        aboutGithubUrl = aboutGithub,
+                        aboutTwitterUrl = aboutTwitter,
+                        aboutInstagramUrl = aboutInstagram,
+                        aboutLinkedinUrl = aboutLinkedin
                     )
                 )
             }

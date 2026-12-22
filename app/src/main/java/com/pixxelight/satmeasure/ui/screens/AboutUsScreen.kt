@@ -3,14 +3,18 @@ package com.pixxelight.satmeasure.ui.screens
 import android.content.Intent
 import android.content.res.Configuration
 import android.graphics.BlurMaskFilter
+import android.net.Uri
 import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.Image
 import androidx.compose.foundation.background
 import androidx.compose.foundation.border
+import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
 import androidx.compose.foundation.layout.PaddingValues
 import androidx.compose.foundation.layout.Spacer
+import androidx.compose.foundation.layout.aspectRatio
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
@@ -18,6 +22,7 @@ import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
@@ -31,6 +36,7 @@ import androidx.compose.material3.OutlinedButton
 import androidx.compose.material3.Scaffold
 import androidx.compose.material3.Text
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -40,6 +46,7 @@ import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.drawBehind
 import androidx.compose.ui.geometry.Offset
+import androidx.compose.ui.geometry.Size
 import androidx.compose.ui.geometry.isSpecified
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.Paint
@@ -52,27 +59,60 @@ import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.painterResource
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.semantics.contentDescription
+import androidx.compose.ui.semantics.semantics
 import androidx.compose.ui.text.font.FontWeight
 import androidx.compose.ui.text.style.TextAlign
 import androidx.compose.ui.unit.dp
 import androidx.compose.ui.unit.sp
 import androidx.core.net.toUri
+import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
 import com.pixxelight.satmeasure.R
+import com.pixxelight.satmeasure.data.remote.AppLegalConfig
+import com.pixxelight.satmeasure.ui.settings.SettingsViewModel
 import com.pixxelight.satmeasure.utils.HapticHelper
 
-// Hoisted Links
-private const val GITHUB_LINK = "https://github.com/Ashokswami220"
-private const val TWITTER_LINK = "https://x.com/AshokSwami22"
-private const val INSTAGRAM_LINK = "https://instagram.com/swamiashok220"
-private const val LINKEDIN_LINK = "https://www.linkedin.com/in/swamiashok220"
-private const val FEEDBACK_EMAIL = "mailto:Swamiashok2228@gmail.com"
+private val PIXXELIGHT_ORANGE = Color(0xFFED7338)
+
+// Exact 5-row pixel-block wordmark matching the official Pixxelight website logo
+private val PIXXELIGHT_GLYPHS: List<List<String>> = listOf(
+    // P
+    listOf("###.", "#..#", "###.", "#...", "#..."),
+    // I
+    listOf("#", "#", "#", "#", "#"),
+    // X (orange)
+    listOf("X...X", ".X.X.", "..X..", ".X.X.", "X...X"),
+    // X (orange)
+    listOf("X...X", ".X.X.", "..X..", ".X.X.", "X...X"),
+    // E
+    listOf("###", "#..", "###", "#..", "###"),
+    // L
+    listOf("#..", "#..", "#..", "#..", "###"),
+    // I
+    listOf("#", "#", "#", "#", "#"),
+    // G
+    listOf(".###", "#...", "#.##", "#..#", ".##."),
+    // H
+    listOf("#..#", "#..#", "####", "#..#", "#..#"),
+    // T
+    listOf("###", ".#.", ".#.", ".#.", ".#.")
+)
+
+private const val GLYPH_GAP_UNITS = 2.4f
+private val PIXXELIGHT_TOTAL_UNITS: Float =
+    PIXXELIGHT_GLYPHS.sumOf { it.first().length }.toFloat() +
+        (PIXXELIGHT_GLYPHS.size - 1) * GLYPH_GAP_UNITS
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AboutUsScreen(
-    onBackClick: () -> Unit
+    onBackClick: () -> Unit,
+    settingsViewModel: SettingsViewModel = hiltViewModel()
 ) {
     val context = LocalContext.current
+    val settingsUiState by settingsViewModel.uiState.collectAsState()
+    val legalConfig = settingsUiState.legalConfig
+
     val openLink = { url: String ->
         try {
             val intent = Intent(Intent.ACTION_VIEW, url.toUri())
@@ -110,8 +150,16 @@ fun AboutUsScreen(
                     paddingValues = paddingValues,
                     backgroundColor = backgroundColor
                 ) {
-                    ProfileHeader()
-                    SocialButtonsSection(openLink = openLink)
+                    ProfileHeader(
+                        onOrgClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            openLink(legalConfig.aboutWebsiteUrl)
+                        }
+                    )
+                    SocialButtonsSection(
+                        legalConfig = legalConfig,
+                        openLink = openLink
+                    )
                 }
             }
 
@@ -248,7 +296,48 @@ fun GlassmorphicContainer(
 }
 
 @Composable
-fun ProfileHeader() {
+private fun PixxelightWordmark(
+    modifier: Modifier = Modifier
+) {
+    val letterColor = MaterialTheme.colorScheme.onBackground
+    Canvas(
+        modifier = modifier
+            .aspectRatio(PIXXELIGHT_TOTAL_UNITS / 5f)
+            .semantics { contentDescription = "Pixxelight" }
+    ) {
+        val unit = minOf(size.width / PIXXELIGHT_TOTAL_UNITS, size.height / 5f)
+        val totalW = PIXXELIGHT_TOTAL_UNITS * unit
+        val totalH = 5f * unit
+        val startX = (size.width - totalW) / 2f
+        val startY = (size.height - totalH) / 2f
+        // Slight overlap (0.5px) avoids hairline subpixel seams between adjacent blocks
+        val blockSize = Size(unit + 0.5f, unit + 0.5f)
+
+        var cursorX = startX
+        for (glyph in PIXXELIGHT_GLYPHS) {
+            val cols = glyph.first().length
+            for (r in 0 until 5) {
+                val row = glyph[r]
+                for (c in 0 until cols) {
+                    val ch = row[c]
+                    if (ch != '.') {
+                        drawRect(
+                            color = if (ch == 'X') PIXXELIGHT_ORANGE else letterColor,
+                            topLeft = Offset(cursorX + c * unit, startY + r * unit),
+                            size = blockSize
+                        )
+                    }
+                }
+            }
+            cursorX += (cols + GLYPH_GAP_UNITS) * unit
+        }
+    }
+}
+
+@Composable
+fun ProfileHeader(
+    onOrgClick: () -> Unit
+) {
     Box(
         modifier = Modifier
             .fillMaxWidth()
@@ -258,48 +347,55 @@ fun ProfileHeader() {
     ) {
         Box(modifier = Modifier.fillMaxWidth()) {
             Column(
-                modifier = Modifier.align(Alignment.CenterStart)
+                modifier = Modifier
+                    .align(Alignment.CenterStart)
+                    .padding(end = 112.dp)
             ) {
                 Text(
                     text = stringResource(id = R.string.developed_and),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(end = dimensionResource(id = R.dimen.dimen_40))
+                    color = MaterialTheme.colorScheme.onBackground
                 )
                 Text(
                     text = stringResource(id = R.string.designed_by),
                     style = MaterialTheme.typography.headlineMedium,
                     fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.onBackground,
-                    modifier = Modifier.padding(end = dimensionResource(id = R.dimen.dimen_120))
+                    color = MaterialTheme.colorScheme.onBackground
                 )
-                Text(
-                    text = stringResource(id = R.string.ashok_swami),
-                    style = MaterialTheme.typography.headlineMedium,
-                    fontWeight = FontWeight.Bold,
-                    color = MaterialTheme.colorScheme.primary,
-                    modifier = Modifier.padding(end = dimensionResource(id = R.dimen.dimen_40))
-                )
+                Spacer(modifier = Modifier.height(10.dp))
+                Box(
+                    modifier = Modifier
+                        .clip(RoundedCornerShape(6.dp))
+                        .clickable(onClick = onOrgClick)
+                        .padding(vertical = 2.dp)
+                ) {
+                    PixxelightWordmark(
+                        modifier = Modifier.height(18.dp)
+                    )
+                }
             }
 
             Box(
                 modifier = Modifier
                     .size(dimensionResource(id = R.dimen.dimen_100))
                     .align(Alignment.CenterEnd)
+                    .clip(CircleShape)
                     .background(
-                        MaterialTheme.colorScheme.primary.copy(alpha = 0.2f),
+                        MaterialTheme.colorScheme.primary.copy(alpha = 0.14f),
                         CircleShape
                     )
                     .border(
                         dimensionResource(id = R.dimen.spacing_xxs),
-                        MaterialTheme.colorScheme.primary, CircleShape
-                    ),
+                        MaterialTheme.colorScheme.primary,
+                        CircleShape
+                    )
+                    .clickable(onClick = onOrgClick),
                 contentAlignment = Alignment.Center
             ) {
                 Image(
-                    painter = painterResource(R.drawable.profile),
-                    contentDescription = stringResource(id = R.string.profile_photo),
+                    painter = painterResource(R.drawable.pixxelight_logo),
+                    contentDescription = "Pixxelight",
                     contentScale = ContentScale.Crop,
                     modifier = Modifier
                         .fillMaxSize()
@@ -311,7 +407,10 @@ fun ProfileHeader() {
 }
 
 @Composable
-fun SocialButtonsSection(openLink: (String) -> Unit) {
+fun SocialButtonsSection(
+    legalConfig: AppLegalConfig,
+    openLink: (String) -> Unit
+) {
     val glassButtonColors = ButtonDefaults.outlinedButtonColors(
         containerColor = MaterialTheme.colorScheme.primary.copy(alpha = 0.1f),
         contentColor = MaterialTheme.colorScheme.onSurface
@@ -321,9 +420,9 @@ fun SocialButtonsSection(openLink: (String) -> Unit) {
         color = MaterialTheme.colorScheme.primary.copy(alpha = 0.3f)
     )
 
-    // Github
+    // GitHub
     OutlinedButton(
-        onClick = { openLink(GITHUB_LINK) },
+        onClick = { openLink(legalConfig.aboutGithubUrl) },
         modifier = Modifier
             .fillMaxWidth()
             .height(dimensionResource(id = R.dimen.icon_xl)),
@@ -346,9 +445,9 @@ fun SocialButtonsSection(openLink: (String) -> Unit) {
 
     Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
 
-    // Twitter
+    // Twitter (X)
     OutlinedButton(
-        onClick = { openLink(TWITTER_LINK) },
+        onClick = { openLink(legalConfig.aboutTwitterUrl) },
         modifier = Modifier
             .fillMaxWidth()
             .height(dimensionResource(id = R.dimen.icon_xl)),
@@ -373,7 +472,7 @@ fun SocialButtonsSection(openLink: (String) -> Unit) {
 
     // Instagram
     OutlinedButton(
-        onClick = { openLink(INSTAGRAM_LINK) },
+        onClick = { openLink(legalConfig.aboutInstagramUrl) },
         modifier = Modifier
             .fillMaxWidth()
             .height(dimensionResource(id = R.dimen.icon_xl)),
@@ -398,7 +497,7 @@ fun SocialButtonsSection(openLink: (String) -> Unit) {
 
     // LinkedIn
     OutlinedButton(
-        onClick = { openLink(LINKEDIN_LINK) },
+        onClick = { openLink(legalConfig.aboutLinkedinUrl) },
         modifier = Modifier
             .fillMaxWidth()
             .height(dimensionResource(id = R.dimen.icon_xl)),
@@ -421,9 +520,13 @@ fun SocialButtonsSection(openLink: (String) -> Unit) {
 
     Spacer(modifier = Modifier.height(dimensionResource(id = R.dimen.text_lg)))
 
-    // Feedback
+    // Feedback (uses remote-configurable Feedback Email)
     OutlinedButton(
-        onClick = { openLink(FEEDBACK_EMAIL) },
+        onClick = {
+            val mailUri =
+                "mailto:${legalConfig.feedbackEmail}?subject=${Uri.encode("PinPlot Feedback")}"
+            openLink(mailUri)
+        },
         modifier = Modifier
             .fillMaxWidth()
             .height(dimensionResource(id = R.dimen.icon_xl)),
