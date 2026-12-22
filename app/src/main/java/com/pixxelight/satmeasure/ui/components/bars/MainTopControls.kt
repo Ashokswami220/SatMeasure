@@ -264,7 +264,7 @@ fun MainTopControls(
                             // Right Dismiss (X) Button
                             IconButton(
                                 onClick = {
-                                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
                                     onTopBannerDismiss()
                                 },
                                 enabled = topBanner.isVisible,

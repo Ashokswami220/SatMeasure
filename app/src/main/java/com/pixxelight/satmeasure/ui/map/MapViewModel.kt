@@ -147,13 +147,29 @@ class MapViewModel @Inject constructor(
 
     val entitlementState: StateFlow<EntitlementState> = entitlementManager.state
 
+    private val _remoteAnnouncementState = MutableStateFlow(RemoteAnnouncementConfig())
     val remoteAnnouncementState: StateFlow<RemoteAnnouncementConfig> =
-        appConfigRepository.observeAnnouncementConfig()
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), RemoteAnnouncementConfig())
+        _remoteAnnouncementState.asStateFlow()
 
-    val dismissedBannerIdState: StateFlow<String> =
+    val dismissedBannerIdState: StateFlow<String?> =
         settingsRepository.dismissedBannerIdFlow
-            .stateIn(viewModelScope, SharingStarted.WhileSubscribed(5_000L), "")
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
+    init {
+        viewModelScope.launch {
+            appConfigRepository.observeAnnouncementConfig().collect { config ->
+                _remoteAnnouncementState.value = config
+            }
+        }
+    }
+
+    fun refreshAnnouncementFromServer() {
+        viewModelScope.launch {
+            appConfigRepository.fetchFreshAnnouncement()?.let { fresh ->
+                _remoteAnnouncementState.value = fresh
+            }
+        }
+    }
 
     fun dismissRemoteBanner(bannerId: String) {
         if (bannerId.isBlank()) return

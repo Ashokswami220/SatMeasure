@@ -36,7 +36,11 @@ import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.ModalNavigationDrawer
 import androidx.compose.material3.rememberDrawerState
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
@@ -542,9 +546,22 @@ fun MainScreen(
                     }
                 }
 
+                // Refresh remote announcement straight from Firestore server whenever app returns to foreground
+                val lifecycleOwner = LocalLifecycleOwner.current
+                DisposableEffect(lifecycleOwner) {
+                    val observer = LifecycleEventObserver { _, event ->
+                        if (event == Lifecycle.Event.ON_RESUME) {
+                            mapViewModel.refreshAnnouncementFromServer()
+                        }
+                    }
+                    lifecycleOwner.lifecycle.addObserver(observer)
+                    onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+                }
+
                 // Priority 1: Live Super Admin Remote Announcement (`appConfig/announcement`)
                 val currentLocaleKey = configuration.locales.toLanguageTags()
                 LaunchedEffect(remoteAnnouncement, dismissedBannerId, entitlementState.isPro, currentLocaleKey) {
+                    val loadedDismissedId = dismissedBannerId ?: return@LaunchedEffect
                     val audience = TopBannerAudience.fromKey(remoteAnnouncement.audience)
                     val matchesAudience = when (audience) {
                         TopBannerAudience.ALL -> true
@@ -562,11 +579,12 @@ fun MainScreen(
                         .takeIf { it.isNotBlank() }
 
                     val bannerId = remoteAnnouncement.bannerId.ifBlank { remoteAnnouncement.title }
-                    if (remoteAnnouncement.active &&
+                    val shouldShow = remoteAnnouncement.active &&
                         displayTitle.isNotBlank() &&
                         matchesAudience &&
-                        bannerId != dismissedBannerId
-                    ) {
+                        bannerId != loadedDismissedId
+
+                    if (shouldShow) {
                         val icon = TopBannerIconKey.fromKey(remoteAnnouncement.iconKey).toImageVector()
                         activeRemoteBannerId = bannerId
                         hasShownStarterTopBanner = true
@@ -580,7 +598,7 @@ fun MainScreen(
                                 executeTopBannerAction(actionType, remoteAnnouncement.externalUrl)
                             }
                         )
-                    } else if (!remoteAnnouncement.active && activeRemoteBannerId != null) {
+                    } else if (activeRemoteBannerId != null) {
                         activeRemoteBannerId = null
                         GlobalToastManager.dismissTopBanner()
                     }

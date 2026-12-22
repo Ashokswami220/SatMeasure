@@ -1,9 +1,13 @@
 package com.pixxelight.satmeasure.data.remote
 
+import android.util.Log
+import com.google.firebase.firestore.DocumentSnapshot
 import com.google.firebase.firestore.FirebaseFirestore
+import com.google.firebase.firestore.Source
 import kotlinx.coroutines.channels.awaitClose
 import kotlinx.coroutines.flow.Flow
 import kotlinx.coroutines.flow.callbackFlow
+import kotlinx.coroutines.tasks.await
 import javax.inject.Inject
 import javax.inject.Singleton
 
@@ -48,54 +52,72 @@ data class RemoteAnnouncementConfig(
 class AppConfigRepository @Inject constructor(
     private val firestore: FirebaseFirestore
 ) {
+    private fun parseAnnouncement(snapshot: DocumentSnapshot): RemoteAnnouncementConfig {
+        if (!snapshot.exists()) return RemoteAnnouncementConfig()
+        val active = snapshot.getBoolean("active") == true
+        val bannerId = snapshot.getString("bannerId")?.trim().orEmpty()
+        val title = snapshot.getString("title")?.trim().orEmpty()
+        val subtitle = snapshot.getString("subtitle")?.trim().orEmpty()
+        val iconKey = snapshot.getString("iconKey")?.trim().orEmpty().ifBlank { "BELL" }
+        val actionType = snapshot.getString("actionType")?.trim().orEmpty().ifBlank { "CUSTOM" }
+        val externalUrl = snapshot.getString("externalUrl")?.trim().orEmpty()
+        val audience = snapshot.getString("audience")?.trim().orEmpty().ifBlank { "ALL" }
+        val useLocalizedPresetText = snapshot.getBoolean("useLocalizedPresetText") == true
+        val discountEnabled = snapshot.getBoolean("discountEnabled") == true
+        val discountPlan = snapshot.getString("discountPlan")?.trim().orEmpty()
+        val discountPercent = ((snapshot.get("discountPercent") as? Number)?.toInt() ?: 0).coerceIn(0, 95)
+        val discountedPriceInr = snapshot.getString("discountedPriceInr")?.trim().orEmpty()
+        val discountedPriceUsd = snapshot.getString("discountedPriceUsd")?.trim().orEmpty()
+        val promoBadge = snapshot.getString("promoBadge")?.trim().orEmpty()
+        val offeringId = snapshot.getString("offeringId")?.trim().orEmpty()
+
+        return RemoteAnnouncementConfig(
+            active = active,
+            bannerId = bannerId,
+            title = title,
+            subtitle = subtitle,
+            iconKey = iconKey,
+            actionType = actionType,
+            externalUrl = externalUrl,
+            audience = audience,
+            useLocalizedPresetText = useLocalizedPresetText,
+            discountEnabled = discountEnabled,
+            discountPlan = discountPlan,
+            discountPercent = discountPercent,
+            discountedPriceInr = discountedPriceInr,
+            discountedPriceUsd = discountedPriceUsd,
+            promoBadge = promoBadge,
+            offeringId = offeringId
+        )
+    }
+
     fun observeAnnouncementConfig(): Flow<RemoteAnnouncementConfig> = callbackFlow {
         trySend(RemoteAnnouncementConfig())
         val registration = firestore
             .collection("appConfig")
             .document("announcement")
             .addSnapshotListener { snapshot, error ->
-                if (error != null || snapshot == null || !snapshot.exists()) {
+                if (error != null) {
+                    Log.w("AppConfigRepository", "Announcement snapshot error: ${error.message}")
                     return@addSnapshotListener
                 }
-                val active = snapshot.getBoolean("active") == true
-                val bannerId = snapshot.getString("bannerId")?.trim().orEmpty()
-                val title = snapshot.getString("title")?.trim().orEmpty()
-                val subtitle = snapshot.getString("subtitle")?.trim().orEmpty()
-                val iconKey = snapshot.getString("iconKey")?.trim().orEmpty().ifBlank { "BELL" }
-                val actionType = snapshot.getString("actionType")?.trim().orEmpty().ifBlank { "CUSTOM" }
-                val externalUrl = snapshot.getString("externalUrl")?.trim().orEmpty()
-                val audience = snapshot.getString("audience")?.trim().orEmpty().ifBlank { "ALL" }
-                val useLocalizedPresetText = snapshot.getBoolean("useLocalizedPresetText") == true
-                val discountEnabled = snapshot.getBoolean("discountEnabled") == true
-                val discountPlan = snapshot.getString("discountPlan")?.trim().orEmpty()
-                val discountPercent = (snapshot.getLong("discountPercent") ?: 0L).toInt().coerceIn(0, 95)
-                val discountedPriceInr = snapshot.getString("discountedPriceInr")?.trim().orEmpty()
-                val discountedPriceUsd = snapshot.getString("discountedPriceUsd")?.trim().orEmpty()
-                val promoBadge = snapshot.getString("promoBadge")?.trim().orEmpty()
-                val offeringId = snapshot.getString("offeringId")?.trim().orEmpty()
-
-                trySend(
-                    RemoteAnnouncementConfig(
-                        active = active,
-                        bannerId = bannerId,
-                        title = title,
-                        subtitle = subtitle,
-                        iconKey = iconKey,
-                        actionType = actionType,
-                        externalUrl = externalUrl,
-                        audience = audience,
-                        useLocalizedPresetText = useLocalizedPresetText,
-                        discountEnabled = discountEnabled,
-                        discountPlan = discountPlan,
-                        discountPercent = discountPercent,
-                        discountedPriceInr = discountedPriceInr,
-                        discountedPriceUsd = discountedPriceUsd,
-                        promoBadge = promoBadge,
-                        offeringId = offeringId
-                    )
-                )
+                if (snapshot == null) return@addSnapshotListener
+                runCatching { parseAnnouncement(snapshot) }
+                    .onSuccess { trySend(it) }
+                    .onFailure { Log.w("AppConfigRepository", "Announcement parse error: ${it.message}") }
             }
         awaitClose { registration.remove() }
+    }
+
+    suspend fun fetchFreshAnnouncement(): RemoteAnnouncementConfig? {
+        return runCatching {
+            val snap = firestore
+                .collection("appConfig")
+                .document("announcement")
+                .get(Source.SERVER)
+                .await()
+            parseAnnouncement(snap)
+        }.getOrNull()
     }
 
     fun observeLegalConfig(): Flow<AppLegalConfig> = callbackFlow {

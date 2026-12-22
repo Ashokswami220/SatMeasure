@@ -283,7 +283,7 @@ fun SettingsScreen(
                             icon = Icons.Outlined.SupportAgent,
                             title = stringResource(id = R.string.title_support),
                             onClick = {
-                                openExternalUri("mailto:${uiState.legalConfig.supportEmail}?subject=SatMeasure%20Support")
+                                openExternalUri("mailto:${uiState.legalConfig.supportEmail}?subject=PinPlot%20Support")
                             }
                         )
                         SettingsRowDivider()
@@ -291,7 +291,7 @@ fun SettingsScreen(
                             icon = Icons.Outlined.Feedback,
                             title = stringResource(id = R.string.send_feedback),
                             onClick = {
-                                openExternalUri("mailto:${uiState.legalConfig.supportEmail}?subject=SatMeasure%20Feedback")
+                                openExternalUri("mailto:${uiState.legalConfig.supportEmail}?subject=PinPlot%20Feedback")
                             }
                         )
                         SettingsRowDivider()
