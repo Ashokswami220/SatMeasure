@@ -3,27 +3,16 @@
     android:height="24dp"
     android:viewportWidth="24"
     android:viewportHeight="24">
-    <!-- PinPlot app-logo monochrome silhouette: 4 corner plot pins connected as a measured polygon -->
-    <path
-        android:fillColor="#00000000"
-        android:strokeColor="#FFFFFF"
-        android:strokeWidth="1.8"
-        android:strokeLineJoin="round"
-        android:pathData="M10.5,6.8 L19,10.2 L13.5,20.5 L5,11.8 Z" />
-    <!-- Top Pin -->
+    <!-- Bold, optical-weight PinPlot monochrome emblem for 16dp-24dp status bar & notification badge:
+         crisp map pin anchored onto a measured land-plot boundary base -->
+
+    <!-- Measured Plot Base (perspective quadrilateral with clean cutout gap under pin tip) -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M10.5,2C9.12,2 8,3.12 8,4.5C8,6.25 10.5,8.6 10.5,8.6S13,6.25 13,4.5C13,3.12 11.88,2 10.5,2zM10.5,5.4C10,5.4 9.6,5 9.6,4.5C9.6,4 10,3.6 10.5,3.6C11,3.6 11.4,4 11.4,4.5C11.4,5 11,5.4 10.5,5.4z" />
-    <!-- Left Pin -->
+        android:pathData="M5.2,13.5 L8.6,13.5 L7.5,15.5 L5.6,15.5 L4.1,19 L19.9,19 L18.4,15.5 L16.5,15.5 L15.4,13.5 L18.8,13.5 C19.5,13.5 20.1,13.9 20.4,14.5 L22.2,18.9 C22.6,19.9 21.9,21 20.8,21 L3.2,21 C2.1,21 1.4,19.9 1.8,18.9 L3.6,14.5 C3.9,13.9 4.5,13.5 5.2,13.5 Z" />
+
+    <!-- Bold Center Location Pin with clean circular cutout -->
     <path
         android:fillColor="#FFFFFF"
-        android:pathData="M5,7C3.62,7 2.5,8.12 2.5,9.5C2.5,11.25 5,13.6 5,13.6S7.5,11.25 7.5,9.5C7.5,8.12 6.38,7 5,7zM5,10.4C4.5,10.4 4.1,10 4.1,9.5C4.1,9 4.5,8.6 5,8.6C5.5,8.6 5.9,9 5.9,9.5C5.9,10 5.5,10.4 5,10.4z" />
-    <!-- Right Pin -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M19,5.5C17.62,5.5 16.5,6.62 16.5,8C16.5,9.75 19,12.1 19,12.1S21.5,9.75 21.5,8C21.5,6.62 20.38,5.5 19,5.5zM19,8.9C18.5,8.9 18.1,8.5 18.1,8C18.1,7.5 18.5,7.1 19,7.1C19.5,7.1 19.9,7.5 19.9,8C19.9,8.5 19.5,8.9 19,8.9z" />
-    <!-- Bottom Pin -->
-    <path
-        android:fillColor="#FFFFFF"
-        android:pathData="M13.5,15.5C12.12,15.5 11,16.62 11,18C11,19.75 13.5,22.1 13.5,22.1S16,19.75 16,18C16,16.62 14.88,15.5 13.5,15.5zM13.5,18.9C13,18.9 12.6,18.5 12.6,18C12.6,17.5 13,17.1 13.5,17.1C14,17.1 14.4,17.5 14.4,18C14.4,18.5 14,18.9 13.5,18.9z" />
+        android:pathData="M12,2.5 C8.96,2.5 6.5,4.96 6.5,8 C6.5,11.85 11.1,16.45 11.65,16.98 C11.85,17.17 12.15,17.17 12.35,16.98 C12.9,16.45 17.5,11.85 17.5,8 C17.5,4.96 15.04,2.5 12,2.5 Z M12,10.2 C10.78,10.2 9.8,9.22 9.8,8 C9.8,6.78 10.78,5.8 12,5.8 C13.22,5.8 14.2,6.78 14.2,8 C14.2,9.22 13.22,10.2 12,10.2 Z" />
 </vector>
