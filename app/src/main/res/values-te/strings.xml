@@ -415,4 +415,26 @@
     <string name="banner_language_sub">తెలుగు, హిందీ, ఇంగ్లీష్ &amp; మరిన్ని</string>
     <string name="banner_pdf_branding_title">A4 PDF లో మీ లోగో జోడించండి</string>
     <string name="banner_pdf_branding_sub">రిపోర్టులో మీ పేరు &amp; ఫోన్ నంబర్</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">దాటవేయి</string>
+    <string name="onboarding_next">కొనసాగించు</string>
+    <string name="onboarding_back">వెనక్కి</string>
+    <string name="onboarding_start">కొలవడం ప్రారంభించండి</string>
+    <string name="onboarding_lang_title">మీ భాషను ఎంచుకోండి</string>
+    <string name="onboarding_lang_subtitle">వెంటనే మారుతుంది. సెట్టింగ్స్‌లో ఎప్పుడైనా మార్చుకోవచ్చు.</string>
+    <string name="onboarding_theme_title">మీ థీమ్ ఎంచుకోండి</string>
+    <string name="onboarding_theme_subtitle">ఎండలో స్పష్టంగా మరియు రాత్రి సౌకర్యవంతంగా వాడేందుకు.</string>
+    <string name="onboarding_theme_light_desc">పగటిపూట ఫీల్డ్ పని కోసం స్పష్టమైన మ్యాప్ కంట్రోల్స్</string>
+    <string name="onboarding_theme_dark_desc">తక్కువ వెలుతురులో కళ్లకు సౌకర్యం &amp; బ్యాటరీ ఆదా</string>
+    <string name="onboarding_theme_system_desc">మీ ఫోన్ లైట్ లేదా డార్క్ థీమ్‌కు ఆటోమేటిక్‌గా సరిపోతుంది</string>
+    <string name="onboarding_guide_title">త్వరిత మ్యాప్ గైడ్</string>
+    <string name="onboarding_guide_subtitle">ప్రధాన మ్యాప్ స్క్రీన్‌లో అన్ని బటన్లు ఇక్కడ ఉన్నాయి.</string>
+    <string name="onboarding_guide_menu_title">మెనూ &amp; సేవ్డ్ ప్లాట్లు</string>
+    <string name="onboarding_guide_menu_desc">సేవ్డ్ ఏరియాలు, ట్యుటోరియల్, సెట్టింగ్స్ &amp; ప్రీమియం</string>
+    <string name="onboarding_guide_top_right_title">సెర్చ్ &amp; మ్యాప్ స్టైల్</string>
+    <string name="onboarding_guide_top_right_desc">ప్రదేశం లేదా GPS వెతకండి, శాటిలైట్ / హైబ్రిడ్ మార్చండి</string>
+    <string name="onboarding_guide_calc_title">విస్తీర్ణం కొలవండి</string>
+    <string name="onboarding_guide_calc_desc">పిన్స్, షేప్స్ లేదా ఫ్రీహ్యాండ్ డ్రాతో ప్లాట్ కొలవండి</string>
+    <string name="onboarding_guide_sheet_title">లైవ్ విస్తీర్ణం &amp; A4 PDF</string>
+    <string name="onboarding_guide_sheet_desc">ఎకరం, హెక్టారు చూసి క్లౌడ్‌లో సేవ్ లేదా PDF చేయండి</string>
 </resources>

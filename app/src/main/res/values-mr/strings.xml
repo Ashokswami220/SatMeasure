@@ -414,4 +414,26 @@
     <string name="banner_language_sub">मराठी, हिंदी, गुजराती आणि इतर</string>
     <string name="banner_pdf_branding_title">A4 PDF वर तुमचा लोगो जोडा</string>
     <string name="banner_pdf_branding_sub">रिपोर्टवर एजन्सीचे नाव आणि फोन</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">वगळा</string>
+    <string name="onboarding_next">पुढे जा</string>
+    <string name="onboarding_back">मागे</string>
+    <string name="onboarding_start">मोजमाप सुरू करा</string>
+    <string name="onboarding_lang_title">तुमची भाषा निवडा</string>
+    <string name="onboarding_lang_subtitle">सर्वकाही लगेच बदलते. तुम्ही सेटिंग्जमध्ये कधीही बदलू शकता.</string>
+    <string name="onboarding_theme_title">थीम निवडा</string>
+    <string name="onboarding_theme_subtitle">उन्हात स्पष्ट दिसण्यासाठी आणि रात्री आरामदायी वापरासाठी.</string>
+    <string name="onboarding_theme_light_desc">दिवसाच्या कामासाठी स्वच्छ आणि स्पष्ट मॅप कंट्रोल</string>
+    <string name="onboarding_theme_dark_desc">कमी प्रकाशात डोळ्यांना आराम आणि बॅटरी बचत</string>
+    <string name="onboarding_theme_system_desc">फोनच्या लाइट किंवा डार्क थीमनुसार आपोआप बदलते</string>
+    <string name="onboarding_guide_title">जलद मॅप मार्गदर्शक</string>
+    <string name="onboarding_guide_subtitle">मुख्य मॅप स्क्रीनवरील सर्व महत्त्वाचे बटण येथे आहेत.</string>
+    <string name="onboarding_guide_menu_title">मेनू आणि सेव्ह्ड प्लॉट</string>
+    <string name="onboarding_guide_menu_desc">सेव्ह्ड एरिया, ट्यूटोरियल, सेटिंग्ज आणि प्रीमियम उघडा</string>
+    <string name="onboarding_guide_top_right_title">शोध आणि मॅप स्टाइल</string>
+    <string name="onboarding_guide_top_right_desc">ठिकाण किंवा GPS शोधा, सॅटेलाइट / हायब्रिड बदला</string>
+    <string name="onboarding_guide_calc_title">क्षेत्रफळ मोजा</string>
+    <string name="onboarding_guide_calc_desc">पिन, शेप किंवा फ्रीहँड ड्रॉने कोणताही प्लॉट मोजा</string>
+    <string name="onboarding_guide_sheet_title">लाइव्ह क्षेत्रफळ आणि A4 PDF</string>
+    <string name="onboarding_guide_sheet_desc">बीघा, एकर पहा, क्लाउडवर सेव्ह किंवा PDF तयार करा</string>
 </resources>

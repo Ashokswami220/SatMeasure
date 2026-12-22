@@ -415,4 +415,26 @@
     <string name="banner_language_sub">Deutsch, Englisch, Französisch &amp; mehr</string>
     <string name="banner_pdf_branding_title">Eigenes Logo auf A4-PDFs setzen</string>
     <string name="banner_pdf_branding_sub">Firmenname &amp; Telefon im Bericht</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">Überspringen</string>
+    <string name="onboarding_next">Weiter</string>
+    <string name="onboarding_back">Zurück</string>
+    <string name="onboarding_start">Jetzt messen</string>
+    <string name="onboarding_lang_title">Sprache wählen</string>
+    <string name="onboarding_lang_subtitle">Ändert sich sofort. Jederzeit in den Einstellungen anpassbar.</string>
+    <string name="onboarding_theme_title">Design wählen</string>
+    <string name="onboarding_theme_subtitle">Optimal für helles Sonnenlicht und entspannte Nachtarbeit.</string>
+    <string name="onboarding_theme_light_desc">Klare, kontrastreiche Kartensteuerung für den Tag</string>
+    <string name="onboarding_theme_dark_desc">Augenschonend im Dunkeln und spart OLED-Akku</string>
+    <string name="onboarding_theme_system_desc">Passt sich automatisch dem Systemdesign an</string>
+    <string name="onboarding_guide_title">Kurze Karten-Übersicht</string>
+    <string name="onboarding_guide_subtitle">Hier findest du alle wichtigen Werkzeuge auf der Karte.</string>
+    <string name="onboarding_guide_menu_title">Menü &amp; Gespeicherte</string>
+    <string name="onboarding_guide_menu_desc">Gespeicherte Flächen, Tutorials, Einstellungen &amp; Premium</string>
+    <string name="onboarding_guide_top_right_title">Suche &amp; Kartenstil</string>
+    <string name="onboarding_guide_top_right_desc">Orte oder GPS suchen, Satellit / Hybrid wechseln</string>
+    <string name="onboarding_guide_calc_title">Fläche berechnen</string>
+    <string name="onboarding_guide_calc_desc">Mit Pins, Formen oder Freihand-Zeichnen messen</string>
+    <string name="onboarding_guide_sheet_title">Live-Fläche &amp; A4-PDF</string>
+    <string name="onboarding_guide_sheet_desc">Einheiten ansehen, in Cloud speichern oder PDF exportieren</string>
 </resources>

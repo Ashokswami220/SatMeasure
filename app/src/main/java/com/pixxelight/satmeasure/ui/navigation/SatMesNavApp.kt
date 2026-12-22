@@ -1,11 +1,8 @@
 package com.pixxelight.satmeasure.ui.navigation
 
-import android.app.Activity
 import androidx.compose.material.icons.Icons
-import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Warning
 import com.pixxelight.satmeasure.utils.GlobalToastManager
-import androidx.activity.compose.BackHandler
 import androidx.compose.animation.EnterTransition
 import androidx.compose.animation.ExitTransition
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -19,11 +16,7 @@ import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
-import androidx.compose.runtime.mutableLongStateOf
-import androidx.compose.runtime.remember
-import androidx.compose.runtime.setValue
 import androidx.compose.ui.Modifier
-import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.dimensionResource
 import androidx.compose.ui.res.stringResource
 import androidx.hilt.lifecycle.viewmodel.compose.hiltViewModel
@@ -47,7 +40,6 @@ import com.pixxelight.satmeasure.ui.search.SearchScreen
 import com.pixxelight.satmeasure.ui.settings.BusinessBrandingScreen
 import com.pixxelight.satmeasure.ui.settings.DebugToolsScreen
 import com.pixxelight.satmeasure.ui.settings.SettingsScreen
-import com.pixxelight.satmeasure.utils.findActivity
 
 const val ANIM_DURATION = 260
 val ANIM_EASING = FastOutSlowInEasing
@@ -70,8 +62,6 @@ fun SatMesNavApp(
     val landscapeExpandedHeightRatio = 0.93f
 
     val navController = rememberNavController()
-    val context = LocalContext.current
-    val activity = context.findActivity()
     val mapViewModel: MapViewModel = hiltViewModel()
     val authViewModel: AuthViewModel = hiltViewModel()
 
@@ -185,23 +175,7 @@ fun SatMesNavApp(
 
                 // 1. MAP SCREEN (transparent slot; actual MainScreen stays live underneath)
                 composable(route = SatMesRoutes.MAP) {
-                    var backPressedTime by remember { mutableLongStateOf(0L) }
-
-                    // Only intercept hardware back button on the MAP screen
-                    val exitMessage = stringResource(id = R.string.msg_press_back_to_exit)
-                    BackHandler(enabled = currentRoute == SatMesRoutes.MAP) {
-                        val currentTime = System.currentTimeMillis()
-                        if (currentTime - backPressedTime < 2000) {
-                            activity?.finish()
-                        } else {
-                            backPressedTime = currentTime
-                            GlobalToastManager.showToast(
-                                message = exitMessage,
-                                icon = Icons.Default.Info,
-                                durationMillis = 2000L
-                            )
-                        }
-                    }
+                    // Normal system back behavior (no double-back press-to-exit interception)
                 }
 
             // 2. HISTORY SCREEN

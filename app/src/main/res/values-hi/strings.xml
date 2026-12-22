@@ -407,4 +407,26 @@
     <string name="banner_language_sub">हिन्दी, मराठी, गुजराती और अन्य</string>
     <string name="banner_pdf_branding_title">A4 PDF पर अपना लोगो जोड़ें</string>
     <string name="banner_pdf_branding_sub">रिपोर्ट पर एजेंसी का नाम और फ़ोन</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">छोड़ें</string>
+    <string name="onboarding_next">आगे बढ़ें</string>
+    <string name="onboarding_back">पीछे</string>
+    <string name="onboarding_start">मापना शुरू करें</string>
+    <string name="onboarding_lang_title">अपनी भाषा चुनें</string>
+    <string name="onboarding_lang_subtitle">सब कुछ तुरंत बदल जाता है। आप इसे सेटिंग्स में कभी भी बदल सकते हैं।</string>
+    <string name="onboarding_theme_title">अपना थीम चुनें</string>
+    <string name="onboarding_theme_subtitle">तेज़ धूप में साफ देखने और रात में आरामदायक उपयोग के लिए।</string>
+    <string name="onboarding_theme_light_desc">दिन के समय धूप में साफ और स्पष्ट मैप कंट्रोल</string>
+    <string name="onboarding_theme_dark_desc">कम रोशनी में आंखों के लिए आरामदायक और बैटरी बचत</string>
+    <string name="onboarding_theme_system_desc">आपके फ़ोन के लाइट या डार्क थीम के अनुसार अपने आप बदलता है</string>
+    <string name="onboarding_guide_title">त्वरित मैप गाइड</string>
+    <string name="onboarding_guide_subtitle">मुख्य मैप स्क्रीन पर सभी ज़रूरी बटन यहाँ मिलेंगे।</string>
+    <string name="onboarding_guide_menu_title">मेनू और सेव्ड प्लॉट</string>
+    <string name="onboarding_guide_menu_desc">सेव्ड एरिया, ट्यूटोरियल, सेटिंग्स और प्रीमियम खोलें</string>
+    <string name="onboarding_guide_top_right_title">खोज और मैप स्टाइल</string>
+    <string name="onboarding_guide_top_right_desc">स्थान या GPS कोऑर्डिनेट्स खोजें, सैटेलाइट / हाइब्रिड बदलें</string>
+    <string name="onboarding_guide_calc_title">क्षेत्रफल मापें</string>
+    <string name="onboarding_guide_calc_desc">पिन, शेप या फ्रीहैंड ड्रॉ से किसी भी प्लॉट को मापें</string>
+    <string name="onboarding_guide_sheet_title">लाइव क्षेत्रफल और A4 PDF</string>
+    <string name="onboarding_guide_sheet_desc">बीघा, एकड़ व हेक्टेयर देखें, क्लाउड पर सेव या PDF बनाएं</string>
 </resources>

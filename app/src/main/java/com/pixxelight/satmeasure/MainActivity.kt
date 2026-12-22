@@ -59,6 +59,7 @@ import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.ui.components.CustomToast
 import com.pixxelight.satmeasure.ui.navigation.SatMesNavApp
+import com.pixxelight.satmeasure.ui.screens.OnboardingScreen
 import com.pixxelight.satmeasure.ui.theme.SatMeasureTheme
 import com.pixxelight.satmeasure.utils.GlobalToastManager
 import dagger.hilt.android.AndroidEntryPoint
@@ -138,10 +139,14 @@ class MainActivity : AppCompatActivity() {
 
         val initialTheme = settingsRepository.getCachedThemeMode()
         val initialLanguage = settingsRepository.getCachedLanguage()
+        val initialOnboardingDone = settingsRepository.getCachedOnboardingCompleted()
 
         setContent {
             val themeMode by settingsRepository.themeModeFlow.collectAsState(initial = initialTheme)
             val appLanguage by settingsRepository.appLanguageFlow.collectAsState(initial = initialLanguage)
+            val isOnboardingCompleted by settingsRepository.onboardingCompletedFlow.collectAsState(
+                initial = initialOnboardingDone
+            )
 
             val isSystemDark = isSystemInDarkTheme()
             val useDarkTheme = when (themeMode) {
@@ -257,13 +262,27 @@ class MainActivity : AppCompatActivity() {
                 LocalOnChangeTheme provides handleThemeChange
             ) {
                 SatMeasureTheme(darkTheme = useDarkTheme) {
+                    val hasIncomingDeepLink = !sharedToken.isNullOrBlank() ||
+                        (sharedPlotId != null && sharedOwnerId != null)
                     Box(modifier = Modifier.fillMaxSize()) {
-                        SatMesNavApp(
-                            initialShareToken = sharedToken,
-                            initialPlotId = sharedPlotId,
-                            initialOwnerId = sharedOwnerId,
-                            useDarkTheme = useDarkTheme
-                        )
+                        if (!isOnboardingCompleted && !hasIncomingDeepLink) {
+                            OnboardingScreen(
+                                selectedLanguageTag = appLanguage,
+                                selectedThemeMode = themeMode,
+                                onFinish = {
+                                    coroutineScope.launch {
+                                        settingsRepository.setOnboardingCompleted(true)
+                                    }
+                                }
+                            )
+                        } else {
+                            SatMesNavApp(
+                                initialShareToken = sharedToken,
+                                initialPlotId = sharedPlotId,
+                                initialOwnerId = sharedOwnerId,
+                                useDarkTheme = useDarkTheme
+                            )
+                        }
 
                         // Global Bottom CustomToast host (floats cleanly above keyboard & bottom bars)
                         val toastState by GlobalToastManager.toastState.collectAsState()

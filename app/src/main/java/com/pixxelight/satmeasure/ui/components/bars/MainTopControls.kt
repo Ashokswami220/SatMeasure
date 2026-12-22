@@ -52,7 +52,10 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
 import androidx.compose.ui.draw.rotate
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.graphicsLayer
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -76,7 +79,9 @@ fun MainTopControls(
     onExpandedChange: (Boolean) -> Unit,
     topBanner: TopBannerState = TopBannerState(),
     onTopBannerClick: () -> Unit = {},
-    onTopBannerDismiss: () -> Unit = {}
+    onTopBannerDismiss: () -> Unit = {},
+    onMenuBoundsChanged: (Rect) -> Unit = {},
+    onRightToolsBoundsChanged: (Rect) -> Unit = {}
 ) {
     val configuration = LocalConfiguration.current
     val isLandscape = configuration.orientation == Configuration.ORIENTATION_LANDSCAPE
@@ -288,6 +293,9 @@ fun MainTopControls(
                         modifier = Modifier
                             .align(Alignment.CenterStart)
                             .size(buttonSize)
+                            .onGloballyPositioned { coords ->
+                                onMenuBoundsChanged(coords.boundsInRoot())
+                            }
                             .zIndex(2f)
                             .then(
                                 if (isPillExtended) {
@@ -321,7 +329,11 @@ fun MainTopControls(
         // --- RIGHT: Expandable Action Button ---
         if (isLandscape) {
             Row(
-                modifier = Modifier.align(Alignment.TopEnd),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .onGloballyPositioned { coords ->
+                        onRightToolsBoundsChanged(coords.boundsInRoot())
+                    },
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 AnimatedVisibility(visible = expanded) {
@@ -384,7 +396,11 @@ fun MainTopControls(
             }
         } else {
             Column(
-                modifier = Modifier.align(Alignment.TopEnd),
+                modifier = Modifier
+                    .align(Alignment.TopEnd)
+                    .onGloballyPositioned { coords ->
+                        onRightToolsBoundsChanged(coords.boundsInRoot())
+                    },
                 horizontalAlignment = Alignment.End
             ) {
                 FloatingActionButton(

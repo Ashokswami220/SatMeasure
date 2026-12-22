@@ -45,6 +45,7 @@ import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableDoubleStateOf
 import androidx.compose.runtime.mutableLongStateOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
@@ -52,7 +53,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -67,6 +71,8 @@ import com.pixxelight.satmeasure.data.ads.RewardedAdOutcome
 import com.pixxelight.satmeasure.domain.model.QuotaDecision
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
+import com.pixxelight.satmeasure.ui.components.HomeGuideOverlay
+import com.pixxelight.satmeasure.ui.components.HomeGuideTarget
 import com.pixxelight.satmeasure.ui.components.bars.MainTopControls
 import com.pixxelight.satmeasure.ui.components.dialogs.ExportPdfDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.GoogleSignInGateDialog
@@ -464,6 +470,12 @@ fun MainScreen(
                 )
             }
 
+            val homeGuideCompleted by mapViewModel.homeGuideCompletedState.collectAsState()
+            val showHomeGuide = !homeGuideCompleted &&
+                !mapUiState.isReadOnly &&
+                currentRoute == SatMesRoutes.MAP
+            val guideTargetBounds = remember { mutableStateMapOf<HomeGuideTarget, Rect>() }
+
             Box(
                 modifier = Modifier
                     .fillMaxSize()
@@ -475,11 +487,15 @@ fun MainScreen(
                     useDarkTheme = useDarkTheme,
                     bottomPadding = mapBottomPadding,
                     viewModel = mapViewModel,
+                    deferLocationPermissionRequest = showHomeGuide,
                     onGoogleMapReady = { googleMapRef = it },
                     onMapInteract = handleMapInteract,
                     onMeasurementsUpdated = { area, perimeter ->
                         currentArea = area
                         currentPerimeter = perimeter
+                    },
+                    onCalculateBoundsChanged = { rect ->
+                        guideTargetBounds[HomeGuideTarget.CALCULATE_AREA] = rect
                     }
                 )
 
@@ -560,7 +576,14 @@ fun MainScreen(
 
                 // Priority 1: Live Super Admin Remote Announcement (`appConfig/announcement`)
                 val currentLocaleKey = configuration.locales.toLanguageTags()
-                LaunchedEffect(remoteAnnouncement, dismissedBannerId, entitlementState.isPro, currentLocaleKey) {
+                LaunchedEffect(
+                    remoteAnnouncement,
+                    dismissedBannerId,
+                    entitlementState.isPro,
+                    currentLocaleKey,
+                    showHomeGuide
+                ) {
+                    if (showHomeGuide) return@LaunchedEffect
                     val loadedDismissedId = dismissedBannerId ?: return@LaunchedEffect
                     val audience = TopBannerAudience.fromKey(remoteAnnouncement.audience)
                     val matchesAudience = when (audience) {
@@ -605,7 +628,8 @@ fun MainScreen(
                 }
 
                 // Fallback starter preview when no remote Super Admin banner is active
-                LaunchedEffect(remoteAnnouncement.active, currentLocaleKey) {
+                LaunchedEffect(remoteAnnouncement.active, currentLocaleKey, showHomeGuide) {
+                    if (showHomeGuide) return@LaunchedEffect
                     if (!hasShownStarterTopBanner && !remoteAnnouncement.active) {
                         delay(1600.milliseconds)
                         if (!remoteAnnouncement.active && !GlobalToastManager.topBannerState.value.isVisible) {
@@ -650,13 +674,23 @@ fun MainScreen(
                             activeRemoteBannerId = null
                         }
                         GlobalToastManager.dismissTopBanner()
+                    },
+                    onMenuBoundsChanged = { rect ->
+                        guideTargetBounds[HomeGuideTarget.MENU] = rect
+                    },
+                    onRightToolsBoundsChanged = { rect ->
+                        guideTargetBounds[HomeGuideTarget.TOP_RIGHT_TOOLS] = rect
                     }
                 )
 
                 MainCustomBottomSheet(
-                    modifier = Modifier.align(
-                        if (isLandscape) Alignment.BottomStart else Alignment.BottomCenter
-                    ),
+                    modifier = Modifier
+                        .align(
+                            if (isLandscape) Alignment.BottomStart else Alignment.BottomCenter
+                        )
+                        .onGloballyPositioned { coords ->
+                            guideTargetBounds[HomeGuideTarget.BOTTOM_SHEET] = coords.boundsInRoot()
+                        },
                     peekHeight = if (isLandscape) landscapePeekHeight else portraitPeekHeight,
                     expandedHeightRatio = if (isLandscape) landscapeExpandedHeightRatio else portraitExpandedHeightRatio,
                     widthRatio = if (isLandscape) 0.5f else 1f
@@ -672,6 +706,12 @@ fun MainScreen(
                         onUpgradeClick = { onNavigate(SatMesRoutes.PAYWALL) }
                     )
                 }
+
+                HomeGuideOverlay(
+                    visible = showHomeGuide,
+                    targetBounds = guideTargetBounds,
+                    onComplete = { mapViewModel.completeHomeGuide() }
+                )
             }
         }
     }

@@ -414,4 +414,26 @@
     <string name="banner_language_sub">ગુજરાતી, હિન્દી, મરાઠી અને વધુ</string>
     <string name="banner_pdf_branding_title">A4 PDF પર તમારો લોગો ઉમેરો</string>
     <string name="banner_pdf_branding_sub">રિપોર્ટ પર એજન્સીનું નામ અને ફોન</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">છોડો</string>
+    <string name="onboarding_next">આગળ વધો</string>
+    <string name="onboarding_back">પાછળ</string>
+    <string name="onboarding_start">માપણી શરૂ કરો</string>
+    <string name="onboarding_lang_title">તમારી ભાષા પસંદ કરો</string>
+    <string name="onboarding_lang_subtitle">બધું તરત જ બદલાય છે. તમે સેટિંગ્સમાં ગમે ત્યારે બદલી શકો છો.</string>
+    <string name="onboarding_theme_title">તમારી થીમ પસંદ કરો</string>
+    <string name="onboarding_theme_subtitle">તડકામાં સ્પષ્ટ જોવા અને રાત્રે આરામદાયક ઉપયોગ માટે.</string>
+    <string name="onboarding_theme_light_desc">દિવસના કામ માટે સ્પષ્ટ હાઈ-કોન્ટ્રાસ્ટ મેપ કંટ્રોલ</string>
+    <string name="onboarding_theme_dark_desc">ઓછા પ્રકાશમાં આંખોને આરામ અને બેટરીની બચત</string>
+    <string name="onboarding_theme_system_desc">તમારા ફોનની લાઇટ કે ડાર્ક થીમ મુજબ આપમેળે બદલાય છે</string>
+    <string name="onboarding_guide_title">ઝડપી મેપ માર્ગદર્શિકા</string>
+    <string name="onboarding_guide_subtitle">મુખ્ય મેપ સ્ક્રીન પર બધા જરૂરી બટનો અહીં છે.</string>
+    <string name="onboarding_guide_menu_title">મેનુ અને સેવ્ડ પ્લોટ</string>
+    <string name="onboarding_guide_menu_desc">સેવ્ડ એરિયા, ટ્યુટોરિયલ, સેટિંગ્સ અને પ્રીમિયમ ખોલો</string>
+    <string name="onboarding_guide_top_right_title">શોધ અને મેપ સ્ટાઇલ</string>
+    <string name="onboarding_guide_top_right_desc">સ્થળ કે GPS શોધો, સેટેલાઇટ / હાઇબ્રિડ બદલો</string>
+    <string name="onboarding_guide_calc_title">ક્ષેત્રફળ માપો</string>
+    <string name="onboarding_guide_calc_desc">પિન, શેપ કે ફ્રીહેન્ડ ડ્રો વડે કોઈપણ પ્લોટ માપો</string>
+    <string name="onboarding_guide_sheet_title">લાઇવ ક્ષેત્રફળ અને A4 PDF</string>
+    <string name="onboarding_guide_sheet_desc">વીઘા, એકર જુઓ, ક્લાઉડ પર સેવ કે PDF બનાવો</string>
 </resources>

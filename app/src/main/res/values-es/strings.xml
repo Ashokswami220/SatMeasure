@@ -415,4 +415,26 @@
     <string name="banner_language_sub">Español, inglés, portugués y más</string>
     <string name="banner_pdf_branding_title">Añade tu logo a los PDF A4</string>
     <string name="banner_pdf_branding_sub">Nombre de empresa y teléfono en informes</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">Omitir</string>
+    <string name="onboarding_next">Continuar</string>
+    <string name="onboarding_back">Atrás</string>
+    <string name="onboarding_start">Empezar a medir</string>
+    <string name="onboarding_lang_title">Elige tu idioma</string>
+    <string name="onboarding_lang_subtitle">Todo se actualiza al instante. Puedes cambiarlo cuando quieras en Ajustes.</string>
+    <string name="onboarding_theme_title">Elige tu apariencia</string>
+    <string name="onboarding_theme_subtitle">Diseñado para sol brillante en campo y uso cómodo de noche.</string>
+    <string name="onboarding_theme_light_desc">Controles nítidos de alto contraste para exteriores</string>
+    <string name="onboarding_theme_dark_desc">Descansa la vista con poca luz y ahorra batería</string>
+    <string name="onboarding_theme_system_desc">Se adapta automáticamente al tema de tu teléfono</string>
+    <string name="onboarding_guide_title">Guía rápida del mapa</string>
+    <string name="onboarding_guide_subtitle">Aquí encontrarás cada herramienta en tu pantalla principal.</string>
+    <string name="onboarding_guide_menu_title">Menú y guardados</string>
+    <string name="onboarding_guide_menu_desc">Abre Áreas guardadas, Tutoriales, Ajustes y Premium</string>
+    <string name="onboarding_guide_top_right_title">Buscar y estilo de mapa</string>
+    <string name="onboarding_guide_top_right_desc">Busca lugares o GPS, cambia entre Satélite e Híbrido</string>
+    <string name="onboarding_guide_calc_title">Calcular área</string>
+    <string name="onboarding_guide_calc_desc">Mide cualquier terreno con Pines, Formas o Dibujo</string>
+    <string name="onboarding_guide_sheet_title">Área en vivo y PDF A4</string>
+    <string name="onboarding_guide_sheet_desc">Ve unidades al instante, guarda en la nube o exporta PDF</string>
 </resources>

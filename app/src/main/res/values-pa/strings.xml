@@ -414,4 +414,26 @@
     <string name="banner_language_sub">ਪੰਜਾਬੀ, ਹਿੰਦੀ, ਅੰਗਰੇਜ਼ੀ ਅਤੇ ਹੋਰ</string>
     <string name="banner_pdf_branding_title">A4 PDF ਤੇ ਆਪਣਾ ਲੋਗੋ ਲਗਾਓ</string>
     <string name="banner_pdf_branding_sub">ਰਿਪੋਰਟ ਤੇ ਏਜੰਸੀ ਦਾ ਨਾਮ ਅਤੇ ਫ਼ੋਨ</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">ਛੱਡੋ</string>
+    <string name="onboarding_next">ਅੱਗੇ ਵਧੋ</string>
+    <string name="onboarding_back">ਪਿੱਛੇ</string>
+    <string name="onboarding_start">ਮਾਪਣਾ ਸ਼ੁਰੂ ਕਰੋ</string>
+    <string name="onboarding_lang_title">ਆਪਣੀ ਭਾਸ਼ਾ ਚੁਣੋ</string>
+    <string name="onboarding_lang_subtitle">ਸਭ ਕੁਝ ਤੁਰੰਤ ਬਦਲ ਜਾਂਦਾ ਹੈ। ਤੁਸੀਂ ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਕਦੇ ਵੀ ਬਦਲ ਸਕਦੇ ਹੋ।</string>
+    <string name="onboarding_theme_title">ਆਪਣਾ ਥੀਮ ਚੁਣੋ</string>
+    <string name="onboarding_theme_subtitle">ਤੇਜ਼ ਧੁੱਪ ਅਤੇ ਰਾਤ ਦੇ ਸਮੇਂ ਆਰਾਮਦਾਇਕ ਵਰਤੋਂ ਲਈ।</string>
+    <string name="onboarding_theme_light_desc">ਦਿਨ ਦੇ ਕੰਮ ਲਈ ਸਾਫ਼ ਅਤੇ ਸਪਸ਼ਟ ਮੈਪ ਕੰਟਰੋਲ</string>
+    <string name="onboarding_theme_dark_desc">ਘੱਟ ਰੋਸ਼ਨੀ ਵਿੱਚ ਅੱਖਾਂ ਲਈ ਆਰਾਮਦਾਇਕ ਅਤੇ ਬੈਟਰੀ ਬਚਤ</string>
+    <string name="onboarding_theme_system_desc">ਤੁਹਾਡੇ ਫ਼ੋਨ ਦੇ ਲਾਈਟ ਜਾਂ ਡਾਰਕ ਥੀਮ ਨਾਲ ਆਪਣੇ ਆਪ ਮੇਲ ਖਾਂਦਾ ਹੈ</string>
+    <string name="onboarding_guide_title">ਤੇਜ਼ ਮੈਪ ਗਾਈਡ</string>
+    <string name="onboarding_guide_subtitle">ਮੁੱਖ ਮੈਪ ਸਕ੍ਰੀਨ ਉੱਤੇ ਸਾਰੇ ਜ਼ਰੂਰੀ ਬਟਨ ਇੱਥੇ ਹਨ।</string>
+    <string name="onboarding_guide_menu_title">ਮੇਨੂ ਅਤੇ ਸੇਵਡ ਪਲਾਟ</string>
+    <string name="onboarding_guide_menu_desc">ਸੇਵਡ ਏਰੀਆ, ਟਿਊਟੋਰਿਅਲ, ਸੈਟਿੰਗਾਂ ਅਤੇ ਪ੍ਰੀਮੀਅਮ ਖੋਲ੍ਹੋ</string>
+    <string name="onboarding_guide_top_right_title">ਖੋਜ ਅਤੇ ਮੈਪ ਸਟਾਈਲ</string>
+    <string name="onboarding_guide_top_right_desc">ਥਾਂ ਜਾਂ GPS ਲੱਭੋ, ਸੈਟੇਲਾਈਟ / ਹਾਈਬ੍ਰਿਡ ਬਦਲੋ</string>
+    <string name="onboarding_guide_calc_title">ਖੇਤਰਫਲ ਮਾਪੋ</string>
+    <string name="onboarding_guide_calc_desc">ਪਿੰਨ, ਸ਼ੇਪ ਜਾਂ ਫ੍ਰੀਹੈਂਡ ਡਰਾਅ ਨਾਲ ਕੋਈ ਵੀ ਪਲਾਟ ਮਾਪੋ</string>
+    <string name="onboarding_guide_sheet_title">ਲਾਈਵ ਖੇਤਰਫਲ ਅਤੇ A4 PDF</string>
+    <string name="onboarding_guide_sheet_desc">ਬੀਘਾ, ਏਕੜ ਦੇਖੋ, ਕਲਾਉਡ ਤੇ ਸੇਵ ਜਾਂ PDF ਬਣਾਓ</string>
 </resources>

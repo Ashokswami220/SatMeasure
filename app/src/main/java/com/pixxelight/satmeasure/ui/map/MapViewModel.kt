@@ -155,6 +155,14 @@ class MapViewModel @Inject constructor(
         settingsRepository.dismissedBannerIdFlow
             .stateIn(viewModelScope, SharingStarted.Eagerly, null)
 
+    val homeGuideCompletedState: StateFlow<Boolean> =
+        settingsRepository.homeGuideCompletedFlow
+            .stateIn(
+                viewModelScope,
+                SharingStarted.Eagerly,
+                settingsRepository.getCachedHomeGuideCompleted()
+            )
+
     init {
         viewModelScope.launch {
             appConfigRepository.observeAnnouncementConfig().collect { config ->
@@ -175,6 +183,12 @@ class MapViewModel @Inject constructor(
         if (bannerId.isBlank()) return
         viewModelScope.launch {
             settingsRepository.setDismissedBannerId(bannerId)
+        }
+    }
+
+    fun completeHomeGuide() {
+        viewModelScope.launch {
+            settingsRepository.setHomeGuideCompleted(true)
         }
     }
 

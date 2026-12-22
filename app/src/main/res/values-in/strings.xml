@@ -415,4 +415,26 @@
     <string name="banner_language_sub">Indonesia, Inggris, Hindi &amp; lainnya</string>
     <string name="banner_pdf_branding_title">Tambahkan logo ke PDF A4</string>
     <string name="banner_pdf_branding_sub">Nama usaha &amp; telepon di laporan</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">Lewati</string>
+    <string name="onboarding_next">Lanjutkan</string>
+    <string name="onboarding_back">Kembali</string>
+    <string name="onboarding_start">Mulai Mengukur</string>
+    <string name="onboarding_lang_title">Pilih bahasa Anda</string>
+    <string name="onboarding_lang_subtitle">Langsung berubah seketika. Bisa diubah kapan saja di Pengaturan.</string>
+    <string name="onboarding_theme_title">Pilih tampilan</string>
+    <string name="onboarding_theme_subtitle">Dirancang untuk cahaya matahari terik dan nyaman di malam hari.</string>
+    <string name="onboarding_theme_light_desc">Kontrol peta kontras tinggi yang jelas di siang hari</string>
+    <string name="onboarding_theme_dark_desc">Nyaman di mata saat gelap dan hemat baterai OLED</string>
+    <string name="onboarding_theme_system_desc">Otomatis mengikuti tema Terang atau Gelap ponsel Anda</string>
+    <string name="onboarding_guide_title">Panduan peta cepat</string>
+    <string name="onboarding_guide_subtitle">Berikut letak setiap tombol penting di layar utama.</string>
+    <string name="onboarding_guide_menu_title">Menu &amp; Area Tersimpan</string>
+    <string name="onboarding_guide_menu_desc">Buka Area Tersimpan, Tutorial, Pengaturan &amp; Premium</string>
+    <string name="onboarding_guide_top_right_title">Cari &amp; Gaya Peta</string>
+    <string name="onboarding_guide_top_right_desc">Cari lokasi atau GPS, ganti Satelit / Hibrida</string>
+    <string name="onboarding_guide_calc_title">Hitung Luas</string>
+    <string name="onboarding_guide_calc_desc">Ukur lahan dengan Pin, Bentuk, atau Gambar Bebas</string>
+    <string name="onboarding_guide_sheet_title">Luas Langsung &amp; PDF A4</string>
+    <string name="onboarding_guide_sheet_desc">Lihat satuan luas, simpan ke cloud, atau ekspor PDF</string>
 </resources>

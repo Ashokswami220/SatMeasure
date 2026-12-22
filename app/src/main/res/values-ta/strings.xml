@@ -415,4 +415,26 @@
     <string name="banner_language_sub">தமிழ், இந்தி, ஆங்கிலம் மற்றும் பல</string>
     <string name="banner_pdf_branding_title">A4 PDF-இல் உங்கள் லோகோ சேர்க்கவும்</string>
     <string name="banner_pdf_branding_sub">அறிக்கையில் நிறுவனப் பெயர் &amp; எண்</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">தவிர்</string>
+    <string name="onboarding_next">தொடர்</string>
+    <string name="onboarding_back">பின்</string>
+    <string name="onboarding_start">அளவிடத் தொடங்கு</string>
+    <string name="onboarding_lang_title">உங்கள் மொழியைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="onboarding_lang_subtitle">உடனடியாக மாறும். அமைப்புகளில் எப்போதும் மாற்றலாம்.</string>
+    <string name="onboarding_theme_title">தோற்றத்தைத் தேர்ந்தெடுக்கவும்</string>
+    <string name="onboarding_theme_subtitle">பகல் வெயிலுக்கும் இரவு பயன்பாட்டிற்கும் ஏற்றது.</string>
+    <string name="onboarding_theme_light_desc">பகல் நேர களப்பணிக்கு தெளிவான வரைபடக் கட்டுப்பாடுகள்</string>
+    <string name="onboarding_theme_dark_desc">குறைந்த வெளிச்சத்தில் கண்களுக்கு இதம் &amp; பேட்டரி சேமிப்பு</string>
+    <string name="onboarding_theme_system_desc">உங்கள் போனின் லைட் அல்லது டார்க் தீமுடன் தானாகப் பொருந்தும்</string>
+    <string name="onboarding_guide_title">விரைவு வரைபட வழிகாட்டி</string>
+    <string name="onboarding_guide_subtitle">முதன்மை வரைபடத் திரையில் அனைத்தும் எங்கே உள்ளன.</string>
+    <string name="onboarding_guide_menu_title">மெனு &amp; சேமித்தவை</string>
+    <string name="onboarding_guide_menu_desc">சேமித்த பகுதிகள், பயிற்சி, அமைப்புகள் &amp; பிரீமியம்</string>
+    <string name="onboarding_guide_top_right_title">தேடல் &amp; வரைபட பாணி</string>
+    <string name="onboarding_guide_top_right_desc">இடம் அல்லது GPS தேடுங்கள், செயற்கைக்கோள் மாற்றுங்கள்</string>
+    <string name="onboarding_guide_calc_title">பரப்பளவு கணக்கிடு</string>
+    <string name="onboarding_guide_calc_desc">பின், வடிவம் அல்லது வரைதல் மூலம் அளவிடுங்கள்</string>
+    <string name="onboarding_guide_sheet_title">நேரடி அளவு &amp; A4 PDF</string>
+    <string name="onboarding_guide_sheet_desc">ஏக்கர், ஹெக்டேர் பார்த்து கிளவுட் சேமிப்பு அல்லது PDF</string>
 </resources>

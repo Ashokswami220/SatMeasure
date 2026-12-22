@@ -58,10 +58,14 @@ class SettingsRepository @Inject constructor(
         private val DEBUG_CURRENCY_OVERRIDE_KEY = stringPreferencesKey("debug_currency_override")
         private val APP_LANGUAGE_KEY = stringPreferencesKey("app_language")
         private val DISMISSED_BANNER_ID_KEY = stringPreferencesKey("dismissed_banner_id")
+        private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
+        private val HOME_GUIDE_COMPLETED_KEY = booleanPreferencesKey("home_guide_completed")
 
         private const val PREFS_CACHE_NAME = "satmeasure_ui_cache"
         private const val CACHE_KEY_THEME = "theme_mode"
         private const val CACHE_KEY_LANG = "app_language"
+        private const val CACHE_KEY_ONBOARDING_DONE = "onboarding_completed"
+        private const val CACHE_KEY_HOME_GUIDE_DONE = "home_guide_completed"
     }
 
     private val syncPrefs by lazy {
@@ -95,6 +99,36 @@ class SettingsRepository @Inject constructor(
             stored
         } else {
             getCachedLanguage()
+        }
+    }
+
+    fun getCachedOnboardingCompleted(): Boolean {
+        return syncPrefs.getBoolean(CACHE_KEY_ONBOARDING_DONE, false)
+    }
+
+    val onboardingCompletedFlow: Flow<Boolean> = context.settingsDataStore.data.map { preferences ->
+        preferences[ONBOARDING_COMPLETED_KEY] ?: getCachedOnboardingCompleted()
+    }
+
+    suspend fun setOnboardingCompleted(completed: Boolean) {
+        syncPrefs.edit().putBoolean(CACHE_KEY_ONBOARDING_DONE, completed).apply()
+        context.settingsDataStore.edit { preferences ->
+            preferences[ONBOARDING_COMPLETED_KEY] = completed
+        }
+    }
+
+    fun getCachedHomeGuideCompleted(): Boolean {
+        return syncPrefs.getBoolean(CACHE_KEY_HOME_GUIDE_DONE, false)
+    }
+
+    val homeGuideCompletedFlow: Flow<Boolean> = context.settingsDataStore.data.map { preferences ->
+        preferences[HOME_GUIDE_COMPLETED_KEY] ?: getCachedHomeGuideCompleted()
+    }
+
+    suspend fun setHomeGuideCompleted(completed: Boolean) {
+        syncPrefs.edit().putBoolean(CACHE_KEY_HOME_GUIDE_DONE, completed).apply()
+        context.settingsDataStore.edit { preferences ->
+            preferences[HOME_GUIDE_COMPLETED_KEY] = completed
         }
     }
 

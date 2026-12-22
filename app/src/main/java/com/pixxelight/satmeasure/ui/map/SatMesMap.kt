@@ -49,7 +49,10 @@ import androidx.compose.runtime.saveable.rememberSaveable
 import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
+import androidx.compose.ui.geometry.Rect
 import androidx.compose.ui.graphics.Color
+import androidx.compose.ui.layout.boundsInRoot
+import androidx.compose.ui.layout.onGloballyPositioned
 import androidx.compose.ui.platform.LocalConfiguration
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalDensity
@@ -84,6 +87,7 @@ import com.pixxelight.satmeasure.ui.components.dialogs.ClearWarningDialog
 import com.pixxelight.satmeasure.ui.components.dialogs.DiscardWarningDialog
 import com.pixxelight.satmeasure.ui.map.components.CompassButton
 import com.pixxelight.satmeasure.ui.map.components.DrawMapOverlay
+import com.pixxelight.satmeasure.ui.map.components.FastMapLocationSource
 import com.pixxelight.satmeasure.ui.map.components.LocationTracker
 import com.pixxelight.satmeasure.ui.map.components.MapGestureOverlay
 import com.pixxelight.satmeasure.ui.map.components.MyLocationButton
@@ -114,9 +118,11 @@ fun SatMapComponent(
     useDarkTheme: Boolean,
     bottomPadding: Dp = dimensionResource(id = R.dimen.dimen_0),
     viewModel: MapViewModel = hiltViewModel(),
+    deferLocationPermissionRequest: Boolean = false,
     onGoogleMapReady: (GoogleMap?) -> Unit = {},
     onMapInteract: () -> Unit = {},
     onMeasurementsUpdated: (area: Double, perimeter: Double) -> Unit = { _, _ -> },
+    onCalculateBoundsChanged: (Rect) -> Unit = {}
 ) {
     val context = LocalContext.current
     val scope = rememberCoroutineScope()
@@ -140,8 +146,11 @@ fun SatMapComponent(
 
     val uiState by viewModel.uiState.collectAsState()
     var googleMap by remember { mutableStateOf<GoogleMap?>(null) }
+    var isMapLoaded by remember { mutableStateOf(false) }
     var is3DMode by rememberSaveable { mutableStateOf(false) }
     var hasAutoFlownToInitialLocation by rememberSaveable { mutableStateOf(false) }
+    var hasRequestedInitialPermission by rememberSaveable { mutableStateOf(false) }
+    val fastLocationSource = remember { FastMapLocationSource() }
 
     var hasLocationPermission by remember {
         mutableStateOf(
@@ -164,18 +173,34 @@ fun SatMapComponent(
         if (!granted) pendingFlyToUserLocation = false
     }
 
+    // Automatically request location permission once on first open (after home guide finishes)
+    // so the blue puck appears and the map auto-flies to the user's location without manual tap.
+    LaunchedEffect(hasLocationPermission, deferLocationPermissionRequest, hasRequestedInitialPermission) {
+        if (!hasLocationPermission && !deferLocationPermissionRequest && !hasRequestedInitialPermission) {
+            hasRequestedInitialPermission = true
+            locationPermissionLauncher.launch(
+                arrayOf(
+                    Manifest.permission.ACCESS_FINE_LOCATION,
+                    Manifest.permission.ACCESS_COARSE_LOCATION
+                )
+            )
+        }
+    }
+
     LocationTracker(
         hasLocationPermission = hasLocationPermission,
+        locationSource = fastLocationSource,
         onLocationUpdated = { point ->
             viewModel.onAction(MapAction.SetCurrentUserLocation(point))
         }
     )
 
-    // On initial app open, smoothly fly to the user's live GPS location once locked
+    // On initial app open, smoothly fly to the user's live GPS location once the map is loaded
     // (unless they already moved the map, opened a shared/saved plot, or searched a place).
-    LaunchedEffect(googleMap, uiState.currentUserLocation, hasAutoFlownToInitialLocation) {
+    // Uses scope.launch so a refined GPS update arriving mid-flight cannot cancel the animation.
+    LaunchedEffect(isMapLoaded, uiState.currentUserLocation) {
         val loc = uiState.currentUserLocation
-        if (googleMap != null &&
+        if (isMapLoaded &&
             loc != null &&
             !hasAutoFlownToInitialLocation &&
             uiState.cameraTargetBounds.isNullOrEmpty() &&
@@ -183,9 +208,12 @@ fun SatMapComponent(
             uiState.searchedPlace == null
         ) {
             hasAutoFlownToInitialLocation = true
-            cameraPositionState.animate(
-                CameraUpdateFactory.newLatLngZoom(loc.toLatLng(), 16.5f)
-            )
+            scope.launch {
+                cameraPositionState.animate(
+                    update = CameraUpdateFactory.newLatLngZoom(loc.toLatLng(), 16.5f),
+                    durationMs = 800
+                )
+            }
         }
     }
 
@@ -460,8 +488,10 @@ fun SatMapComponent(
             cameraPositionState = cameraPositionState,
             properties = mapProperties,
             uiSettings = mapUiSettings,
+            locationSource = fastLocationSource,
             contentPadding = PaddingValues(bottom = bottomPadding),
             mapColorScheme = if (useDarkTheme) ComposeMapColorScheme.DARK else ComposeMapColorScheme.LIGHT,
+            onMapLoaded = { isMapLoaded = true },
             onMapClick = {
                 if (activeMode == null && completedMode == null) {
                     viewModel.onAction(MapAction.SetCalcExpanded(false))
@@ -652,7 +682,10 @@ fun SatMapComponent(
                                 }
                             } else {
                                 pendingFlyToUserLocation = true
-                                requestImmediateLocationFix(context) { fresh ->
+                                requestImmediateLocationFix(
+                                    context = context,
+                                    onLocation = { loc -> fastLocationSource.pushLocation(loc) }
+                                ) { fresh ->
                                     if (fresh != null) {
                                         viewModel.onAction(MapAction.SetCurrentUserLocation(fresh))
                                     }
@@ -663,65 +696,71 @@ fun SatMapComponent(
                 }
             )
 
-            CalculateAreaOverlay(
-                isExpanded = isCalcExpanded,
-                onExpandToggle = {
-                    onMapInteract()
-                    viewModel.onAction(MapAction.SetCalcExpanded(!isCalcExpanded))
-                },
-                activeMode = activeMode,
-                onActiveModeChange = {
-                    onMapInteract()
-                    viewModel.onAction(MapAction.SetActiveMode(it))
-                },
-                completedMode = completedMode,
-                onCompletedModeChange = {
-                    onMapInteract()
-                    viewModel.onAction(MapAction.SetCompletedMode(it))
-                },
-                onClearAll = {
-                    onMapInteract()
-                    handleClearAll()
-                },
-                selectedShape = selectedShape,
-                onSelectedShapeChange = { viewModel.onAction(MapAction.SetSelectedShape(it)) },
-                isShapeDropped = isShapeDropped,
-                onDropShape = handleDropShape,
-                onClearShape = {
-                    viewModel.onAction(MapAction.SetShapeDropped(false))
-                    viewModel.onAction(MapAction.SetShapePoints(emptyList()))
-                    viewModel.onAction(MapAction.ClearShape)
-                },
-                onUndoShape = { viewModel.onAction(MapAction.UndoShape) },
-                onRedoShape = { viewModel.onAction(MapAction.RedoShape) },
-                canUndoShape = shapePointsHistory.isNotEmpty(),
-                canRedoShape = redoShapePointsHistory.isNotEmpty(),
-                isDrawing = isDrawing,
-                onToggleDrawing = { viewModel.onAction(MapAction.SetIsDrawing(!isDrawing)) },
-                onClearDrawing = { viewModel.onAction(MapAction.ClearDraw) },
-                onUndoDraw = { viewModel.onAction(MapAction.UndoDraw) },
-                onRedoDraw = { viewModel.onAction(MapAction.RedoDraw) },
-                canUndoDraw = drawPointsHistory.isNotEmpty(),
-                canRedoDraw = redoDrawPointsHistory.isNotEmpty(),
-                onClearPins = { viewModel.onAction(MapAction.ClearPins) },
-                hasPins = pinPoints.isNotEmpty(),
-                onUndoPin = { viewModel.onAction(MapAction.UndoPin) },
-                onRedoPin = { viewModel.onAction(MapAction.RedoPin) },
-                onDropPin = {
-                    val target = cameraPositionState.position.target.toGeoPoint()
-                    viewModel.onAction(MapAction.AddPinPoint(target))
-                },
-                connectTargetIndex = connectTargetIndex,
-                onConnect = {
-                    connectTargetPoint?.let { pt ->
-                        viewModel.onAction(MapAction.AddPinPoint(pt))
-                    }
-                },
-                onBackRequest = handleBackRequest,
-                hasDrawing = drawPoints.isNotEmpty(),
-                isReadOnly = uiState.isReadOnly,
-                onDoneReadOnly = { viewModel.onAction(MapAction.ExitReadOnly) }
-            )
+            Box(
+                modifier = Modifier.onGloballyPositioned { coords ->
+                    onCalculateBoundsChanged(coords.boundsInRoot())
+                }
+            ) {
+                CalculateAreaOverlay(
+                    isExpanded = isCalcExpanded,
+                    onExpandToggle = {
+                        onMapInteract()
+                        viewModel.onAction(MapAction.SetCalcExpanded(!isCalcExpanded))
+                    },
+                    activeMode = activeMode,
+                    onActiveModeChange = {
+                        onMapInteract()
+                        viewModel.onAction(MapAction.SetActiveMode(it))
+                    },
+                    completedMode = completedMode,
+                    onCompletedModeChange = {
+                        onMapInteract()
+                        viewModel.onAction(MapAction.SetCompletedMode(it))
+                    },
+                    onClearAll = {
+                        onMapInteract()
+                        handleClearAll()
+                    },
+                    selectedShape = selectedShape,
+                    onSelectedShapeChange = { viewModel.onAction(MapAction.SetSelectedShape(it)) },
+                    isShapeDropped = isShapeDropped,
+                    onDropShape = handleDropShape,
+                    onClearShape = {
+                        viewModel.onAction(MapAction.SetShapeDropped(false))
+                        viewModel.onAction(MapAction.SetShapePoints(emptyList()))
+                        viewModel.onAction(MapAction.ClearShape)
+                    },
+                    onUndoShape = { viewModel.onAction(MapAction.UndoShape) },
+                    onRedoShape = { viewModel.onAction(MapAction.RedoShape) },
+                    canUndoShape = shapePointsHistory.isNotEmpty(),
+                    canRedoShape = redoShapePointsHistory.isNotEmpty(),
+                    isDrawing = isDrawing,
+                    onToggleDrawing = { viewModel.onAction(MapAction.SetIsDrawing(!isDrawing)) },
+                    onClearDrawing = { viewModel.onAction(MapAction.ClearDraw) },
+                    onUndoDraw = { viewModel.onAction(MapAction.UndoDraw) },
+                    onRedoDraw = { viewModel.onAction(MapAction.RedoDraw) },
+                    canUndoDraw = drawPointsHistory.isNotEmpty(),
+                    canRedoDraw = redoDrawPointsHistory.isNotEmpty(),
+                    onClearPins = { viewModel.onAction(MapAction.ClearPins) },
+                    hasPins = pinPoints.isNotEmpty(),
+                    onUndoPin = { viewModel.onAction(MapAction.UndoPin) },
+                    onRedoPin = { viewModel.onAction(MapAction.RedoPin) },
+                    onDropPin = {
+                        val target = cameraPositionState.position.target.toGeoPoint()
+                        viewModel.onAction(MapAction.AddPinPoint(target))
+                    },
+                    connectTargetIndex = connectTargetIndex,
+                    onConnect = {
+                        connectTargetPoint?.let { pt ->
+                            viewModel.onAction(MapAction.AddPinPoint(pt))
+                        }
+                    },
+                    onBackRequest = handleBackRequest,
+                    hasDrawing = drawPoints.isNotEmpty(),
+                    isReadOnly = uiState.isReadOnly,
+                    onDoneReadOnly = { viewModel.onAction(MapAction.ExitReadOnly) }
+                )
+            }
         }
     }
 }

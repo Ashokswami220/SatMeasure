@@ -415,4 +415,26 @@
     <string name="banner_language_sub">Français, anglais, espagnol et plus</string>
     <string name="banner_pdf_branding_title">Ajoutez votre logo aux PDF A4</string>
     <string name="banner_pdf_branding_sub">Nom d\'agence et téléphone sur rapports</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">Passer</string>
+    <string name="onboarding_next">Continuer</string>
+    <string name="onboarding_back">Retour</string>
+    <string name="onboarding_start">Commencer</string>
+    <string name="onboarding_lang_title">Choisissez votre langue</string>
+    <string name="onboarding_lang_subtitle">Mise à jour instantanée. Modifiable à tout moment dans Paramètres.</string>
+    <string name="onboarding_theme_title">Choisissez l\'apparence</string>
+    <string name="onboarding_theme_subtitle">Conçu pour le plein soleil et le confort nocturne.</string>
+    <string name="onboarding_theme_light_desc">Contrôles nets et contrastés pour le travail de jour</string>
+    <string name="onboarding_theme_dark_desc">Reposant la nuit et économe en batterie OLED</string>
+    <string name="onboarding_theme_system_desc">Suit automatiquement le thème de votre téléphone</string>
+    <string name="onboarding_guide_title">Guide rapide de la carte</string>
+    <string name="onboarding_guide_subtitle">Voici où se trouve chaque outil sur l\'écran principal.</string>
+    <string name="onboarding_guide_menu_title">Menu et parcelles</string>
+    <string name="onboarding_guide_menu_desc">Ouvrez Parcelles, Tutoriels, Paramètres et Premium</string>
+    <string name="onboarding_guide_top_right_title">Recherche et style</string>
+    <string name="onboarding_guide_top_right_desc">Cherchez un lieu ou GPS, changez Satellite / Hybride</string>
+    <string name="onboarding_guide_calc_title">Calculer la surface</string>
+    <string name="onboarding_guide_calc_desc">Mesurez avec Points, Formes ou Dessin libre</string>
+    <string name="onboarding_guide_sheet_title">Surface en direct et PDF</string>
+    <string name="onboarding_guide_sheet_desc">Convertissez les unités, sauvegardez ou exportez en PDF</string>
 </resources>

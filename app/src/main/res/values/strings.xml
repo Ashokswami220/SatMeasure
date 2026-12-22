@@ -415,4 +415,26 @@
     <string name="banner_language_sub">Hindi, Marathi, Gujarati &amp; more</string>
     <string name="banner_pdf_branding_title">Add your logo to A4 PDFs</string>
     <string name="banner_pdf_branding_sub">Custom agency name &amp; phone on reports</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">Skip</string>
+    <string name="onboarding_next">Continue</string>
+    <string name="onboarding_back">Back</string>
+    <string name="onboarding_start">Start Measuring</string>
+    <string name="onboarding_lang_title">Choose your language</string>
+    <string name="onboarding_lang_subtitle">Everything updates instantly. You can change this anytime in Settings.</string>
+    <string name="onboarding_theme_title">Pick your appearance</string>
+    <string name="onboarding_theme_subtitle">Designed for bright outdoor sunlight and comfortable night use.</string>
+    <string name="onboarding_theme_light_desc">Crisp high-contrast map controls for daytime fieldwork</string>
+    <string name="onboarding_theme_dark_desc">Easy on the eyes in low light and saves OLED battery</string>
+    <string name="onboarding_theme_system_desc">Automatically matches your phone\'s Light or Dark theme</string>
+    <string name="onboarding_guide_title">Quick map guide</string>
+    <string name="onboarding_guide_subtitle">Here is where everything lives on your main map screen.</string>
+    <string name="onboarding_guide_menu_title">Menu &amp; Saved Plots</string>
+    <string name="onboarding_guide_menu_desc">Open Saved Areas, Tutorials, Settings &amp; Premium</string>
+    <string name="onboarding_guide_top_right_title">Search &amp; Map Style</string>
+    <string name="onboarding_guide_top_right_desc">Search places or GPS coordinates, switch Satellite / Hybrid</string>
+    <string name="onboarding_guide_calc_title">Calculate Area</string>
+    <string name="onboarding_guide_calc_desc">Measure any plot with Pins, Shapes, or Freehand Draw</string>
+    <string name="onboarding_guide_sheet_title">Live Area &amp; A4 PDF</string>
+    <string name="onboarding_guide_sheet_desc">View Bigha, Acre &amp; Hectare, save to cloud, or export PDF</string>
 </resources>

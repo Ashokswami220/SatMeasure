@@ -136,6 +136,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch { settingsRepository.setDebugCurrencyOverride(override) }
     }
 
+    fun resetOnboarding() {
+        viewModelScope.launch {
+            settingsRepository.setOnboardingCompleted(false)
+            settingsRepository.setHomeGuideCompleted(false)
+        }
+    }
+
     fun showPrivacyOptionsForm(activity: Activity) {
         consentManager.showPrivacyOptionsForm(activity)
     }

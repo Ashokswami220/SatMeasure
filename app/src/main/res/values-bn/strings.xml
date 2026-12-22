@@ -415,4 +415,26 @@
     <string name="banner_language_sub">বাংলা, হিন্দি, ইংরেজি ও আরও অনেক</string>
     <string name="banner_pdf_branding_title">A4 PDF-এ আপনার লোগো যোগ করুন</string>
     <string name="banner_pdf_branding_sub">রিপোর্টে আপনার নাম ও ফোন নম্বর</string>
+    <!-- First-Launch Onboarding -->
+    <string name="onboarding_skip">এড়িয়ে যান</string>
+    <string name="onboarding_next">এগিয়ে যান</string>
+    <string name="onboarding_back">পিছনে</string>
+    <string name="onboarding_start">মাপা শুরু করুন</string>
+    <string name="onboarding_lang_title">আপনার ভাষা বেছে নিন</string>
+    <string name="onboarding_lang_subtitle">সবকিছু সাথে সাথেই বদলে যাবে। সেটিংস থেকে যেকোনো সময় পরিবর্তন করতে পারবেন।</string>
+    <string name="onboarding_theme_title">আপনার থিম বেছে নিন</string>
+    <string name="onboarding_theme_subtitle">রোদে স্পষ্ট দেখার এবং রাতে আরামদায়ক ব্যবহারের জন্য।</string>
+    <string name="onboarding_theme_light_desc">দিনের বেলায় স্পষ্ট হাই-কনট্রাস্ট ম্যাপ কন্ট্রোল</string>
+    <string name="onboarding_theme_dark_desc">কম আলোতে চোখের জন্য আরামদায়ক এবং ব্যাটারি সাশ্রয়ী</string>
+    <string name="onboarding_theme_system_desc">ফোনের লাইট বা ডার্ক থিম অনুযায়ী স্বয়ংক্রিয়ভাবে বদলায়</string>
+    <string name="onboarding_guide_title">দ্রুত ম্যাপ গাইড</string>
+    <string name="onboarding_guide_subtitle">মূল ম্যাপ স্ক্রিনে সব বাটনের অবস্থান দেখুন।</string>
+    <string name="onboarding_guide_menu_title">মেনু ও সেভড প্লট</string>
+    <string name="onboarding_guide_menu_desc">সেভড এরিয়া, টিউটোরিয়াল, সেটিংস ও প্রিমিয়াম খুলুন</string>
+    <string name="onboarding_guide_top_right_title">সার্চ ও ম্যাপ স্টাইল</string>
+    <string name="onboarding_guide_top_right_desc">জায়গা বা GPS খুঁজুন, স্যাটেলাইট / হাইব্রিড বদলান</string>
+    <string name="onboarding_guide_calc_title">ক্ষেত্রফল মাপুন</string>
+    <string name="onboarding_guide_calc_desc">পিন, শেপ বা ফ্রিহ্যান্ড ড্র দিয়ে জমি মাপুন</string>
+    <string name="onboarding_guide_sheet_title">লাইভ মাপ ও A4 PDF</string>
+    <string name="onboarding_guide_sheet_desc">বিঘা, একর দেখুন, ক্লাউডে সেভ বা PDF এক্সপোর্ট করুন</string>
 </resources>
