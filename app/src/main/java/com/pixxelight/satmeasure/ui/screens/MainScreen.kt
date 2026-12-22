@@ -69,6 +69,8 @@ import com.pixxelight.satmeasure.R
 import com.pixxelight.satmeasure.data.ads.AdPlacement
 import com.pixxelight.satmeasure.data.ads.RewardedAdOutcome
 import com.pixxelight.satmeasure.domain.model.QuotaDecision
+import com.pixxelight.satmeasure.domain.notifications.AutoBannerDecision
+import com.pixxelight.satmeasure.domain.notifications.AutoBannerDecisionEngine
 import com.pixxelight.satmeasure.data.auth.firestoreUserKey
 import com.pixxelight.satmeasure.ui.auth.AuthViewModel
 import com.pixxelight.satmeasure.ui.components.HomeGuideOverlay
@@ -660,55 +662,62 @@ fun MainScreen(
                     showHomeGuide,
                     currentRoute
                 ) {
-                    if (showHomeGuide || currentRoute != SatMesRoutes.MAP) return@LaunchedEffect
-                    if (remoteAnnouncement.active || activeRemoteBannerId != null) return@LaunchedEffect
+                    if (currentRoute != SatMesRoutes.MAP) return@LaunchedEffect
                     val signals = autoBannerSignals ?: return@LaunchedEffect
 
-                    if (entitlementState.isPro) {
-                        if (signals.firstRunBannerStep < 3) {
+                    when (
+                        val decision = AutoBannerDecisionEngine.evaluateFirstRun(
+                            signals = signals,
+                            isPro = entitlementState.isPro,
+                            isRemoteBannerActive = remoteAnnouncement.active || activeRemoteBannerId != null,
+                            isHomeGuideVisible = showHomeGuide
+                        )
+                    ) {
+                        AutoBannerDecision.SkipFirstRunForPro -> {
                             mapViewModel.advanceFirstRunBannerStep(3, markDailyDayIfDone = null)
                         }
-                        return@LaunchedEffect
-                    }
 
-                    val step = signals.firstRunBannerStep
-                    if (step !in 0..2) return@LaunchedEffect
-                    if (activeFirstRunStep == step && GlobalToastManager.topBannerState.value.isVisible) {
-                        return@LaunchedEffect
-                    }
+                        is AutoBannerDecision.FirstRun -> {
+                            if (activeFirstRunStep == decision.step &&
+                                GlobalToastManager.topBannerState.value.isVisible
+                            ) {
+                                return@LaunchedEffect
+                            }
+                            delay(1000.milliseconds)
+                            if (remoteAnnouncement.active ||
+                                activeRemoteBannerId != null ||
+                                GlobalToastManager.topBannerState.value.isVisible ||
+                                currentRoute != SatMesRoutes.MAP
+                            ) {
+                                return@LaunchedEffect
+                            }
 
-                    delay(1000.milliseconds)
-                    if (remoteAnnouncement.active ||
-                        activeRemoteBannerId != null ||
-                        GlobalToastManager.topBannerState.value.isVisible ||
-                        currentRoute != SatMesRoutes.MAP
-                    ) {
-                        return@LaunchedEffect
-                    }
+                            val preset = TopBannerCatalog.presetFor(decision.actionType)
+                                ?: return@LaunchedEffect
+                            val localized = TopBannerCatalog.resolveLocalizedText(
+                                context,
+                                decision.actionType
+                            ) ?: return@LaunchedEffect
 
-                    val actionType = when (step) {
-                        0 -> TopBannerActionType.PREMIUM_MONTHLY
-                        1 -> TopBannerActionType.PDF_EXPORT
-                        else -> TopBannerActionType.PDF_BRANDING
-                    }
-                    val preset = TopBannerCatalog.presetFor(actionType) ?: return@LaunchedEffect
-                    val localized = TopBannerCatalog.resolveLocalizedText(context, actionType) ?: return@LaunchedEffect
-
-                    activeFirstRunStep = step
-                    GlobalToastManager.showTopBanner(
-                        title = localized.first,
-                        subtitle = localized.second,
-                        icon = preset.iconKey.toImageVector(),
-                        onClick = {
-                            val nextStep = step + 1
-                            activeFirstRunStep = null
-                            mapViewModel.advanceFirstRunBannerStep(
-                                nextStep = nextStep,
-                                markDailyDayIfDone = if (nextStep >= 3) todayLocalDateKey() else null
+                            activeFirstRunStep = decision.step
+                            GlobalToastManager.showTopBanner(
+                                title = localized.first,
+                                subtitle = localized.second,
+                                icon = preset.iconKey.toImageVector(),
+                                onClick = {
+                                    val nextStep = decision.step + 1
+                                    activeFirstRunStep = null
+                                    mapViewModel.advanceFirstRunBannerStep(
+                                        nextStep = nextStep,
+                                        markDailyDayIfDone = if (nextStep >= 3) todayLocalDateKey() else null
+                                    )
+                                    executeTopBannerAction(decision.actionType)
+                                }
                             )
-                            executeTopBannerAction(actionType)
                         }
-                    )
+
+                        else -> Unit
+                    }
                 }
 
                 // Priority 2B: Returning Opens (Once per day)
@@ -723,17 +732,22 @@ fun MainScreen(
                     showHomeGuide,
                     currentRoute
                 ) {
-                    if (showHomeGuide || currentRoute != SatMesRoutes.MAP) return@LaunchedEffect
-                    if (remoteAnnouncement.active || activeRemoteBannerId != null) return@LaunchedEffect
-                    if (hasEvaluatedDailyBannerThisSession) return@LaunchedEffect
-
+                    if (currentRoute != SatMesRoutes.MAP || hasEvaluatedDailyBannerThisSession) {
+                        return@LaunchedEffect
+                    }
                     val signals = autoBannerSignals ?: return@LaunchedEffect
-                    val firstRunDone = signals.firstRunBannerStep >= 3 || entitlementState.isPro
-                    if (!firstRunDone) return@LaunchedEffect
-
                     val today = todayLocalDateKey()
-                    if (signals.lastDailyBannerDay == today) {
-                        hasEvaluatedDailyBannerThisSession = true
+                    val decision = AutoBannerDecisionEngine.evaluateDailyReturning(
+                        signals = signals,
+                        isPro = entitlementState.isPro,
+                        todayDateKey = today,
+                        isRemoteBannerActive = remoteAnnouncement.active || activeRemoteBannerId != null,
+                        isHomeGuideVisible = showHomeGuide
+                    )
+                    if (decision is AutoBannerDecision.None) {
+                        if (signals.lastDailyBannerDay == today) {
+                            hasEvaluatedDailyBannerThisSession = true
+                        }
                         return@LaunchedEffect
                     }
 
@@ -748,21 +762,12 @@ fun MainScreen(
 
                     hasEvaluatedDailyBannerThisSession = true
 
-                    if (!entitlementState.isPro) {
-                        val isHighIntentForDiscount = signals.hasCalculatedArea &&
-                            signals.hasVisitedPaywall &&
-                            signals.hasWatchedRewardedAd
-
-                        if (isHighIntentForDiscount) {
-                            val randomPlan = listOf(
-                                PaywallPlanOption.MONTHLY,
-                                PaywallPlanOption.YEARLY,
-                                PaywallPlanOption.LIFETIME
-                            ).random()
+                    when (decision) {
+                        is AutoBannerDecision.DailyAutoDiscount -> {
                             val offer = TopBannerCatalog.resolveAutoDiscountOffer(
                                 context = context,
-                                plan = randomPlan,
-                                discountPercent = 25
+                                plan = decision.plan,
+                                discountPercent = decision.discountPercent
                             )
                             mapViewModel.markDailyBannerShown(today)
                             GlobalToastManager.showTopBanner(
@@ -775,41 +780,41 @@ fun MainScreen(
                                     onNavigate(SatMesRoutes.PAYWALL)
                                 }
                             )
-                        } else {
-                            val randomAction = listOf(
-                                TopBannerActionType.PREMIUM_MONTHLY,
-                                TopBannerActionType.PREMIUM_YEARLY,
-                                TopBannerActionType.PREMIUM_LIFETIME
-                            ).random()
-                            val preset = TopBannerCatalog.presetFor(randomAction) ?: return@LaunchedEffect
-                            val localized = TopBannerCatalog.resolveLocalizedText(context, randomAction)
+                        }
+
+                        is AutoBannerDecision.DailyFreeUpgrade -> {
+                            val preset = TopBannerCatalog.presetFor(decision.actionType)
                                 ?: return@LaunchedEffect
+                            val localized = TopBannerCatalog.resolveLocalizedText(
+                                context,
+                                decision.actionType
+                            ) ?: return@LaunchedEffect
                             mapViewModel.markDailyBannerShown(today)
                             GlobalToastManager.showTopBanner(
                                 title = localized.first,
                                 subtitle = localized.second,
                                 icon = preset.iconKey.toImageVector(),
-                                onClick = { executeTopBannerAction(randomAction) }
+                                onClick = { executeTopBannerAction(decision.actionType) }
                             )
                         }
-                    } else {
-                        val proCandidates = buildList {
-                            if (!signals.hasVisitedBrandingScreen) add(TopBannerActionType.PDF_BRANDING)
-                            if (!signals.hasVisitedSavedScreen) add(TopBannerActionType.SAVED_AREAS)
-                        }
-                        if (proCandidates.isEmpty()) return@LaunchedEffect
 
-                        val chosenAction = proCandidates.random()
-                        val preset = TopBannerCatalog.presetFor(chosenAction) ?: return@LaunchedEffect
-                        val localized = TopBannerCatalog.resolveLocalizedText(context, chosenAction)
-                            ?: return@LaunchedEffect
-                        mapViewModel.markDailyBannerShown(today)
-                        GlobalToastManager.showTopBanner(
-                            title = localized.first,
-                            subtitle = localized.second,
-                            icon = preset.iconKey.toImageVector(),
-                            onClick = { executeTopBannerAction(chosenAction) }
-                        )
+                        is AutoBannerDecision.DailyProFeature -> {
+                            val preset = TopBannerCatalog.presetFor(decision.actionType)
+                                ?: return@LaunchedEffect
+                            val localized = TopBannerCatalog.resolveLocalizedText(
+                                context,
+                                decision.actionType
+                            ) ?: return@LaunchedEffect
+                            mapViewModel.markDailyBannerShown(today)
+                            GlobalToastManager.showTopBanner(
+                                title = localized.first,
+                                subtitle = localized.second,
+                                icon = preset.iconKey.toImageVector(),
+                                onClick = { executeTopBannerAction(decision.actionType) }
+                            )
+                        }
+
+                        else -> Unit
                     }
                 }
 
