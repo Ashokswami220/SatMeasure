@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">Measure any plot with Pins, Shapes, or Freehand Draw</string>
     <string name="onboarding_guide_sheet_title">Live Area &amp; A4 PDF</string>
     <string name="onboarding_guide_sheet_desc">View Bigha, Acre &amp; Hectare, save to cloud, or export PDF</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">Offers &amp; Updates</string>
+    <string name="notif_channel_account">Plan &amp; Quota Reminders</string>
+    <string name="notif_expiry_7d_title">PinPlot Premium expires in 7 days</string>
+    <string name="notif_expiry_7d_body">Renew your yearly plan with UPI or card to keep unlimited cloud plots &amp; ad-free A4 PDFs.</string>
+    <string name="notif_expiry_1d_title">PinPlot Premium expires tomorrow</string>
+    <string name="notif_expiry_1d_body">Renew now to continue enjoying unlimited cloud saves, branded PDFs, and zero ads.</string>
+    <string name="notif_pdf_refresh_title">Your 3 free A4 PDF exports are refreshed!</string>
+    <string name="notif_pdf_refresh_body">Start the new month by measuring any plot on satellite maps and exporting a crisp A4 PDF.</string>
+    <string name="notif_winback_title">Need to check a plot or farm size?</string>
+    <string name="notif_winback_body">Measure any land boundary in Bigha, Acre, Hectare, or Sq. Ft. on satellite maps in seconds.</string>
 </resources>

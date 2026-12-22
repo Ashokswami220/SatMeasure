@@ -142,6 +142,18 @@ fun MainScreen(
         mapViewModel.preloadRewardedAds()
     }
 
+    // Keep FCM audience topics (all_users / free_users / pro_users), Prepaid Yearly expiry
+    // reminders, and Monthly Free PDF quota refresh reminders in sync with entitlement state.
+    LaunchedEffect(
+        entitlementState.isPro,
+        entitlementState.plan,
+        entitlementState.proExpiresAtMillis,
+        entitlementState.monthlyPdfCount,
+        entitlementState.currentIstMonth
+    ) {
+        mapViewModel.syncNotifications(entitlementState)
+    }
+
     val (showSaveDialog, setShowSaveDialog) = remember { mutableStateOf(false) }
     val (showExportDialog, setShowExportDialog) = remember { mutableStateOf(false) }
     var quotaDialog by remember { mutableStateOf<QuotaDialogPayload?>(null) }

@@ -40,6 +40,7 @@ import com.pixxelight.satmeasure.ui.search.SearchScreen
 import com.pixxelight.satmeasure.ui.settings.BusinessBrandingScreen
 import com.pixxelight.satmeasure.ui.settings.DebugToolsScreen
 import com.pixxelight.satmeasure.ui.settings.SettingsScreen
+import com.pixxelight.satmeasure.utils.PendingDeepOpenBus
 
 const val ANIM_DURATION = 260
 val ANIM_EASING = FastOutSlowInEasing
@@ -83,6 +84,17 @@ fun SatMesNavApp(
     // Validate live Firebase Auth session whenever the user switches screens
     LaunchedEffect(currentRoute) {
         authViewModel.validateSession()
+    }
+
+    // Route taps from push or local reminder notifications directly to target screen
+    val pendingNotificationRoute by PendingDeepOpenBus.notificationRoute.collectAsState()
+    LaunchedEffect(pendingNotificationRoute) {
+        val target = PendingDeepOpenBus.consumeNotificationRoute() ?: return@LaunchedEffect
+        if (target != currentRoute) {
+            navController.navigate(target) {
+                launchSingleTop = true
+            }
+        }
     }
 
     val msgSessionEnded = stringResource(id = R.string.msg_session_ended)

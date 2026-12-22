@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">Mesurez avec Points, Formes ou Dessin libre</string>
     <string name="onboarding_guide_sheet_title">Surface en direct et PDF</string>
     <string name="onboarding_guide_sheet_desc">Convertissez les unités, sauvegardez ou exportez en PDF</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">Offres et nouveautés</string>
+    <string name="notif_channel_account">Rappels d’abonnement et quota</string>
+    <string name="notif_expiry_7d_title">PinPlot Premium expire dans 7 jours</string>
+    <string name="notif_expiry_7d_body">Renouvelez votre offre annuelle pour garder les sauvegardes cloud illimitées et les PDF sans pub.</string>
+    <string name="notif_expiry_1d_title">PinPlot Premium expire demain</string>
+    <string name="notif_expiry_1d_body">Renouvelez maintenant pour continuer sans interruption avec vos PDF personnalisés.</string>
+    <string name="notif_pdf_refresh_title">Vos 3 exports PDF A4 gratuits sont renouvelés !</string>
+    <string name="notif_pdf_refresh_body">Mesurez une parcelle par satellite et exportez un rapport PDF A4 net dès maintenant.</string>
+    <string name="notif_winback_title">Besoin de mesurer un terrain ou une parcelle ?</string>
+    <string name="notif_winback_body">Calculez surface et périmètre en hectares, acres ou m² sur carte satellite en quelques secondes.</string>
 </resources>

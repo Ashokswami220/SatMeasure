@@ -10,6 +10,7 @@ import com.pixxelight.satmeasure.data.analytics.AnalyticsLogger
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.model.MeasurementRecord
 import com.pixxelight.satmeasure.data.model.PointData
+import com.pixxelight.satmeasure.data.notifications.NotificationScheduler
 import com.pixxelight.satmeasure.data.remote.AppConfigRepository
 import com.pixxelight.satmeasure.data.remote.PlotRepository
 import com.pixxelight.satmeasure.data.remote.RemoteAnnouncementConfig
@@ -131,7 +132,8 @@ class MapViewModel @Inject constructor(
     private val rewardedAdRepository: RewardedAdRepository,
     private val analyticsLogger: AnalyticsLogger,
     private val appConfigRepository: AppConfigRepository,
-    private val settingsRepository: SettingsRepository
+    private val settingsRepository: SettingsRepository,
+    private val notificationScheduler: NotificationScheduler
 ) : ViewModel() {
 
     companion object {
@@ -225,6 +227,12 @@ class MapViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.markSavedScreenVisited()
         }
+    }
+
+    fun syncNotifications(entitlement: EntitlementState) {
+        notificationScheduler.syncAudienceTopics(entitlement.isPro)
+        notificationScheduler.syncPrepaidExpiryReminders(entitlement)
+        notificationScheduler.syncMonthlyPdfRefreshReminder(entitlement)
     }
 
     fun preloadRewardedAds() {

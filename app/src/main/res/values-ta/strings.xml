@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">பின், வடிவம் அல்லது வரைதல் மூலம் அளவிடுங்கள்</string>
     <string name="onboarding_guide_sheet_title">நேரடி அளவு &amp; A4 PDF</string>
     <string name="onboarding_guide_sheet_desc">ஏக்கர், ஹெக்டேர் பார்த்து கிளவுட் சேமிப்பு அல்லது PDF</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">சலுகைகள் &amp; புதுப்பிப்புகள்</string>
+    <string name="notif_channel_account">திட்டம் &amp; கோட்டா நினைவூட்டல்கள்</string>
+    <string name="notif_expiry_7d_title">PinPlot பிரீமியம் 7 நாட்களில் முடிவடைகிறது</string>
+    <string name="notif_expiry_7d_body">வரம்பற்ற கிளவுட் சேமிப்பு மற்றும் விளம்பரமில்லா A4 PDF-களுக்கு உங்கள் வருடாந்திர திட்டத்தை புதுப்பிக்கவும்.</string>
+    <string name="notif_expiry_1d_title">PinPlot பிரீமியம் நாளை முடிவடைகிறது</string>
+    <string name="notif_expiry_1d_body">தடையில்லா பிரீமியம் வசதிகளைத் தொடர இப்போதே புதுப்பிக்கவும்.</string>
+    <string name="notif_pdf_refresh_title">உங்கள் 3 இலவச A4 PDF ஏற்றுமதிகள் புதுப்பிக்கப்பட்டன!</string>
+    <string name="notif_pdf_refresh_body">புதிய மாதத்தில் செயற்கைக்கோள் வரைபடத்தில் நிலத்தை அளந்து A4 PDF ஏற்றுமதி செய்யுங்கள்.</string>
+    <string name="notif_winback_title">நிலம் அல்லது மனையின் அளவை சரிபார்க்க வேண்டுமா?</string>
+    <string name="notif_winback_body">செயற்கைக்கோள் வரைபடத்தில் சென்ட், ஏக்கர் அல்லது சதுர அடியில் நொடிகளில் அளவிடுங்கள்.</string>
 </resources>

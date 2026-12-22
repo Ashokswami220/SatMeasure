@@ -105,5 +105,11 @@ service cloud.firestore {
       // All creates, cancels, approvals, and rejections go through server-side Cloud Functions.
       allow write: if false;
     }
+
+    // Super Admin FCM push broadcast logs (written exclusively by adminSendPushNotification Cloud Function)
+    match /pushNotificationLogs/{logId} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
   }
 }

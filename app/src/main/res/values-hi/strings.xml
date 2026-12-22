@@ -429,4 +429,16 @@
     <string name="onboarding_guide_calc_desc">पिन, शेप या फ्रीहैंड ड्रॉ से किसी भी प्लॉट को मापें</string>
     <string name="onboarding_guide_sheet_title">लाइव क्षेत्रफल और A4 PDF</string>
     <string name="onboarding_guide_sheet_desc">बीघा, एकड़ व हेक्टेयर देखें, क्लाउड पर सेव या PDF बनाएं</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">ऑफ़र और अपडेट</string>
+    <string name="notif_channel_account">प्लान और कोटा रिमाइंडर</string>
+    <string name="notif_expiry_7d_title">PinPlot प्रीमियम 7 दिनों में समाप्त होगा</string>
+    <string name="notif_expiry_7d_body">असीमित क्लाउड प्लॉट और विज्ञापन-मुक्त A4 PDF के लिए UPI या कार्ड से अपना वार्षिक प्लान रिन्यू करें।</string>
+    <string name="notif_expiry_1d_title">PinPlot प्रीमियम कल समाप्त हो रहा है</string>
+    <string name="notif_expiry_1d_body">बिना रुकावट असीमित क्लाउड सेव और ब्रांडेड PDF जारी रखने के लिए अभी रिन्यू करें।</string>
+    <string name="notif_pdf_refresh_title">आपके 3 मुफ़्त A4 PDF एक्सपोर्ट फिर से मिल गए हैं!</string>
+    <string name="notif_pdf_refresh_body">नए महीने की शुरुआत सैटेलाइट मैप पर किसी भी प्लॉट को मापकर और A4 PDF एक्सपोर्ट करके करें।</string>
+    <string name="notif_winback_title">किसी प्लॉट या खेत का क्षेत्रफल जानना है?</string>
+    <string name="notif_winback_body">सैटेलाइट मैप पर सेकंडों में बीघा, एकड़, हेक्टेयर या वर्ग फुट में ज़मीन मापें।</string>
 </resources>

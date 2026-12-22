@@ -1,14 +1,20 @@
 package com.pixxelight.satmeasure
 
+import android.Manifest
 import android.app.Activity
+import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
+import android.net.Uri
+import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
+import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
+import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -55,13 +61,20 @@ import com.pixxelight.satmeasure.data.ads.ConsentManager
 import com.pixxelight.satmeasure.data.ads.RewardedAdRepository
 import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.billing.BillingRepository
+import com.pixxelight.satmeasure.data.notifications.NotificationScheduler
+import com.pixxelight.satmeasure.data.notifications.PinPlotNotificationHelper
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.ui.components.CustomToast
 import com.pixxelight.satmeasure.ui.navigation.SatMesNavApp
+import com.pixxelight.satmeasure.ui.navigation.SatMesRoutes
+import com.pixxelight.satmeasure.ui.paywall.PaywallPlanOption
 import com.pixxelight.satmeasure.ui.screens.OnboardingScreen
 import com.pixxelight.satmeasure.ui.theme.SatMeasureTheme
 import com.pixxelight.satmeasure.utils.GlobalToastManager
+import com.pixxelight.satmeasure.utils.LocalAutoDiscountOffer
+import com.pixxelight.satmeasure.utils.PendingDeepOpenBus
+import com.pixxelight.satmeasure.utils.TopBannerCatalog
 import dagger.hilt.android.AndroidEntryPoint
 import kotlinx.coroutines.delay
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -109,6 +122,9 @@ class MainActivity : AppCompatActivity() {
     @Inject
     lateinit var billingRepository: BillingRepository
 
+    @Inject
+    lateinit var notificationScheduler: NotificationScheduler
+
     private val deepLinkParams = MutableStateFlow<Pair<String?, String?>>(null to null)
     private val deepLinkShareToken = MutableStateFlow<String?>(null)
 
@@ -126,6 +142,7 @@ class MainActivity : AppCompatActivity() {
         )
 
         handleDeepLink(intent)
+        handleNotificationIntent(intent)
 
         // Gather UMP consent (EEA/UK GDPR) and initialize/preload AdMob rewarded ads once allowed.
         consentManager.gatherConsent(this) { canRequestAds ->
@@ -147,6 +164,29 @@ class MainActivity : AppCompatActivity() {
             val isOnboardingCompleted by settingsRepository.onboardingCompletedFlow.collectAsState(
                 initial = initialOnboardingDone
             )
+            val isHomeGuideCompleted by settingsRepository.homeGuideCompletedFlow.collectAsState(
+                initial = settingsRepository.getCachedHomeGuideCompleted()
+            )
+
+            // Politely ask for Android 13+ notification permission once after onboarding + map guide
+            val notifPermLauncher = rememberLauncherForActivityResult(
+                contract = ActivityResultContracts.RequestPermission()
+            ) { /* Permission granted or denied; local & FCM helpers check safely at delivery time */ }
+
+            LaunchedEffect(isOnboardingCompleted, isHomeGuideCompleted) {
+                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+                    isOnboardingCompleted &&
+                    isHomeGuideCompleted &&
+                    !PinPlotNotificationHelper.hasNotificationPermission(this@MainActivity)
+                ) {
+                    val prefs = getSharedPreferences("satmeasure_ui_cache", Context.MODE_PRIVATE)
+                    if (!prefs.getBoolean("notif_perm_asked", false)) {
+                        prefs.edit().putBoolean("notif_perm_asked", true).apply()
+                        delay(1200)
+                        notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+                    }
+                }
+            }
 
             val isSystemDark = isSystemInDarkTheme()
             val useDarkTheme = when (themeMode) {
@@ -366,6 +406,7 @@ class MainActivity : AppCompatActivity() {
     override fun onResume() {
         super.onResume()
         billingRepository.syncCustomerInfo()
+        notificationScheduler.scheduleGentleWinBack()
         lifecycleScope.launch {
             authRepository.validateSession(emitRevokedNotice = true)
         }
@@ -375,6 +416,77 @@ class MainActivity : AppCompatActivity() {
         super.onNewIntent(intent)
         setIntent(intent)
         handleDeepLink(intent)
+        handleNotificationIntent(intent)
+    }
+
+    private fun handleNotificationIntent(incomingIntent: Intent?) {
+        val extras = incomingIntent?.extras ?: return
+        val action = (
+            extras.getString(PinPlotNotificationHelper.EXTRA_NOTIF_ACTION)
+                ?: extras.getString("action")
+            )?.trim()?.uppercase(Locale.US).orEmpty()
+        if (action.isBlank()) return
+
+        val planRaw = (
+            extras.getString(PinPlotNotificationHelper.EXTRA_NOTIF_PLAN)
+                ?: extras.getString("plan")
+            )?.trim()?.uppercase(Locale.US).orEmpty()
+        val externalUrl = (
+            extras.getString(PinPlotNotificationHelper.EXTRA_NOTIF_URL)
+                ?: extras.getString("externalUrl")
+            )?.trim().orEmpty()
+        val discountPercent = extras.getInt(PinPlotNotificationHelper.EXTRA_NOTIF_DISCOUNT_PERCENT, 0)
+            .takeIf { it > 0 }
+            ?: extras.getString("discountPercent")?.trim()?.toIntOrNull()
+            ?: 0
+        val offeringId = (
+            extras.getString(PinPlotNotificationHelper.EXTRA_NOTIF_OFFERING_ID)
+                ?: extras.getString("offeringId")
+            )?.trim().orEmpty()
+        val notifTitle = (
+            extras.getString(PinPlotNotificationHelper.EXTRA_NOTIF_TITLE)
+                ?: extras.getString("title")
+            )?.trim().orEmpty()
+        val notifBody = (
+            extras.getString(PinPlotNotificationHelper.EXTRA_NOTIF_BODY)
+                ?: extras.getString("body")
+            )?.trim().orEmpty()
+
+        when (action) {
+            PinPlotNotificationHelper.ACTION_OPEN_PAYWALL -> {
+                val selectedPlan = when (planRaw) {
+                    "MONTHLY" -> PaywallPlanOption.MONTHLY
+                    "LIFETIME" -> PaywallPlanOption.LIFETIME
+                    else -> PaywallPlanOption.YEARLY
+                }
+                if (discountPercent > 0 || offeringId.isNotBlank()) {
+                    val offer = LocalAutoDiscountOffer(
+                        plan = selectedPlan,
+                        discountPercent = discountPercent.coerceIn(0, 95),
+                        offeringId = offeringId.ifBlank {
+                            TopBannerCatalog.autoDiscountOfferingId(selectedPlan)
+                        },
+                        title = notifTitle.ifBlank { "Special Premium Offer" },
+                        subtitle = notifBody
+                    )
+                    PendingDeepOpenBus.setLocalAutoDiscount(offer)
+                }
+                PendingDeepOpenBus.requestPaywallPlan(selectedPlan)
+                PendingDeepOpenBus.requestNotificationRoute(SatMesRoutes.PAYWALL)
+            }
+
+            PinPlotNotificationHelper.ACTION_OPEN_SAVED -> {
+                PendingDeepOpenBus.requestNotificationRoute(SatMesRoutes.HISTORY)
+            }
+
+            PinPlotNotificationHelper.ACTION_OPEN_URL -> {
+                if (externalUrl.startsWith("http://") || externalUrl.startsWith("https://")) {
+                    runCatching {
+                        startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(externalUrl)))
+                    }
+                }
+            }
+        }
     }
 
     private fun handleDeepLink(incomingIntent: Intent?) {

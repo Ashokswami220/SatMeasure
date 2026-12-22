@@ -436,4 +436,16 @@
     <string name="onboarding_guide_calc_desc">ਪਿੰਨ, ਸ਼ੇਪ ਜਾਂ ਫ੍ਰੀਹੈਂਡ ਡਰਾਅ ਨਾਲ ਕੋਈ ਵੀ ਪਲਾਟ ਮਾਪੋ</string>
     <string name="onboarding_guide_sheet_title">ਲਾਈਵ ਖੇਤਰਫਲ ਅਤੇ A4 PDF</string>
     <string name="onboarding_guide_sheet_desc">ਬੀਘਾ, ਏਕੜ ਦੇਖੋ, ਕਲਾਉਡ ਤੇ ਸੇਵ ਜਾਂ PDF ਬਣਾਓ</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">ਆਫ਼ਰ ਅਤੇ ਅੱਪਡੇਟ</string>
+    <string name="notif_channel_account">ਪਲਾਨ ਅਤੇ ਕੋਟਾ ਰਿਮਾਈਂਡਰ</string>
+    <string name="notif_expiry_7d_title">PinPlot ਪ੍ਰੀਮੀਅਮ 7 ਦਿਨਾਂ ਵਿੱਚ ਖਤਮ ਹੋਵੇਗਾ</string>
+    <string name="notif_expiry_7d_body">ਅਸੀਮਤ ਕਲਾਊਡ ਪਲਾਟ ਅਤੇ ਵਿਗਿਆਪਨ-ਮੁਕਤ A4 PDF ਲਈ UPI ਜਾਂ ਕਾਰਡ ਨਾਲ ਸਾਲਾਨਾ ਪਲਾਨ ਰੀਨਿਊ ਕਰੋ।</string>
+    <string name="notif_expiry_1d_title">PinPlot ਪ੍ਰੀਮੀਅਮ ਕੱਲ੍ਹ ਖਤਮ ਹੋ ਰਿਹਾ ਹੈ</string>
+    <string name="notif_expiry_1d_body">ਬਿਨਾਂ ਰੁਕਾਵਟ ਪ੍ਰੀਮੀਅਮ ਸੇਵਾਵਾਂ ਜਾਰੀ ਰੱਖਣ ਲਈ ਹੁਣੇ ਰੀਨਿਊ ਕਰੋ।</string>
+    <string name="notif_pdf_refresh_title">ਤੁਹਾਡੇ 3 ਮੁਫ਼ਤ A4 PDF ਐਕਸਪੋਰਟ ਰਿਫ੍ਰੈਸ਼ ਹੋ ਗਏ ਹਨ!</string>
+    <string name="notif_pdf_refresh_body">ਨਵੇਂ ਮਹੀਨੇ ਵਿੱਚ ਸੈਟੇਲਾਈਟ ਨਕਸ਼ੇ ਤੇ ਕੋਈ ਵੀ ਪਲਾਟ ਮਾਪੋ ਅਤੇ ਸਾਫ਼ A4 PDF ਐਕਸਪੋਰਟ ਕਰੋ।</string>
+    <string name="notif_winback_title">ਕਿਸੇ ਪਲਾਟ ਜਾਂ ਖੇਤ ਦਾ ਰਕਬਾ ਮਾਪਣਾ ਹੈ?</string>
+    <string name="notif_winback_body">ਸੈਟੇਲਾਈਟ ਨਕਸ਼ੇ ਤੇ ਸਕਿੰਟਾਂ ਵਿੱਚ ਕਨਾਲ, ਮਰਲਾ, ਕਿੱਲਾ ਜਾਂ ਏਕੜ ਵਿੱਚ ਜ਼ਮੀਨ ਮਾਪੋ।</string>
 </resources>

@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">Mide cualquier terreno con Pines, Formas o Dibujo</string>
     <string name="onboarding_guide_sheet_title">Área en vivo y PDF A4</string>
     <string name="onboarding_guide_sheet_desc">Ve unidades al instante, guarda en la nube o exporta PDF</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">Ofertas y novedades</string>
+    <string name="notif_channel_account">Recordatorios de plan y cuota</string>
+    <string name="notif_expiry_7d_title">PinPlot Premium vence en 7 días</string>
+    <string name="notif_expiry_7d_body">Renueva tu plan anual para seguir disfrutando de parcelas ilimitadas en la nube y PDFs sin anuncios.</string>
+    <string name="notif_expiry_1d_title">PinPlot Premium vence mañana</string>
+    <string name="notif_expiry_1d_body">Renueva ahora para mantener tus copias en la nube, PDFs con marca y cero anuncios.</string>
+    <string name="notif_pdf_refresh_title">¡Tus 3 exportaciones PDF A4 gratis se renovaron!</string>
+    <string name="notif_pdf_refresh_body">Empieza el mes midiendo cualquier terreno en mapa satelital y exportando un PDF A4 limpio.</string>
+    <string name="notif_winback_title">¿Necesitas medir un terreno o parcela?</string>
+    <string name="notif_winback_body">Calcula áreas y perímetros en hectáreas, acres o metros cuadrados en segundos.</string>
 </resources>

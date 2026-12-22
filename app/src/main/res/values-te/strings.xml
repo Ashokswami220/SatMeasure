@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">పిన్స్, షేప్స్ లేదా ఫ్రీహ్యాండ్ డ్రాతో ప్లాట్ కొలవండి</string>
     <string name="onboarding_guide_sheet_title">లైవ్ విస్తీర్ణం &amp; A4 PDF</string>
     <string name="onboarding_guide_sheet_desc">ఎకరం, హెక్టారు చూసి క్లౌడ్‌లో సేవ్ లేదా PDF చేయండి</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">ఆఫర్లు &amp; అప్‌డేట్లు</string>
+    <string name="notif_channel_account">ప్లాన్ &amp; కోటా రిమైండర్లు</string>
+    <string name="notif_expiry_7d_title">PinPlot ప్రీమియం 7 రోజుల్లో ముగుస్తుంది</string>
+    <string name="notif_expiry_7d_body">అపరిమిత క్లౌడ్ ప్లాట్లు మరియు ప్రకటనలు లేని A4 PDF ల కోసం UPI లేదా కార్డ్‌తో రీన్యూ చేయండి.</string>
+    <string name="notif_expiry_1d_title">PinPlot ప్రీమియం రేపు ముగుస్తుంది</string>
+    <string name="notif_expiry_1d_body">అంతరాయం లేని ప్రీమియం ఫీచర్ల కోసం ఇప్పుడే మీ ప్లాన్‌ను రీన్యూ చేయండి.</string>
+    <string name="notif_pdf_refresh_title">మీ 3 ఉచిత A4 PDF ఎగుమతులు రీఫ్రెష్ అయ్యాయి!</string>
+    <string name="notif_pdf_refresh_body">కొత్త నెలలో శాటిలైట్ మ్యాప్‌లో ఏదైనా ప్లాట్‌ను కొలిచి A4 PDF ఎగుమతి చేయండి.</string>
+    <string name="notif_winback_title">ప్లాట్ లేదా పొలం విస్తీర్ణం కొలవాలా?</string>
+    <string name="notif_winback_body">శాటిలైట్ మ్యాప్‌లో సెకన్లలో ఎకరం, గుంట లేదా చదరపు అడుగుల్లో కొలవండి.</string>
 </resources>

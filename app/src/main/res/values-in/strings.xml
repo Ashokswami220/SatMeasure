@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">Ukur lahan dengan Pin, Bentuk, atau Gambar Bebas</string>
     <string name="onboarding_guide_sheet_title">Luas Langsung &amp; PDF A4</string>
     <string name="onboarding_guide_sheet_desc">Lihat satuan luas, simpan ke cloud, atau ekspor PDF</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">Promo &amp; Pembaruan</string>
+    <string name="notif_channel_account">Pengingat Paket &amp; Kuota</string>
+    <string name="notif_expiry_7d_title">PinPlot Premium berakhir dalam 7 hari</string>
+    <string name="notif_expiry_7d_body">Perpanjang paket tahunan untuk tetap menikmati penyimpanan cloud tanpa batas &amp; PDF A4 bebas iklan.</string>
+    <string name="notif_expiry_1d_title">PinPlot Premium berakhir besok</string>
+    <string name="notif_expiry_1d_body">Perpanjang sekarang agar fitur cloud tanpa batas dan PDF bermerek tetap aktif.</string>
+    <string name="notif_pdf_refresh_title">3 ekspor PDF A4 gratis Anda telah diperbarui!</string>
+    <string name="notif_pdf_refresh_body">Mulai bulan baru dengan mengukur lahan di peta satelit dan mengekspor laporan PDF A4.</string>
+    <string name="notif_winback_title">Perlu cek luas tanah atau kebun?</string>
+    <string name="notif_winback_body">Ukur batas lahan dalam hektar, are, atau m² di peta satelit dalam hitungan detik.</string>
 </resources>

@@ -139,6 +139,19 @@ object PendingDeepOpenBus {
     private val _localAutoDiscount = MutableStateFlow<LocalAutoDiscountOffer?>(null)
     val localAutoDiscount: StateFlow<LocalAutoDiscountOffer?> = _localAutoDiscount.asStateFlow()
 
+    private val _notificationRoute = MutableStateFlow<String?>(null)
+    val notificationRoute: StateFlow<String?> = _notificationRoute.asStateFlow()
+
+    fun requestNotificationRoute(route: String) {
+        _notificationRoute.value = route
+    }
+
+    fun consumeNotificationRoute(): String? {
+        val current = _notificationRoute.value
+        _notificationRoute.value = null
+        return current
+    }
+
     fun requestSettingsSheet(target: SettingsSheetTarget) {
         _settingsSheet.value = target
     }

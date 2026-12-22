@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">Mit Pins, Formen oder Freihand-Zeichnen messen</string>
     <string name="onboarding_guide_sheet_title">Live-Fläche &amp; A4-PDF</string>
     <string name="onboarding_guide_sheet_desc">Einheiten ansehen, in Cloud speichern oder PDF exportieren</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">Angebote &amp; Updates</string>
+    <string name="notif_channel_account">Abo- &amp; Kontingent-Erinnerungen</string>
+    <string name="notif_expiry_7d_title">PinPlot Premium läuft in 7 Tagen ab</string>
+    <string name="notif_expiry_7d_body">Verlängere deinen Jahrestarif für unbegrenzte Cloud-Speicherung und werbefreie A4-PDFs.</string>
+    <string name="notif_expiry_1d_title">PinPlot Premium läuft morgen ab</string>
+    <string name="notif_expiry_1d_body">Jetzt verlängern, um weiterhin ohne Werbung und mit unbegrenzten PDFs zu messen.</string>
+    <string name="notif_pdf_refresh_title">Deine 3 kostenlosen A4-PDF-Exporte sind wieder verfügbar!</string>
+    <string name="notif_pdf_refresh_body">Starte in den neuen Monat und exportiere deine Grundstücksmessung als klares A4-PDF.</string>
+    <string name="notif_winback_title">Grundstücks- oder Feldgröße prüfen?</string>
+    <string name="notif_winback_body">Miss jede Fläche in Hektar, Acre oder m² in Sekunden direkt auf Satellitenkarten.</string>
 </resources>

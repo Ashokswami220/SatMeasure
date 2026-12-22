@@ -436,4 +436,16 @@
     <string name="onboarding_guide_calc_desc">पिन, शेप किंवा फ्रीहँड ड्रॉने कोणताही प्लॉट मोजा</string>
     <string name="onboarding_guide_sheet_title">लाइव्ह क्षेत्रफळ आणि A4 PDF</string>
     <string name="onboarding_guide_sheet_desc">बीघा, एकर पहा, क्लाउडवर सेव्ह किंवा PDF तयार करा</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">ऑफर आणि अपडेट्स</string>
+    <string name="notif_channel_account">प्लॅन आणि कोटा रिमाइंडर्स</string>
+    <string name="notif_expiry_7d_title">PinPlot प्रीमियम ७ दिवसांत संपणार आहे</string>
+    <string name="notif_expiry_7d_body">अमर्यादित क्लाउड प्लॉट्स आणि जाहिरातमुक्त A4 PDF साठी UPI किंवा कार्डने वार्षिक प्लॅन रिन्यू करा.</string>
+    <string name="notif_expiry_1d_title">PinPlot प्रीमियम उद्या संपणार आहे</string>
+    <string name="notif_expiry_1d_body">अखंडित क्लाउड सेव्ह आणि ब्रँडेड PDF साठी आत्ताच रिन्यू करा.</string>
+    <string name="notif_pdf_refresh_title">तुमचे ३ मोफत A4 PDF एक्सपोर्ट पुन्हा सुरू झाले आहेत!</string>
+    <string name="notif_pdf_refresh_body">नवीन महिन्यात सॅटेलाइट मॅपवर कोणताही प्लॉट मोजा आणि स्वच्छ A4 PDF एक्सपोर्ट करा.</string>
+    <string name="notif_winback_title">प्लॉट किंवा शेताचे क्षेत्रफळ मोजायचे आहे का?</string>
+    <string name="notif_winback_body">सॅटेलाइट मॅपवर सेकंदांत गुंठा, एकर, हेक्टर किंवा चौ. फूट मध्ये जमीन मोजा.</string>
 </resources>

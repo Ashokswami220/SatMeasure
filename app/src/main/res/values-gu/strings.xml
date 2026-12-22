@@ -436,4 +436,16 @@
     <string name="onboarding_guide_calc_desc">પિન, શેપ કે ફ્રીહેન્ડ ડ્રો વડે કોઈપણ પ્લોટ માપો</string>
     <string name="onboarding_guide_sheet_title">લાઇવ ક્ષેત્રફળ અને A4 PDF</string>
     <string name="onboarding_guide_sheet_desc">વીઘા, એકર જુઓ, ક્લાઉડ પર સેવ કે PDF બનાવો</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">ઓફર્સ અને અપડેટ્સ</string>
+    <string name="notif_channel_account">પ્લાન અને ક્વોટા રિમાઇન્ડર્સ</string>
+    <string name="notif_expiry_7d_title">PinPlot પ્રીમિયમ 7 દિવસમાં સમાપ્ત થશે</string>
+    <string name="notif_expiry_7d_body">અમર્યાદિત ક્લાઉડ પ્લોટ્સ અને જાહેરાત-મુક્ત A4 PDF માટે UPI અથવા કાર્ડથી વાર્ષિક પ્લાન રિન્યૂ કરો.</string>
+    <string name="notif_expiry_1d_title">PinPlot પ્રીમિયમ આવતીકાલે સમાપ્ત થાય છે</string>
+    <string name="notif_expiry_1d_body">અવિરત ક્લાઉડ સેવ અને બ્રાન્ડેડ PDF ચાલુ રાખવા હમણાં જ રિન્યૂ કરો.</string>
+    <string name="notif_pdf_refresh_title">તમારા 3 ફ્રી A4 PDF એક્સપોર્ટ રિફ્રેશ થઈ ગયા છે!</string>
+    <string name="notif_pdf_refresh_body">નવા મહિનામાં સેટેલાઇટ મેપ પર કોઈપણ પ્લોટ માપો અને સ્વચ્છ A4 PDF એક્સપોર્ટ કરો.</string>
+    <string name="notif_winback_title">કોઈ પ્લોટ કે ખેતરનું માપ જોવું છે?</string>
+    <string name="notif_winback_body">સેટેલાઇટ મેપ પર સેકન્ડોમાં વીઘા, એકર, હેક્ટર કે ચો. ફૂટમાં જમીન માપો.</string>
 </resources>

@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">পিন, শেপ বা ফ্রিহ্যান্ড ড্র দিয়ে জমি মাপুন</string>
     <string name="onboarding_guide_sheet_title">লাইভ মাপ ও A4 PDF</string>
     <string name="onboarding_guide_sheet_desc">বিঘা, একর দেখুন, ক্লাউডে সেভ বা PDF এক্সপোর্ট করুন</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">অফার ও আপডেট</string>
+    <string name="notif_channel_account">প্ল্যান ও কোটা রিমাইন্ডার</string>
+    <string name="notif_expiry_7d_title">PinPlot প্রিমিয়াম ৭ দিনে শেষ হবে</string>
+    <string name="notif_expiry_7d_body">আনলিমিটেড ক্লাউড প্লট ও বিজ্ঞাপন-মুক্ত A4 PDF চালু রাখতে আপনার বার্ষিক প্ল্যান রিনিউ করুন।</string>
+    <string name="notif_expiry_1d_title">PinPlot প্রিমিয়াম আগামীকাল শেষ হচ্ছে</string>
+    <string name="notif_expiry_1d_body">আনলিমিটেড ক্লাউড সেভ এবং ব্র্যান্ডেড PDF চালু রাখতে এখনই রিনিউ করুন।</string>
+    <string name="notif_pdf_refresh_title">আপনার ৩টি ফ্রি A4 PDF এক্সপোর্ট রিফ্রেশ হয়েছে!</string>
+    <string name="notif_pdf_refresh_body">নতুন মাসে স্যাটেলাইট ম্যাপে যেকোনো প্লট মাপুন এবং পরিষ্কার A4 PDF এক্সপোর্ট করুন।</string>
+    <string name="notif_winback_title">কোনো প্লট বা জমির মাপ জানতে চান?</string>
+    <string name="notif_winback_body">স্যাটেলাইট ম্যাপে কয়েক সেকেন্ডে বিঘা, একর বা বর্গফুটে জমি মাপুন।</string>
 </resources>

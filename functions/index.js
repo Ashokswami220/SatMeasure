@@ -388,3 +388,103 @@ exports.processExpiredDeletionRequests = onSchedule(
     }
   }
 );
+
+const PUSH_AUDIENCE_TOPICS = {
+  ALL: "all_users",
+  FREE_ONLY: "free_users",
+  PRO_ONLY: "pro_users",
+};
+
+const VALID_PUSH_ACTIONS = new Set([
+  "OPEN_HOME",
+  "OPEN_PAYWALL",
+  "OPEN_SAVED",
+  "OPEN_URL",
+]);
+
+/**
+ * Super Admin FCM Topic Broadcast (100% free via Firebase Cloud Messaging topics).
+ * Supports Seasonal / Festival Discount Blasts and Major Feature / State-Unit Launches
+ * targeted to All Users (`all_users`), Free Users (`free_users`), or Paid Users (`pro_users`).
+ */
+exports.adminSendPushNotification = onCall(async (request) => {
+  if (!isSuperAdminAuth(request.auth)) {
+    throw new HttpsError("permission-denied", "Super Admin access required.");
+  }
+
+  const title = String(request.data?.title || "").trim().slice(0, 100);
+  const body = String(request.data?.body || "").trim().slice(0, 300);
+  const audience = String(request.data?.audience || "ALL").trim().toUpperCase();
+  const action = String(request.data?.action || "OPEN_HOME").trim().toUpperCase();
+  const plan = String(request.data?.plan || "").trim().toUpperCase();
+  const externalUrl = String(request.data?.externalUrl || "").trim().slice(0, 500);
+  const offeringId = String(request.data?.offeringId || "").trim().slice(0, 100);
+  const rawDiscount = Number(request.data?.discountPercent || 0);
+  const discountPercent = Number.isFinite(rawDiscount)
+    ? Math.max(0, Math.min(95, Math.round(rawDiscount)))
+    : 0;
+
+  if (!title || !body) {
+    throw new HttpsError("invalid-argument", "Title and message body are required.");
+  }
+
+  const topic = PUSH_AUDIENCE_TOPICS[audience];
+  if (!topic) {
+    throw new HttpsError("invalid-argument", "audience must be ALL, FREE_ONLY, or PRO_ONLY.");
+  }
+
+  if (!VALID_PUSH_ACTIONS.has(action)) {
+    throw new HttpsError("invalid-argument", "Invalid tap action.");
+  }
+
+  if (
+    action === "OPEN_URL" &&
+    !externalUrl.startsWith("https://") &&
+    !externalUrl.startsWith("http://")
+  ) {
+    throw new HttpsError("invalid-argument", "External URL must start with https:// or http://");
+  }
+
+  const message = {
+    topic,
+    notification: {
+      title,
+      body,
+    },
+    data: {
+      title,
+      body,
+      action,
+      plan,
+      externalUrl,
+      discountPercent: String(discountPercent),
+      offeringId,
+    },
+    android: {
+      priority: "high",
+      notification: {
+        channelId: "pinplot_announcements",
+      },
+    },
+  };
+
+  const messageId = await admin.messaging().send(message);
+
+  const db = admin.firestore();
+  await db.collection("pushNotificationLogs").add({
+    title,
+    body,
+    audience,
+    topic,
+    action,
+    plan,
+    externalUrl,
+    discountPercent,
+    offeringId,
+    messageId,
+    sentBy: request.auth.token.email || "",
+    sentAt: admin.firestore.Timestamp.now(),
+  });
+
+  return { success: true, messageId, topic };
+});

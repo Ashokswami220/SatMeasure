@@ -437,4 +437,16 @@
     <string name="onboarding_guide_calc_desc">Meça qualquer terreno com Pinos, Formas ou Desenho</string>
     <string name="onboarding_guide_sheet_title">Área ao vivo e PDF A4</string>
     <string name="onboarding_guide_sheet_desc">Veja unidades na hora, salve na nuvem ou exporte PDF</string>
+
+    <!-- Push & Local Reminder Notifications -->
+    <string name="notif_channel_announcements">Ofertas e novidades</string>
+    <string name="notif_channel_account">Lembretes de plano e cota</string>
+    <string name="notif_expiry_7d_title">PinPlot Premium expira em 7 dias</string>
+    <string name="notif_expiry_7d_body">Renove seu plano anual para manter áreas ilimitadas na nuvem e PDFs A4 sem anúncios.</string>
+    <string name="notif_expiry_1d_title">PinPlot Premium expira amanhã</string>
+    <string name="notif_expiry_1d_body">Renove agora para continuar com nuvem ilimitada, PDFs personalizados e zero anúncios.</string>
+    <string name="notif_pdf_refresh_title">Suas 3 exportações de PDF A4 grátis foram renovadas!</string>
+    <string name="notif_pdf_refresh_body">Comece o mês medindo qualquer terreno por satélite e exportando um PDF A4 nítido.</string>
+    <string name="notif_winback_title">Precisa conferir a área de um terreno?</string>
+    <string name="notif_winback_body">Meça limites de terras em hectares, acres ou m² no mapa de satélite em segundos.</string>
 </resources>
