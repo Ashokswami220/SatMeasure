@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SatMeasure</string>
+    <string name="app_name">PinPlot</string>
 
 
     <string name="dialog_title_are_you_sure">உறுதியாக உள்ளீர்களா?</string>
@@ -139,7 +139,7 @@
     <string name="menu_tutorial">வழிகாட்டி</string>
     <string name="menu_about_us">எங்களைப் பற்றி</string>
     <string name="menu_share">செயலியைப் பகிர்</string>
-    <string name="share_message">செயற்கைக்கோள் வரைபடங்கள் மூலம் நிலப் பரப்பளவை உடனடியாக அளவிடுங்கள்! SatMeasure பதிவிறக்கவும்: %1$s</string>
+    <string name="share_message">செயற்கைக்கோள் வரைபடங்கள் மூலம் நிலப் பரப்பளவை உடனடியாக அளவிடுங்கள்! PinPlot பதிவிறக்கவும்: %1$s</string>
 
     <string name="state_rajasthan">ராஜஸ்தான்</string>
     <string name="state_bihar">பீகார்</string>
@@ -371,7 +371,7 @@
     <string name="label_saved_area">பரப்பளவு: %1$s</string>
     <string name="label_saved_points">%1$d மூலைகள்</string>
     <string name="action_share_plot">பகிர்</string>
-    <string name="share_plot_message">SatMeasure-இல் \"%1$s\" நில அளவீட்டைக் காண்க: %2$s</string>
+    <string name="share_plot_message">PinPlot-இல் \"%1$s\" நில அளவீட்டைக் காண்க: %2$s</string>
     <string name="premium_perk_ad_free">விளம்பரமில்லாத அனுபவம்</string>
     <string name="premium_perk_cloud">வரம்பற்ற கிளவுட் நிலங்கள்</string>
     <string name="premium_perk_pdf">வாட்டர்மார்க் இல்லாத பிராண்டட் PDF-கள்</string>

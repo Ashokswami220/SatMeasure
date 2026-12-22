@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SatMeasure</string>
+    <string name="app_name">PinPlot</string>
 
 
     <string name="dialog_title_are_you_sure">Apakah Anda yakin?</string>
@@ -139,7 +139,7 @@
     <string name="menu_tutorial">Tutorial</string>
     <string name="menu_about_us">Tentang Kami</string>
     <string name="menu_share">Bagikan Aplikasi</string>
-    <string name="share_message">Ukur luas lahan secara instan menggunakan peta satelit! Unduh SatMeasure di sini: %1$s</string>
+    <string name="share_message">Ukur luas lahan secara instan menggunakan peta satelit! Unduh PinPlot di sini: %1$s</string>
 
     <string name="state_rajasthan">Rajasthan</string>
     <string name="state_bihar">Bihar</string>
@@ -371,7 +371,7 @@
     <string name="label_saved_area">Luas: %1$s</string>
     <string name="label_saved_points">%1$d sudut</string>
     <string name="action_share_plot">Bagikan</string>
-    <string name="share_plot_message">Lihat pengukuran lahan \"%1$s\" di SatMeasure: %2$s</string>
+    <string name="share_plot_message">Lihat pengukuran lahan \"%1$s\" di PinPlot: %2$s</string>
     <string name="premium_perk_ad_free">Pengalaman bebas iklan</string>
     <string name="premium_perk_cloud">Lahan cloud tanpa batas</string>
     <string name="premium_perk_pdf">PDF ber-branding tanpa watermark</string>

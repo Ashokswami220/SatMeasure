@@ -445,12 +445,11 @@ exports.adminSendPushNotification = onCall(async (request) => {
     throw new HttpsError("invalid-argument", "External URL must start with https:// or http://");
   }
 
+  // High-priority data-only FCM payload ensures PinPlotFirebaseMessagingService.onMessageReceived
+  // always runs in BOTH foreground and background so every notification renders the full-color
+  // PinPlot app logo (large icon), emerald status-bar silhouette, and exact deep-link tap routing.
   const message = {
     topic,
-    notification: {
-      title,
-      body,
-    },
     data: {
       title,
       body,
@@ -462,11 +461,6 @@ exports.adminSendPushNotification = onCall(async (request) => {
     },
     android: {
       priority: "high",
-      notification: {
-        channelId: "pinplot_announcements",
-        icon: "ic_stat_pinplot",
-        color: "#0B7340",
-      },
     },
   };
 

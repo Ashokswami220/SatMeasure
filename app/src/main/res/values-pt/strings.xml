@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SatMeasure</string>
+    <string name="app_name">PinPlot</string>
 
 
     <string name="dialog_title_are_you_sure">Tem certeza?</string>
@@ -139,7 +139,7 @@
     <string name="menu_tutorial">Tutorial</string>
     <string name="menu_about_us">Sobre nós</string>
     <string name="menu_share">Compartilhar app</string>
-    <string name="share_message">Meça áreas de terrenos instantaneamente usando mapas de satélite! Baixe o SatMeasure aqui: %1$s</string>
+    <string name="share_message">Meça áreas de terrenos instantaneamente usando mapas de satélite! Baixe o PinPlot aqui: %1$s</string>
 
     <string name="state_rajasthan">Rajastão</string>
     <string name="state_bihar">Bihar</string>
@@ -371,7 +371,7 @@
     <string name="label_saved_area">Área: %1$s</string>
     <string name="label_saved_points">%1$d cantos</string>
     <string name="action_share_plot">Compartilhar</string>
-    <string name="share_plot_message">Veja a medição do terreno \"%1$s\" no SatMeasure: %2$s</string>
+    <string name="share_plot_message">Veja a medição do terreno \"%1$s\" no PinPlot: %2$s</string>
     <string name="premium_perk_ad_free">Experiência sem anúncios</string>
     <string name="premium_perk_cloud">Terrenos ilimitados na nuvem</string>
     <string name="premium_perk_pdf">PDFs com sua marca e sem marca d\'água</string>

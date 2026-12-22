@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SatMeasure</string>
+    <string name="app_name">PinPlot</string>
 
     <string name="dialog_title_are_you_sure">तुम्हाला खात्री आहे का?</string>
     <string name="dialog_text_discard_warning">मागे गेल्यास सर्व डेटा किंवा आकृती पुसली जाईल</string>
@@ -138,7 +138,7 @@
     <string name="menu_tutorial">मार्गदर्शक</string>
     <string name="menu_about_us">आमच्याबद्दल</string>
     <string name="menu_share">ॲप शेअर करा</string>
-    <string name="share_message">सॅटेलाइट नकाशा वापरून त्वरित जमिनीचे क्षेत्रफळ मोजा! SatMeasure येथे डाउनलोड करा: %1$s</string>
+    <string name="share_message">सॅटेलाइट नकाशा वापरून त्वरित जमिनीचे क्षेत्रफळ मोजा! PinPlot येथे डाउनलोड करा: %1$s</string>
 
     <string name="state_rajasthan">राजस्थान</string>
     <string name="state_bihar">बिहार</string>
@@ -370,7 +370,7 @@
     <string name="label_saved_area">क्षेत्रफळ: %1$s</string>
     <string name="label_saved_points">%1$d कोपरे</string>
     <string name="action_share_plot">शेअर करा</string>
-    <string name="share_plot_message">SatMeasure वर \"%1$s\" जमिनीचे मोजमाप पहा: %2$s</string>
+    <string name="share_plot_message">PinPlot वर \"%1$s\" जमिनीचे मोजमाप पहा: %2$s</string>
     <string name="premium_perk_ad_free">जाहिरात-मुक्त अनुभव</string>
     <string name="premium_perk_cloud">अमर्यादित क्लाउड प्लॉट</string>
     <string name="premium_perk_pdf">वॉटरमार्क-मुक्त ब्रँडेड PDF</string>

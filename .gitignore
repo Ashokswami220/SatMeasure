@@ -20,6 +20,7 @@ app/google-services.json
 app/release/
 
 # Android Studio / IDEA specific
+/.idea/.name
 /.idea/deploymentTargetSelector.xml
 /.idea/inspectionProfiles/
 

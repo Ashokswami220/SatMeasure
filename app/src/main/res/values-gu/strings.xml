@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SatMeasure</string>
+    <string name="app_name">PinPlot</string>
 
     <string name="dialog_title_are_you_sure">શું તમને ખાતરી છે?</string>
     <string name="dialog_text_discard_warning">પાછા જવાથી તમામ ડેટા અથવા આકૃતિ ભૂંસાઈ જશે</string>
@@ -138,7 +138,7 @@
     <string name="menu_tutorial">માર્ગદર્શિકા</string>
     <string name="menu_about_us">અમારા વિશે</string>
     <string name="menu_share">એપ શેર કરો</string>
-    <string name="share_message">સેટેલાઇટ નકશાનો ઉપયોગ કરીને તરત જ જમીનનું ક્ષેત્રફળ માપો! SatMeasure અહીંથી ડાઉનલોડ કરો: %1$s</string>
+    <string name="share_message">સેટેલાઇટ નકશાનો ઉપયોગ કરીને તરત જ જમીનનું ક્ષેત્રફળ માપો! PinPlot અહીંથી ડાઉનલોડ કરો: %1$s</string>
 
     <string name="state_rajasthan">રાજસ્થાન</string>
     <string name="state_bihar">બિહાર</string>
@@ -370,7 +370,7 @@
     <string name="label_saved_area">ક્ષેત્રફળ: %1$s</string>
     <string name="label_saved_points">%1$d ખૂણા</string>
     <string name="action_share_plot">શેર કરો</string>
-    <string name="share_plot_message">SatMeasure પર \"%1$s\" જમીનનું માપ જુઓ: %2$s</string>
+    <string name="share_plot_message">PinPlot પર \"%1$s\" જમીનનું માપ જુઓ: %2$s</string>
     <string name="premium_perk_ad_free">જાહેરાત-મુક્ત અનુભવ</string>
     <string name="premium_perk_cloud">અમર્યાદિત ક્લાઉડ પ્લોટ</string>
     <string name="premium_perk_pdf">વૉટરમાર્ક-મુક્ત બ્રાન્ડેડ PDF</string>

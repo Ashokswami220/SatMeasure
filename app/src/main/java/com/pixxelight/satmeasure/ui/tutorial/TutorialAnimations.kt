@@ -986,7 +986,7 @@ fun SavedPlotsTutorialAnimation(modifier: Modifier = Modifier) {
                         modifier = Modifier.padding(12.dp),
                         verticalArrangement = Arrangement.spacedBy(8.dp)
                     ) {
-                        Text("SatMeasure", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
+                        Text("PinPlot", fontSize = 13.sp, fontWeight = FontWeight.ExtraBold, color = Color(0xFF0F172A))
                         Spacer(modifier = Modifier.height(2.dp))
                         Box(contentAlignment = Alignment.Center) {
                             Surface(

@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SatMeasure</string>
+    <string name="app_name">PinPlot</string>
 
     <string name="dialog_title_are_you_sure">ਕੀ ਤੁਹਾਨੂੰ ਪੱਕਾ ਯਕੀਨ ਹੈ?</string>
     <string name="dialog_text_discard_warning">ਪਿੱਛੇ ਜਾਣ ਨਾਲ ਸਾਰਾ ਡੇਟਾ ਜਾਂ ਆਕ੍ਰਿਤੀ ਮਿਟ ਜਾਵੇਗੀ</string>
@@ -138,7 +138,7 @@
     <string name="menu_tutorial">ਟਿਊਟੋਰਿਅਲ</string>
     <string name="menu_about_us">ਸਾਡੇ ਬਾਰੇ</string>
     <string name="menu_share">ਐਪ ਸਾਂਝਾ ਕਰੋ</string>
-    <string name="share_message">ਸੈਟੇਲਾਈਟ ਨਕਸ਼ਿਆਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਤੁਰੰਤ ਜ਼ਮੀਨ ਦਾ ਖੇਤਰਫਲ ਮਾਪੋ! SatMeasure ਇੱਥੋਂ ਡਾਊਨਲੋਡ ਕਰੋ: %1$s</string>
+    <string name="share_message">ਸੈਟੇਲਾਈਟ ਨਕਸ਼ਿਆਂ ਦੀ ਵਰਤੋਂ ਕਰਕੇ ਤੁਰੰਤ ਜ਼ਮੀਨ ਦਾ ਖੇਤਰਫਲ ਮਾਪੋ! PinPlot ਇੱਥੋਂ ਡਾਊਨਲੋਡ ਕਰੋ: %1$s</string>
 
     <string name="state_rajasthan">ਰਾਜਸਥਾਨ</string>
     <string name="state_bihar">ਬਿਹਾਰ</string>
@@ -370,7 +370,7 @@
     <string name="label_saved_area">ਖੇਤਰਫਲ: %1$s</string>
     <string name="label_saved_points">%1$d ਕੋਨੇ</string>
     <string name="action_share_plot">ਸਾਂਝਾ ਕਰੋ</string>
-    <string name="share_plot_message">SatMeasure \'ਤੇ \"%1$s\" ਜ਼ਮੀਨ ਦਾ ਮਾਪ ਦੇਖੋ: %2$s</string>
+    <string name="share_plot_message">PinPlot \'ਤੇ \"%1$s\" ਜ਼ਮੀਨ ਦਾ ਮਾਪ ਦੇਖੋ: %2$s</string>
     <string name="premium_perk_ad_free">ਵਿਗਿਆਪਨ-ਮੁਕਤ ਅਨੁਭਵ</string>
     <string name="premium_perk_cloud">ਅਸੀਮਤ ਕਲਾਉਡ ਪਲਾਟ</string>
     <string name="premium_perk_pdf">ਵਾਟਰਮਾਰਕ-ਮੁਕਤ ਬ੍ਰਾਂਡੇਡ PDF</string>

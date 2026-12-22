@@ -1,6 +1,6 @@
 <?xml version='1.0' encoding='utf-8'?>
 <resources>
-    <string name="app_name">सैटमेज़र (SatMeasure)</string>
+    <string name="app_name">PinPlot</string>
 
 
     <string name="dialog_title_are_you_sure">क्या आप सुनिश्चित हैं?</string>
@@ -139,7 +139,7 @@
     <string name="menu_tutorial">ट्यूटोरियल</string>
     <string name="menu_about_us">हमारे बारे में</string>
     <string name="menu_share">ऐप साझा करें</string>
-    <string name="share_message">सैटेलाइट मैप का उपयोग करके तुरंत भूमि क्षेत्रों को मापें! SatMeasure यहाँ डाउनलोड करें: %1$s</string>
+    <string name="share_message">सैटेलाइट मैप का उपयोग करके तुरंत भूमि क्षेत्रों को मापें! PinPlot यहाँ डाउनलोड करें: %1$s</string>
 
     <string name="state_rajasthan">राजस्थान</string>
     <string name="state_bihar">बिहार</string>
@@ -363,7 +363,7 @@
     <string name="label_saved_area">क्षेत्रफल: %1$s</string>
     <string name="label_saved_points">%1$d कोने</string>
     <string name="action_share_plot">साझा करें</string>
-    <string name="share_plot_message">SatMeasure पर \"%1$s\" भूमि माप देखें: %2$s</string>
+    <string name="share_plot_message">PinPlot पर \"%1$s\" भूमि माप देखें: %2$s</string>
     <string name="premium_perk_ad_free">विज्ञापन-मुक्त अनुभव</string>
     <string name="premium_perk_cloud">असीमित क्लाउड प्लॉट</string>
     <string name="premium_perk_pdf">बिना वॉटरमार्क ब्रांडेड PDF</string>

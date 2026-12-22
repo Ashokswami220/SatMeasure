@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SatMeasure</string>
+    <string name="app_name">PinPlot</string>
 
 
     <string name="dialog_title_are_you_sure">Bist du sicher?</string>
@@ -139,7 +139,7 @@
     <string name="menu_tutorial">Anleitung</string>
     <string name="menu_about_us">Über uns</string>
     <string name="menu_share">App teilen</string>
-    <string name="share_message">Miss Grundstücksflächen sofort per Satellitenkarte! Lade SatMeasure hier herunter: %1$s</string>
+    <string name="share_message">Miss Grundstücksflächen sofort per Satellitenkarte! Lade PinPlot hier herunter: %1$s</string>
 
     <string name="state_rajasthan">Rajasthan</string>
     <string name="state_bihar">Bihar</string>
@@ -371,7 +371,7 @@
     <string name="label_saved_area">Fläche: %1$s</string>
     <string name="label_saved_points">%1$d Ecken</string>
     <string name="action_share_plot">Teilen</string>
-    <string name="share_plot_message">Grundstücksmessung \"%1$s\" in SatMeasure ansehen: %2$s</string>
+    <string name="share_plot_message">Grundstücksmessung \"%1$s\" in PinPlot ansehen: %2$s</string>
     <string name="premium_perk_ad_free">Werbefreies Erlebnis</string>
     <string name="premium_perk_cloud">Unbegrenzte Cloud-Grundstücke</string>
     <string name="premium_perk_pdf">Gebrandete PDFs ohne Wasserzeichen</string>

@@ -132,8 +132,8 @@ object PinPlotNotificationHelper {
         }
 
         val largeLogoBitmap = runCatching {
-            ContextCompat.getDrawable(context, R.mipmap.ic_launcher_round)
-                ?.toBitmap(width = 128, height = 128)
+            ContextCompat.getDrawable(context, R.mipmap.ic_launcher)
+                ?.toBitmap(width = 192, height = 192)
         }.getOrNull()
 
         val notificationBuilder = NotificationCompat.Builder(context, channelId)

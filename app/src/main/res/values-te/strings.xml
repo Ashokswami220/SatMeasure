@@ -1,6 +1,6 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
-    <string name="app_name">SatMeasure</string>
+    <string name="app_name">PinPlot</string>
 
 
     <string name="dialog_title_are_you_sure">మీరు ఖచ్చితంగా కొనసాగాలనుకుంటున్నారా?</string>
@@ -139,7 +139,7 @@
     <string name="menu_tutorial">ట్యుటోరియల్</string>
     <string name="menu_about_us">మా గురించి</string>
     <string name="menu_share">యాప్‌ను షేర్ చేయండి</string>
-    <string name="share_message">శాటిలైట్ మ్యాప్‌లను ఉపయోగించి భూమి విస్తీర్ణాన్ని తక్షణమే కొలవండి! ఇక్కడ SatMeasure డౌన్‌లోడ్ చేయండి: %1$s</string>
+    <string name="share_message">శాటిలైట్ మ్యాప్‌లను ఉపయోగించి భూమి విస్తీర్ణాన్ని తక్షణమే కొలవండి! ఇక్కడ PinPlot డౌన్‌లోడ్ చేయండి: %1$s</string>
 
     <string name="state_rajasthan">రాజస్థాన్</string>
     <string name="state_bihar">బీహార్</string>
@@ -371,7 +371,7 @@
     <string name="label_saved_area">విస్తీర్ణం: %1$s</string>
     <string name="label_saved_points">%1$d మూలలు</string>
     <string name="action_share_plot">షేర్ చేయండి</string>
-    <string name="share_plot_message">SatMeasure లో \"%1$s\" భూమి కొలతను చూడండి: %2$s</string>
+    <string name="share_plot_message">PinPlot లో \"%1$s\" భూమి కొలతను చూడండి: %2$s</string>
     <string name="premium_perk_ad_free">ప్రకటన రహిత అనుభవం</string>
     <string name="premium_perk_cloud">అపరిమిత క్లౌడ్ ప్లాట్‌లు</string>
     <string name="premium_perk_pdf">వాటర్‌మార్క్ లేని బ్రాండెడ్ PDF లు</string>
