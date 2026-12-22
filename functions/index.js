@@ -464,6 +464,8 @@ exports.adminSendPushNotification = onCall(async (request) => {
       priority: "high",
       notification: {
         channelId: "pinplot_announcements",
+        icon: "ic_stat_pinplot",
+        color: "#0B7340",
       },
     },
   };

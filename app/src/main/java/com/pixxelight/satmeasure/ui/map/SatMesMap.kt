@@ -6,7 +6,9 @@ import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Point
 import android.location.LocationManager
+import android.os.Build
 import androidx.compose.material.icons.filled.LocationOff
+import com.pixxelight.satmeasure.data.notifications.PinPlotNotificationHelper
 import com.pixxelight.satmeasure.utils.GlobalToastManager
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
@@ -163,6 +165,17 @@ fun SatMapComponent(
         )
     }
     var pendingFlyToUserLocation by remember { mutableStateOf(false) }
+    var isLocationPromptSettled by rememberSaveable { mutableStateOf(hasLocationPermission) }
+
+    val notificationPermissionLauncher = rememberLauncherForActivityResult(
+        contract = ActivityResultContracts.RequestPermission()
+    ) {
+        // Only mark asked once the OS permission dialog actually ran and returned a result
+        context.getSharedPreferences("satmeasure_ui_cache", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("notif_perm_asked_v2", true)
+            .apply()
+    }
 
     val locationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestMultiplePermissions()
@@ -170,13 +183,16 @@ fun SatMapComponent(
         val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
         hasLocationPermission = granted
+        isLocationPromptSettled = true
         if (!granted) pendingFlyToUserLocation = false
     }
 
-    // Automatically request location permission once on first open (after home guide finishes)
+    // Step 1: Automatically request location permission once on first open (after home guide finishes)
     // so the blue puck appears and the map auto-flies to the user's location without manual tap.
     LaunchedEffect(hasLocationPermission, deferLocationPermissionRequest, hasRequestedInitialPermission) {
-        if (!hasLocationPermission && !deferLocationPermissionRequest && !hasRequestedInitialPermission) {
+        if (hasLocationPermission) {
+            isLocationPromptSettled = true
+        } else if (!deferLocationPermissionRequest && !hasRequestedInitialPermission) {
             hasRequestedInitialPermission = true
             locationPermissionLauncher.launch(
                 arrayOf(
@@ -184,6 +200,22 @@ fun SatMapComponent(
                     Manifest.permission.ACCESS_COARSE_LOCATION
                 )
             )
+        }
+    }
+
+    // Step 2: Sequentially request Android 13+ notification permission right after location prompt settles
+    // (avoids Android dropping a concurrent second RequestPermission dialog).
+    LaunchedEffect(isLocationPromptSettled, deferLocationPermissionRequest) {
+        if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
+            isLocationPromptSettled &&
+            !deferLocationPermissionRequest &&
+            !PinPlotNotificationHelper.hasNotificationPermission(context)
+        ) {
+            val prefs = context.getSharedPreferences("satmeasure_ui_cache", Context.MODE_PRIVATE)
+            if (!prefs.getBoolean("notif_perm_asked_v2", false)) {
+                delay(350.milliseconds)
+                notificationPermissionLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
+            }
         }
     }
 

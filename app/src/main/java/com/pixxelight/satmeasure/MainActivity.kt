@@ -1,20 +1,15 @@
 package com.pixxelight.satmeasure
 
-import android.Manifest
 import android.app.Activity
-import android.content.Context
 import android.content.ContextWrapper
 import android.content.Intent
 import android.content.res.Configuration
 import android.content.res.Resources
 import android.net.Uri
-import android.os.Build
 import android.os.Bundle
 import androidx.activity.SystemBarStyle
-import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.compose.setContent
 import androidx.activity.enableEdgeToEdge
-import androidx.activity.result.contract.ActivityResultContracts
 import androidx.appcompat.app.AppCompatActivity
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -164,29 +159,6 @@ class MainActivity : AppCompatActivity() {
             val isOnboardingCompleted by settingsRepository.onboardingCompletedFlow.collectAsState(
                 initial = initialOnboardingDone
             )
-            val isHomeGuideCompleted by settingsRepository.homeGuideCompletedFlow.collectAsState(
-                initial = settingsRepository.getCachedHomeGuideCompleted()
-            )
-
-            // Politely ask for Android 13+ notification permission once after onboarding + map guide
-            val notifPermLauncher = rememberLauncherForActivityResult(
-                contract = ActivityResultContracts.RequestPermission()
-            ) { /* Permission granted or denied; local & FCM helpers check safely at delivery time */ }
-
-            LaunchedEffect(isOnboardingCompleted, isHomeGuideCompleted) {
-                if (Build.VERSION.SDK_INT >= Build.VERSION_CODES.TIRAMISU &&
-                    isOnboardingCompleted &&
-                    isHomeGuideCompleted &&
-                    !PinPlotNotificationHelper.hasNotificationPermission(this@MainActivity)
-                ) {
-                    val prefs = getSharedPreferences("satmeasure_ui_cache", Context.MODE_PRIVATE)
-                    if (!prefs.getBoolean("notif_perm_asked", false)) {
-                        prefs.edit().putBoolean("notif_perm_asked", true).apply()
-                        delay(1200)
-                        notifPermLauncher.launch(Manifest.permission.POST_NOTIFICATIONS)
-                    }
-                }
-            }
 
             val isSystemDark = isSystemInDarkTheme()
             val useDarkTheme = when (themeMode) {

@@ -12,6 +12,7 @@ import android.os.Build
 import androidx.core.app.NotificationCompat
 import androidx.core.app.NotificationManagerCompat
 import androidx.core.content.ContextCompat
+import androidx.core.graphics.drawable.toBitmap
 import com.pixxelight.satmeasure.MainActivity
 import com.pixxelight.satmeasure.R
 import java.util.Locale
@@ -130,15 +131,26 @@ object PinPlotNotificationHelper {
             NotificationCompat.PRIORITY_DEFAULT
         }
 
-        val notification = NotificationCompat.Builder(context, channelId)
+        val largeLogoBitmap = runCatching {
+            ContextCompat.getDrawable(context, R.mipmap.ic_launcher_round)
+                ?.toBitmap(width = 128, height = 128)
+        }.getOrNull()
+
+        val notificationBuilder = NotificationCompat.Builder(context, channelId)
             .setSmallIcon(R.drawable.ic_stat_pinplot)
+            .setColor(ContextCompat.getColor(context, R.color.notification_accent))
             .setContentTitle(title)
             .setContentText(body)
             .setStyle(NotificationCompat.BigTextStyle().bigText(body))
             .setAutoCancel(true)
             .setPriority(priority)
             .setContentIntent(pendingIntent)
-            .build()
+
+        if (largeLogoBitmap != null) {
+            notificationBuilder.setLargeIcon(largeLogoBitmap)
+        }
+
+        val notification = notificationBuilder.build()
 
         runCatching {
             NotificationManagerCompat.from(context).notify(notificationId, notification)
