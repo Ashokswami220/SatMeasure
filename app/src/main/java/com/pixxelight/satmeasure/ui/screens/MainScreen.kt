@@ -97,6 +97,9 @@ import kotlinx.coroutines.delay
 import kotlinx.coroutines.launch
 import kotlinx.coroutines.withContext
 import java.io.ByteArrayOutputStream
+import java.text.SimpleDateFormat
+import java.util.Date
+import java.util.Locale
 import kotlin.time.Duration.Companion.milliseconds
 
 private data class QuotaDialogPayload(
@@ -312,6 +315,7 @@ fun MainScreen(
                     quotaDialog = null
                     when (outcome) {
                         RewardedAdOutcome.REWARDED -> {
+                            mapViewModel.markRewardedAdWatched()
                             when (payload.type) {
                                 QuotaLimitType.CLOUD_SAVE -> setShowSaveDialog(true)
                                 QuotaLimitType.MONTHLY_PDF -> setShowExportDialog(true)
@@ -475,6 +479,7 @@ fun MainScreen(
                 !mapUiState.isReadOnly &&
                 currentRoute == SatMesRoutes.MAP
             val guideTargetBounds = remember { mutableStateMapOf<HomeGuideTarget, Rect>() }
+            var hasMarkedAreaThisSession by remember { mutableStateOf(false) }
 
             Box(
                 modifier = Modifier
@@ -493,6 +498,10 @@ fun MainScreen(
                     onMeasurementsUpdated = { area, perimeter ->
                         currentArea = area
                         currentPerimeter = perimeter
+                        if (area > 0.0 && !hasMarkedAreaThisSession) {
+                            hasMarkedAreaThisSession = true
+                            mapViewModel.markAreaCalculated()
+                        }
                     },
                     onCalculateBoundsChanged = { rect ->
                         guideTargetBounds[HomeGuideTarget.CALCULATE_AREA] = rect
@@ -502,8 +511,10 @@ fun MainScreen(
                 val topBannerState by GlobalToastManager.topBannerState.collectAsState()
                 val remoteAnnouncement by mapViewModel.remoteAnnouncementState.collectAsState()
                 val dismissedBannerId by mapViewModel.dismissedBannerIdState.collectAsState()
+                val autoBannerSignals by mapViewModel.autoBannerSignalsState.collectAsState()
                 var activeRemoteBannerId by remember { mutableStateOf<String?>(null) }
-                var hasShownStarterTopBanner by rememberSaveable { mutableStateOf(false) }
+                var activeFirstRunStep by remember { mutableStateOf<Int?>(null) }
+                var hasEvaluatedDailyBannerThisSession by rememberSaveable { mutableStateOf(false) }
 
                 fun executeTopBannerAction(actionType: TopBannerActionType, externalUrl: String = "") {
                     when (actionType) {
@@ -610,7 +621,7 @@ fun MainScreen(
                     if (shouldShow) {
                         val icon = TopBannerIconKey.fromKey(remoteAnnouncement.iconKey).toImageVector()
                         activeRemoteBannerId = bannerId
-                        hasShownStarterTopBanner = true
+                        activeFirstRunStep = null
                         GlobalToastManager.showTopBanner(
                             title = displayTitle,
                             subtitle = displaySubtitle,
@@ -627,27 +638,166 @@ fun MainScreen(
                     }
                 }
 
-                // Fallback starter preview when no remote Super Admin banner is active
-                LaunchedEffect(remoteAnnouncement.active, currentLocaleKey, showHomeGuide) {
-                    if (showHomeGuide) return@LaunchedEffect
-                    if (!hasShownStarterTopBanner && !remoteAnnouncement.active) {
-                        delay(1600.milliseconds)
-                        if (!remoteAnnouncement.active && !GlobalToastManager.topBannerState.value.isVisible) {
-                            val starter = TopBannerCatalog.presetFor(TopBannerActionType.LANGUAGE)
-                            val localized = TopBannerCatalog.resolveLocalizedText(
-                                context,
-                                TopBannerActionType.LANGUAGE
-                            )
-                            if (starter != null && localized != null) {
-                                hasShownStarterTopBanner = true
-                                GlobalToastManager.showTopBanner(
-                                    title = localized.first,
-                                    subtitle = localized.second,
-                                    icon = starter.iconKey.toImageVector(),
-                                    onClick = { executeTopBannerAction(starter.actionType) }
-                                )
-                            }
+                // Priority 2A: First-Time Sequence (Free users only)
+                // Step 0: Monthly Premium -> (1s after cancel/tap) Step 1: PDF Export -> (1s) Step 2: PDF Branding
+                LaunchedEffect(
+                    autoBannerSignals,
+                    remoteAnnouncement.active,
+                    entitlementState.isPro,
+                    currentLocaleKey,
+                    showHomeGuide,
+                    currentRoute
+                ) {
+                    if (showHomeGuide || currentRoute != SatMesRoutes.MAP) return@LaunchedEffect
+                    if (remoteAnnouncement.active || activeRemoteBannerId != null) return@LaunchedEffect
+                    val signals = autoBannerSignals ?: return@LaunchedEffect
+
+                    if (entitlementState.isPro) {
+                        if (signals.firstRunBannerStep < 3) {
+                            mapViewModel.advanceFirstRunBannerStep(3, markDailyDayIfDone = null)
                         }
+                        return@LaunchedEffect
+                    }
+
+                    val step = signals.firstRunBannerStep
+                    if (step !in 0..2) return@LaunchedEffect
+                    if (activeFirstRunStep == step && GlobalToastManager.topBannerState.value.isVisible) {
+                        return@LaunchedEffect
+                    }
+
+                    delay(1000.milliseconds)
+                    if (remoteAnnouncement.active ||
+                        activeRemoteBannerId != null ||
+                        GlobalToastManager.topBannerState.value.isVisible ||
+                        currentRoute != SatMesRoutes.MAP
+                    ) {
+                        return@LaunchedEffect
+                    }
+
+                    val actionType = when (step) {
+                        0 -> TopBannerActionType.PREMIUM_MONTHLY
+                        1 -> TopBannerActionType.PDF_EXPORT
+                        else -> TopBannerActionType.PDF_BRANDING
+                    }
+                    val preset = TopBannerCatalog.presetFor(actionType) ?: return@LaunchedEffect
+                    val localized = TopBannerCatalog.resolveLocalizedText(context, actionType) ?: return@LaunchedEffect
+
+                    activeFirstRunStep = step
+                    GlobalToastManager.showTopBanner(
+                        title = localized.first,
+                        subtitle = localized.second,
+                        icon = preset.iconKey.toImageVector(),
+                        onClick = {
+                            val nextStep = step + 1
+                            activeFirstRunStep = null
+                            mapViewModel.advanceFirstRunBannerStep(
+                                nextStep = nextStep,
+                                markDailyDayIfDone = if (nextStep >= 3) todayLocalDateKey() else null
+                            )
+                            executeTopBannerAction(actionType)
+                        }
+                    )
+                }
+
+                // Priority 2B: Returning Opens (Once per day)
+                // - Free high-intent (area calculated + paywall visited + ad watched) -> Random 25% OFF auto-discount
+                // - Free normal -> Random Monthly / Yearly / Lifetime upgrade
+                // - Premium -> Random unvisited PDF Branding / Saved Areas (hidden once both visited)
+                LaunchedEffect(
+                    autoBannerSignals,
+                    remoteAnnouncement.active,
+                    entitlementState.isPro,
+                    currentLocaleKey,
+                    showHomeGuide,
+                    currentRoute
+                ) {
+                    if (showHomeGuide || currentRoute != SatMesRoutes.MAP) return@LaunchedEffect
+                    if (remoteAnnouncement.active || activeRemoteBannerId != null) return@LaunchedEffect
+                    if (hasEvaluatedDailyBannerThisSession) return@LaunchedEffect
+
+                    val signals = autoBannerSignals ?: return@LaunchedEffect
+                    val firstRunDone = signals.firstRunBannerStep >= 3 || entitlementState.isPro
+                    if (!firstRunDone) return@LaunchedEffect
+
+                    val today = todayLocalDateKey()
+                    if (signals.lastDailyBannerDay == today) {
+                        hasEvaluatedDailyBannerThisSession = true
+                        return@LaunchedEffect
+                    }
+
+                    delay(1200.milliseconds)
+                    if (remoteAnnouncement.active ||
+                        activeRemoteBannerId != null ||
+                        GlobalToastManager.topBannerState.value.isVisible ||
+                        currentRoute != SatMesRoutes.MAP
+                    ) {
+                        return@LaunchedEffect
+                    }
+
+                    hasEvaluatedDailyBannerThisSession = true
+
+                    if (!entitlementState.isPro) {
+                        val isHighIntentForDiscount = signals.hasCalculatedArea &&
+                            signals.hasVisitedPaywall &&
+                            signals.hasWatchedRewardedAd
+
+                        if (isHighIntentForDiscount) {
+                            val randomPlan = listOf(
+                                PaywallPlanOption.MONTHLY,
+                                PaywallPlanOption.YEARLY,
+                                PaywallPlanOption.LIFETIME
+                            ).random()
+                            val offer = TopBannerCatalog.resolveAutoDiscountOffer(
+                                context = context,
+                                plan = randomPlan,
+                                discountPercent = 25
+                            )
+                            mapViewModel.markDailyBannerShown(today)
+                            GlobalToastManager.showTopBanner(
+                                title = offer.title,
+                                subtitle = offer.subtitle,
+                                icon = TopBannerIconKey.OFFER.toImageVector(),
+                                onClick = {
+                                    PendingDeepOpenBus.setLocalAutoDiscount(offer)
+                                    PendingDeepOpenBus.requestPaywallPlan(offer.plan)
+                                    onNavigate(SatMesRoutes.PAYWALL)
+                                }
+                            )
+                        } else {
+                            val randomAction = listOf(
+                                TopBannerActionType.PREMIUM_MONTHLY,
+                                TopBannerActionType.PREMIUM_YEARLY,
+                                TopBannerActionType.PREMIUM_LIFETIME
+                            ).random()
+                            val preset = TopBannerCatalog.presetFor(randomAction) ?: return@LaunchedEffect
+                            val localized = TopBannerCatalog.resolveLocalizedText(context, randomAction)
+                                ?: return@LaunchedEffect
+                            mapViewModel.markDailyBannerShown(today)
+                            GlobalToastManager.showTopBanner(
+                                title = localized.first,
+                                subtitle = localized.second,
+                                icon = preset.iconKey.toImageVector(),
+                                onClick = { executeTopBannerAction(randomAction) }
+                            )
+                        }
+                    } else {
+                        val proCandidates = buildList {
+                            if (!signals.hasVisitedBrandingScreen) add(TopBannerActionType.PDF_BRANDING)
+                            if (!signals.hasVisitedSavedScreen) add(TopBannerActionType.SAVED_AREAS)
+                        }
+                        if (proCandidates.isEmpty()) return@LaunchedEffect
+
+                        val chosenAction = proCandidates.random()
+                        val preset = TopBannerCatalog.presetFor(chosenAction) ?: return@LaunchedEffect
+                        val localized = TopBannerCatalog.resolveLocalizedText(context, chosenAction)
+                            ?: return@LaunchedEffect
+                        mapViewModel.markDailyBannerShown(today)
+                        GlobalToastManager.showTopBanner(
+                            title = localized.first,
+                            subtitle = localized.second,
+                            icon = preset.iconKey.toImageVector(),
+                            onClick = { executeTopBannerAction(chosenAction) }
+                        )
                     }
                 }
 
@@ -672,6 +822,14 @@ fun MainScreen(
                         activeRemoteBannerId?.let { id ->
                             mapViewModel.dismissRemoteBanner(id)
                             activeRemoteBannerId = null
+                        }
+                        activeFirstRunStep?.let { step ->
+                            activeFirstRunStep = null
+                            val nextStep = step + 1
+                            mapViewModel.advanceFirstRunBannerStep(
+                                nextStep = nextStep,
+                                markDailyDayIfDone = if (nextStep >= 3) todayLocalDateKey() else null
+                            )
                         }
                         GlobalToastManager.dismissTopBanner()
                     },
@@ -716,6 +874,9 @@ fun MainScreen(
         }
     }
 }
+
+private fun todayLocalDateKey(): String =
+    SimpleDateFormat("yyyy-MM-dd", Locale.US).format(Date())
 
 /**
  * Center-crops the visible map region above the bottom sheet into a crisp 180×180 JPEG

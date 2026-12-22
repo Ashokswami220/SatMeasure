@@ -62,6 +62,7 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -109,6 +110,10 @@ fun SavedScreen(
 ) {
     val savedMeasurements by savedViewModel.savedPlots.collectAsState()
     val entitlement by savedViewModel.entitlementState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        mapViewModel.markSavedScreenVisited()
+    }
 
     val context = LocalContext.current
     var showNoInternetDialog by remember { mutableStateOf(false) }

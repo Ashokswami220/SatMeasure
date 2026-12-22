@@ -6,6 +6,7 @@ import androidx.datastore.core.DataStore
 import androidx.datastore.preferences.core.Preferences
 import androidx.datastore.preferences.core.booleanPreferencesKey
 import androidx.datastore.preferences.core.edit
+import androidx.datastore.preferences.core.intPreferencesKey
 import androidx.datastore.preferences.core.stringPreferencesKey
 import androidx.datastore.preferences.preferencesDataStore
 import com.pixxelight.satmeasure.BuildConfig
@@ -43,6 +44,23 @@ enum class DebugCurrencyOverride {
     USD
 }
 
+/**
+ * Persisted behavioral signals driving the local Upper Toast auto-scheduler:
+ * - First-time sequence (Monthly -> PDF Export -> PDF Branding)
+ * - Once-per-day returning toast
+ * - High-intent 25% auto-discount trigger (calculated area + visited paywall + watched ad)
+ * - Premium screen-visit suppression (Saved Areas & PDF Branding)
+ */
+data class AutoBannerSignals(
+    val firstRunBannerStep: Int = 0,
+    val lastDailyBannerDay: String = "",
+    val hasCalculatedArea: Boolean = false,
+    val hasVisitedPaywall: Boolean = false,
+    val hasWatchedRewardedAd: Boolean = false,
+    val hasVisitedSavedScreen: Boolean = false,
+    val hasVisitedBrandingScreen: Boolean = false
+)
+
 private val Context.settingsDataStore: DataStore<Preferences> by preferencesDataStore(name = "settings")
 
 @Singleton
@@ -60,6 +78,13 @@ class SettingsRepository @Inject constructor(
         private val DISMISSED_BANNER_ID_KEY = stringPreferencesKey("dismissed_banner_id")
         private val ONBOARDING_COMPLETED_KEY = booleanPreferencesKey("onboarding_completed")
         private val HOME_GUIDE_COMPLETED_KEY = booleanPreferencesKey("home_guide_completed")
+        private val FIRST_RUN_BANNER_STEP_KEY = intPreferencesKey("first_run_banner_step")
+        private val LAST_DAILY_BANNER_DAY_KEY = stringPreferencesKey("last_daily_banner_day")
+        private val HAS_CALCULATED_AREA_KEY = booleanPreferencesKey("has_calculated_area")
+        private val HAS_VISITED_PAYWALL_KEY = booleanPreferencesKey("has_visited_paywall")
+        private val HAS_WATCHED_REWARDED_AD_KEY = booleanPreferencesKey("has_watched_rewarded_ad")
+        private val HAS_VISITED_SAVED_SCREEN_KEY = booleanPreferencesKey("has_visited_saved_screen")
+        private val HAS_VISITED_BRANDING_SCREEN_KEY = booleanPreferencesKey("has_visited_branding_screen")
 
         private const val PREFS_CACHE_NAME = "satmeasure_ui_cache"
         private const val CACHE_KEY_THEME = "theme_mode"
@@ -129,6 +154,70 @@ class SettingsRepository @Inject constructor(
         syncPrefs.edit().putBoolean(CACHE_KEY_HOME_GUIDE_DONE, completed).apply()
         context.settingsDataStore.edit { preferences ->
             preferences[HOME_GUIDE_COMPLETED_KEY] = completed
+        }
+    }
+
+    val autoBannerSignalsFlow: Flow<AutoBannerSignals> = context.settingsDataStore.data.map { prefs ->
+        AutoBannerSignals(
+            firstRunBannerStep = prefs[FIRST_RUN_BANNER_STEP_KEY] ?: 0,
+            lastDailyBannerDay = prefs[LAST_DAILY_BANNER_DAY_KEY].orEmpty(),
+            hasCalculatedArea = prefs[HAS_CALCULATED_AREA_KEY] ?: false,
+            hasVisitedPaywall = prefs[HAS_VISITED_PAYWALL_KEY] ?: false,
+            hasWatchedRewardedAd = prefs[HAS_WATCHED_REWARDED_AD_KEY] ?: false,
+            hasVisitedSavedScreen = prefs[HAS_VISITED_SAVED_SCREEN_KEY] ?: false,
+            hasVisitedBrandingScreen = prefs[HAS_VISITED_BRANDING_SCREEN_KEY] ?: false
+        )
+    }
+
+    suspend fun setFirstRunBannerStep(step: Int, markDailyDayIfDone: String? = null) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[FIRST_RUN_BANNER_STEP_KEY] = step
+            if (!markDailyDayIfDone.isNullOrBlank()) {
+                prefs[LAST_DAILY_BANNER_DAY_KEY] = markDailyDayIfDone
+            }
+        }
+    }
+
+    suspend fun setLastDailyBannerDay(dayKey: String) {
+        context.settingsDataStore.edit { prefs ->
+            prefs[LAST_DAILY_BANNER_DAY_KEY] = dayKey
+        }
+    }
+
+    suspend fun markAreaCalculated() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[HAS_CALCULATED_AREA_KEY] = true
+        }
+    }
+
+    suspend fun markPaywallVisited() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[HAS_VISITED_PAYWALL_KEY] = true
+        }
+    }
+
+    suspend fun markRewardedAdWatched() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[HAS_WATCHED_REWARDED_AD_KEY] = true
+        }
+    }
+
+    suspend fun markSavedScreenVisited() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[HAS_VISITED_SAVED_SCREEN_KEY] = true
+        }
+    }
+
+    suspend fun markBrandingScreenVisited() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[HAS_VISITED_BRANDING_SCREEN_KEY] = true
+        }
+    }
+
+    suspend fun resetAutoBannerProgress() {
+        context.settingsDataStore.edit { prefs ->
+            prefs[FIRST_RUN_BANNER_STEP_KEY] = 0
+            prefs[LAST_DAILY_BANNER_DAY_KEY] = ""
         }
     }
 

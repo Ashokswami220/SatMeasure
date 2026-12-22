@@ -70,6 +70,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.DisposableEffect
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
@@ -187,21 +188,35 @@ fun PaywallScreen(
 
     // Pre-select plan if opened from an Upper Toast (Monthly / Yearly / Lifetime)
     val pendingPlan by PendingDeepOpenBus.paywallPlan.collectAsState()
+    val localAutoDiscount by PendingDeepOpenBus.localAutoDiscount.collectAsState()
     LaunchedEffect(pendingPlan) {
         PendingDeepOpenBus.consumePaywallPlan()?.let { plan ->
             viewModel.selectPlan(plan)
         }
     }
 
-    // Load discounted RevenueCat Offering automatically when Super Admin promo specifies an offeringId
-    LaunchedEffect(remoteAnnouncement.active, remoteAnnouncement.discountEnabled, remoteAnnouncement.offeringId) {
-        val targetOffering = if (remoteAnnouncement.active &&
-            remoteAnnouncement.discountEnabled &&
-            remoteAnnouncement.offeringId.isNotBlank()
-        ) {
-            remoteAnnouncement.offeringId
-        } else {
-            null
+    // Clear one-shot local auto-discount when leaving the Paywall screen
+    DisposableEffect(Unit) {
+        onDispose {
+            PendingDeepOpenBus.clearLocalAutoDiscount()
+        }
+    }
+
+    // Load discounted RevenueCat Offering automatically when either Super Admin promo or
+    // Local 25% Auto-Discount specifies an offeringId
+    val isRemotePromoActive = remoteAnnouncement.active && remoteAnnouncement.discountEnabled
+    val activeLocalPromo = if (!isRemotePromoActive) localAutoDiscount else null
+    LaunchedEffect(
+        isRemotePromoActive,
+        remoteAnnouncement.offeringId,
+        activeLocalPromo?.offeringId
+    ) {
+        val targetOffering = when {
+            isRemotePromoActive && remoteAnnouncement.offeringId.isNotBlank() ->
+                remoteAnnouncement.offeringId
+            activeLocalPromo != null && activeLocalPromo.offeringId.isNotBlank() ->
+                activeLocalPromo.offeringId
+            else -> null
         }
         viewModel.refreshOfferings(targetOffering)
     }
@@ -241,19 +256,49 @@ fun PaywallScreen(
             ?: if (isIndia) "₹799" else "$29.99"
     }
 
-    // Live Super Admin Promo Discount overlay (pairs with RevenueCat promo offeringId for Play checkout)
-    val isPromoActive = remoteAnnouncement.active && remoteAnnouncement.discountEnabled
-    val promoPlanTarget = remoteAnnouncement.discountPlan.uppercase(Locale.US)
+    // Live Promo Discount overlay: Priority 1 = Super Admin remote promo, Priority 2 = Local 25% auto-discount
+    val isPromoActive = isRemotePromoActive || activeLocalPromo != null
+    val promoPlanTarget = when {
+        isRemotePromoActive -> remoteAnnouncement.discountPlan.uppercase(Locale.US)
+        activeLocalPromo != null -> activeLocalPromo.plan.name
+        else -> ""
+    }
     val promoAppliesToMonthly = isPromoActive && (promoPlanTarget == "MONTHLY" || promoPlanTarget == "ALL")
     val promoAppliesToYearly = isPromoActive && (promoPlanTarget == "YEARLY" || promoPlanTarget == "ALL")
     val promoAppliesToLifetime = isPromoActive && (promoPlanTarget == "LIFETIME" || promoPlanTarget == "ALL")
-    val promoOverridePrice = if (isIndia) {
-        remoteAnnouncement.discountedPriceInr.takeIf { it.isNotBlank() }
-    } else {
-        remoteAnnouncement.discountedPriceUsd.takeIf { it.isNotBlank() }
+    val promoOverridePrice = when {
+        isRemotePromoActive -> if (isIndia) {
+            remoteAnnouncement.discountedPriceInr.takeIf { it.isNotBlank() }
+        } else {
+            remoteAnnouncement.discountedPriceUsd.takeIf { it.isNotBlank() }
+        }
+        activeLocalPromo != null && useDebugPreviewPrices -> {
+            // Compute exact 25% discounted preview price for debug / fallback display;
+            // in Release builds with RevenueCat offering configured, offerings.*Package returns the live Play Store price.
+            when (activeLocalPromo.plan) {
+                PaywallPlanOption.MONTHLY -> if (isIndia) "₹29" else "$1.49"
+                PaywallPlanOption.YEARLY -> if (isIndia) "₹224" else "$11.24"
+                PaywallPlanOption.LIFETIME -> if (isIndia) "₹599" else "$22.49"
+            }
+        }
+        else -> null
     }
-    val promoBadgeText = remoteAnnouncement.promoBadge.takeIf { it.isNotBlank() }
-        ?: if (remoteAnnouncement.discountPercent > 0) "${remoteAnnouncement.discountPercent}% OFF" else null
+    val promoBadgeText = when {
+        isRemotePromoActive -> remoteAnnouncement.promoBadge.takeIf { it.isNotBlank() }
+            ?: if (remoteAnnouncement.discountPercent > 0) "${remoteAnnouncement.discountPercent}% OFF" else null
+        activeLocalPromo != null -> "${activeLocalPromo.discountPercent}% OFF"
+        else -> null
+    }
+    val promoBannerTitle = when {
+        isRemotePromoActive -> remoteAnnouncement.title.ifBlank { "Special Premium Offer" }
+        activeLocalPromo != null -> activeLocalPromo.title
+        else -> ""
+    }
+    val promoBannerSubtitle = when {
+        isRemotePromoActive -> remoteAnnouncement.subtitle
+        activeLocalPromo != null -> activeLocalPromo.subtitle
+        else -> ""
+    }
 
     val monthlyPrice = if (promoAppliesToMonthly && promoOverridePrice != null) promoOverridePrice else baseMonthlyPrice
     val yearlyPrice = if (promoAppliesToYearly && promoOverridePrice != null) promoOverridePrice else baseYearlyPrice
@@ -749,7 +794,7 @@ fun PaywallScreen(
 
                 when (activeTier) {
                     ActivePremiumTier.NONE -> {
-                        if (isPromoActive && (promoBadgeText != null || remoteAnnouncement.title.isNotBlank())) {
+                        if (isPromoActive && (promoBadgeText != null || promoBannerTitle.isNotBlank())) {
                             Surface(
                                 shape = RoundedCornerShape(16.dp),
                                 color = MaterialTheme.colorScheme.primaryContainer.copy(alpha = 0.25f),
@@ -774,16 +819,16 @@ fun PaywallScreen(
                                     )
                                     Column(modifier = Modifier.weight(1f)) {
                                         Text(
-                                            text = remoteAnnouncement.title.ifBlank { "Special Premium Offer" },
+                                            text = promoBannerTitle.ifBlank { "Special Premium Offer" },
                                             style = MaterialTheme.typography.labelLarge,
                                             fontWeight = FontWeight.Bold,
                                             color = MaterialTheme.colorScheme.onSurface,
                                             maxLines = 1,
                                             overflow = TextOverflow.Ellipsis
                                         )
-                                        if (remoteAnnouncement.subtitle.isNotBlank()) {
+                                        if (promoBannerSubtitle.isNotBlank()) {
                                             Text(
-                                                text = remoteAnnouncement.subtitle,
+                                                text = promoBannerSubtitle,
                                                 style = MaterialTheme.typography.labelSmall,
                                                 color = MaterialTheme.colorScheme.onSurfaceVariant,
                                                 maxLines = 1,

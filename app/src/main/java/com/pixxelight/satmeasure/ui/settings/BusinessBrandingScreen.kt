@@ -55,6 +55,7 @@ import androidx.compose.material3.TextButton
 import androidx.compose.material3.TopAppBar
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
+import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.collectAsState
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
@@ -93,6 +94,10 @@ fun BusinessBrandingScreen(
 ) {
     val context = LocalContext.current
     val uiState by settingsViewModel.uiState.collectAsState()
+
+    LaunchedEffect(Unit) {
+        settingsViewModel.markBrandingScreenVisited()
+    }
     val initialProfile = uiState.businessProfile
     val isSaving = uiState.isSubmittingRequest
 

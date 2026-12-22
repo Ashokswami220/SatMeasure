@@ -14,6 +14,7 @@ import com.pixxelight.satmeasure.data.remote.AppConfigRepository
 import com.pixxelight.satmeasure.data.remote.PlotRepository
 import com.pixxelight.satmeasure.data.remote.RemoteAnnouncementConfig
 import com.pixxelight.satmeasure.data.settings.LastLocationStore
+import com.pixxelight.satmeasure.data.settings.AutoBannerSignals
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
 import com.pixxelight.satmeasure.domain.geo.MathHelpers
@@ -163,6 +164,10 @@ class MapViewModel @Inject constructor(
                 settingsRepository.getCachedHomeGuideCompleted()
             )
 
+    val autoBannerSignalsState: StateFlow<AutoBannerSignals?> =
+        settingsRepository.autoBannerSignalsFlow
+            .stateIn(viewModelScope, SharingStarted.Eagerly, null)
+
     init {
         viewModelScope.launch {
             appConfigRepository.observeAnnouncementConfig().collect { config ->
@@ -189,6 +194,36 @@ class MapViewModel @Inject constructor(
     fun completeHomeGuide() {
         viewModelScope.launch {
             settingsRepository.setHomeGuideCompleted(true)
+        }
+    }
+
+    fun advanceFirstRunBannerStep(nextStep: Int, markDailyDayIfDone: String? = null) {
+        viewModelScope.launch {
+            settingsRepository.setFirstRunBannerStep(nextStep, markDailyDayIfDone)
+        }
+    }
+
+    fun markDailyBannerShown(dayKey: String) {
+        viewModelScope.launch {
+            settingsRepository.setLastDailyBannerDay(dayKey)
+        }
+    }
+
+    fun markAreaCalculated() {
+        viewModelScope.launch {
+            settingsRepository.markAreaCalculated()
+        }
+    }
+
+    fun markRewardedAdWatched() {
+        viewModelScope.launch {
+            settingsRepository.markRewardedAdWatched()
+        }
+    }
+
+    fun markSavedScreenVisited() {
+        viewModelScope.launch {
+            settingsRepository.markSavedScreenVisited()
         }
     }
 

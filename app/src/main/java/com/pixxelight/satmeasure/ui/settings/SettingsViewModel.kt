@@ -140,6 +140,13 @@ class SettingsViewModel @Inject constructor(
         viewModelScope.launch {
             settingsRepository.setOnboardingCompleted(false)
             settingsRepository.setHomeGuideCompleted(false)
+            settingsRepository.resetAutoBannerProgress()
+        }
+    }
+
+    fun markBrandingScreenVisited() {
+        viewModelScope.launch {
+            settingsRepository.markBrandingScreenVisited()
         }
     }
 

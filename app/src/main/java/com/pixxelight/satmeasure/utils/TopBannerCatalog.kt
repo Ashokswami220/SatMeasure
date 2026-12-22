@@ -111,6 +111,18 @@ enum class SearchFocusTarget {
 }
 
 /**
+ * Local 25% auto-discount offer triggered for high-intent free users (calculated area +
+ * visited paywall + watched rewarded ad). Wires directly into RevenueCat offeringId + Paywall UI.
+ */
+data class LocalAutoDiscountOffer(
+    val plan: PaywallPlanOption,
+    val discountPercent: Int = 25,
+    val offeringId: String,
+    val title: String,
+    val subtitle: String
+)
+
+/**
  * Lightweight one-shot deep-open bus used by Upper Toast actions to jump directly into
  * a specific sub-sheet (Language / Theme), Search field (Place / Coordinates), or Paywall plan.
  */
@@ -123,6 +135,9 @@ object PendingDeepOpenBus {
 
     private val _paywallPlan = MutableStateFlow<PaywallPlanOption?>(null)
     val paywallPlan: StateFlow<PaywallPlanOption?> = _paywallPlan.asStateFlow()
+
+    private val _localAutoDiscount = MutableStateFlow<LocalAutoDiscountOffer?>(null)
+    val localAutoDiscount: StateFlow<LocalAutoDiscountOffer?> = _localAutoDiscount.asStateFlow()
 
     fun requestSettingsSheet(target: SettingsSheetTarget) {
         _settingsSheet.value = target
@@ -152,6 +167,14 @@ object PendingDeepOpenBus {
         val current = _paywallPlan.value
         _paywallPlan.value = null
         return current
+    }
+
+    fun setLocalAutoDiscount(offer: LocalAutoDiscountOffer?) {
+        _localAutoDiscount.value = offer
+    }
+
+    fun clearLocalAutoDiscount() {
+        _localAutoDiscount.value = null
     }
 }
 
@@ -261,5 +284,40 @@ object TopBannerCatalog {
     ): Pair<String, String>? {
         val preset = presetFor(actionType) ?: return null
         return context.getString(preset.titleRes) to context.getString(preset.subtitleRes)
+    }
+
+    fun autoDiscountOfferingId(plan: PaywallPlanOption): String = when (plan) {
+        PaywallPlanOption.MONTHLY -> "auto_discount_monthly"
+        PaywallPlanOption.YEARLY -> "auto_discount_yearly"
+        PaywallPlanOption.LIFETIME -> "auto_discount_lifetime"
+    }
+
+    fun actionTypeForPlan(plan: PaywallPlanOption): TopBannerActionType = when (plan) {
+        PaywallPlanOption.MONTHLY -> TopBannerActionType.PREMIUM_MONTHLY
+        PaywallPlanOption.YEARLY -> TopBannerActionType.PREMIUM_YEARLY
+        PaywallPlanOption.LIFETIME -> TopBannerActionType.PREMIUM_LIFETIME
+    }
+
+    fun resolveAutoDiscountOffer(
+        context: Context,
+        plan: PaywallPlanOption,
+        discountPercent: Int = 25
+    ): LocalAutoDiscountOffer {
+        val actionType = actionTypeForPlan(plan)
+        val localized = resolveLocalizedText(context, actionType)
+        val title = localized?.first ?: "Special Premium Offer"
+        val baseSub = localized?.second.orEmpty()
+        val subtitle = if (baseSub.isNotBlank()) {
+            "$discountPercent% OFF · $baseSub"
+        } else {
+            "$discountPercent% OFF"
+        }
+        return LocalAutoDiscountOffer(
+            plan = plan,
+            discountPercent = discountPercent,
+            offeringId = autoDiscountOfferingId(plan),
+            title = title,
+            subtitle = subtitle
+        )
     }
 }
