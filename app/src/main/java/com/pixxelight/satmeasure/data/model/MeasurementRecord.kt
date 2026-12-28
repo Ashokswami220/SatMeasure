@@ -1,7 +1,9 @@
 package com.pixxelight.satmeasure.data.model
 
+import androidx.annotation.Keep
 import com.google.firebase.firestore.IgnoreExtraProperties
 
+@Keep
 @IgnoreExtraProperties
 data class MeasurementRecord(
     var id: String = "",
@@ -18,6 +20,7 @@ data class MeasurementRecord(
     var shareToken: String = ""
 )
 
+@Keep
 @IgnoreExtraProperties
 data class PointData(
     var lat: Double = 0.0,

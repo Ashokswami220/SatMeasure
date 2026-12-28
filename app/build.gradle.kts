@@ -71,7 +71,8 @@ android {
             buildConfigField("String", "REVENUECAT_API_KEY", "\"$rcTestKey\"")
         }
         release {
-            isMinifyEnabled = false
+            isMinifyEnabled = true
+            isShrinkResources = true
             proguardFiles(
                 getDefaultProguardFile("proguard-android-optimize.txt"), "proguard-rules.pro"
             )

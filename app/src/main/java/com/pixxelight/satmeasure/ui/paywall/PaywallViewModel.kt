@@ -18,6 +18,7 @@ import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.domain.entitlement.EntitlementManager
 import com.pixxelight.satmeasure.domain.model.EntitlementState
 import com.pixxelight.satmeasure.utils.NetworkMonitor
+import com.pixxelight.satmeasure.utils.PendingDeepOpenBus
 import dagger.hilt.android.lifecycle.HiltViewModel
 import dagger.hilt.android.qualifiers.ApplicationContext
 import kotlinx.coroutines.flow.MutableStateFlow
@@ -103,10 +104,11 @@ class PaywallViewModel @Inject constructor(
         if (_uiState.value.isProcessingPurchase || _uiState.value.isRestoring) return
         val plan = _uiState.value.selectedPlan
         val promo = remoteAnnouncementState.value
-        val preferredOffering = if (promo.active && promo.discountEnabled && promo.offeringId.isNotBlank()) {
-            promo.offeringId
-        } else {
-            null
+        val localPromo = PendingDeepOpenBus.localAutoDiscount.value
+        val preferredOffering = when {
+            promo.active && promo.discountEnabled && promo.offeringId.isNotBlank() -> promo.offeringId
+            localPromo != null && localPromo.offeringId.isNotBlank() -> localPromo.offeringId
+            else -> null
         }
         viewModelScope.launch {
             _uiState.update { it.copy(isProcessingPurchase = true) }

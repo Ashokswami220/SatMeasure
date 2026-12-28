@@ -1,21 +1,37 @@
-# Add project specific ProGuard rules here.
-# You can control the set of applied configuration files using the
-# proguardFiles setting in build.gradle.
-#
-# For more details, see
-#   http://developer.android.com/guide/developing/tools/proguard.html
+# PinPlot (com.pixxelight.satmeasure) Release R8 / ProGuard Rules
 
-# If your project uses WebView with JS, uncomment the following
-# and specify the fully qualified class name to the JavaScript interface
-# class:
-#-keepclassmembers class fqcn.of.javascript.interface.for.webview {
-#   public *;
-#}
+# Preserve readable file names and line numbers for Firebase Crashlytics stack traces
+-keepattributes SourceFile,LineNumberTable
+-renamesourcefileattribute SourceFile
 
-# Uncomment this to preserve the line number information for
-# debugging stack traces.
-#-keepattributes SourceFile,LineNumberTable
+# Keep runtime annotations & generic signatures needed by Firestore, Hilt, and Coroutines
+-keepattributes *Annotation*,Signature,InnerClasses,EnclosingMethod
 
-# If you keep the line number information, uncomment this to
-# hide the original source file name.
-#-renamesourcefileattribute SourceFile
+# Firestore POJOs & domain data models (prevent field/constructor stripping during serialization)
+-keep class com.pixxelight.satmeasure.data.model.** { *; }
+-keep class com.pixxelight.satmeasure.domain.model.** { *; }
+-keep class com.pixxelight.satmeasure.data.remote.AppLegalConfig { *; }
+-keep class com.pixxelight.satmeasure.data.remote.RemoteAnnouncementConfig { *; }
+
+# Classes instantiated by Android / WorkManager / FCM reflection
+-keep class com.pixxelight.satmeasure.data.notifications.LocalReminderWorker { *; }
+-keep class com.pixxelight.satmeasure.data.notifications.PinPlotFirebaseMessagingService { *; }
+
+# Keep @androidx.annotation.Keep classes & members
+-keep @androidx.annotation.Keep class * { *; }
+-keepclassmembers class * {
+    @androidx.annotation.Keep *;
+}
+
+# RevenueCat + Google Play Billing safety rules
+-keep class com.revenuecat.purchases.** { *; }
+-dontwarn com.revenuecat.purchases.**
+
+# Google Play Services / Maps / Places / AdMob / UMP / Credentials safety
+-keep class com.google.android.gms.** { *; }
+-keep class com.google.android.ump.** { *; }
+-dontwarn com.google.android.gms.**
+-dontwarn com.google.android.ump.**
+-dontwarn org.bouncycastle.**
+-dontwarn org.conscrypt.**
+-dontwarn org.openjsse.**
