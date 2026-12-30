@@ -25,7 +25,9 @@ class SatMeasureApp : Application() {
         PinPlotNotificationHelper.ensureChannels(this)
 
         if (!Places.isInitialized() && BuildConfig.MAPS_API_KEY.isNotBlank()) {
-            Places.initializeWithNewPlacesApiEnabled(applicationContext, BuildConfig.MAPS_API_KEY)
+            runCatching {
+                Places.initializeWithNewPlacesApiEnabled(applicationContext, BuildConfig.MAPS_API_KEY)
+            }
         }
     }
 }
