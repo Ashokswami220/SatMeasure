@@ -23,9 +23,11 @@
 -keep class com.pixxelight.satmeasure.ui.paywall.ActivePremiumTier { *; }
 -keep class com.pixxelight.satmeasure.ui.map.models.** { *; }
 
-# Classes instantiated by Android / WorkManager / FCM reflection
+# Classes instantiated by Android / WorkManager / App Startup / FCM reflection
 -keep class com.pixxelight.satmeasure.data.notifications.LocalReminderWorker { *; }
 -keep class com.pixxelight.satmeasure.data.notifications.PinPlotFirebaseMessagingService { *; }
+-keep class androidx.work.** { *; }
+-keep class * extends androidx.startup.Initializer { *; }
 
 # Keep @androidx.annotation.Keep classes & members
 -keep @androidx.annotation.Keep class * { *; }
