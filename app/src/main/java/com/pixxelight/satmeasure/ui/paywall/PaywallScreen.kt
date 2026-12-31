@@ -223,6 +223,7 @@ fun PaywallScreen(
 
     var pendingActionAfterSignIn by remember { mutableStateOf<PendingBillingAction?>(null) }
     var showNoInternetDialog by remember { mutableStateOf(false) }
+    var showPremiumCelebration by remember { mutableStateOf(false) }
 
     val msgNoUserSignedIn = stringResource(id = R.string.error_no_user_signed_in)
 
@@ -363,7 +364,6 @@ fun PaywallScreen(
         stringResource(id = R.string.plan_save_percent, yearlySavePercent)
     }
 
-    val msgUnlocked = stringResource(id = R.string.msg_pro_unlocked)
     val msgRestored = stringResource(id = R.string.msg_pro_restored)
     val msgNoPurchasesFound = stringResource(id = R.string.msg_no_purchases_to_restore)
 
@@ -459,11 +459,7 @@ fun PaywallScreen(
             when (result) {
                 is BillingActionResult.Success -> {
                     if (result.isProActive) {
-                        GlobalToastManager.showToast(
-                            message = msgUnlocked,
-                            icon = Icons.Default.CheckCircle,
-                            durationMillis = 3800L
-                        )
+                        showPremiumCelebration = true
                     }
                 }
                 BillingActionResult.Cancelled -> Unit
@@ -1076,6 +1072,11 @@ fun PaywallScreen(
                 Spacer(modifier = Modifier.height(16.dp))
             }
         }
+
+        PremiumCelebrationOverlay(
+            visible = showPremiumCelebration,
+            onDismiss = { showPremiumCelebration = false }
+        )
     }
 }
 

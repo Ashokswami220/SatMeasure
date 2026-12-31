@@ -2,14 +2,37 @@ package com.pixxelight.satmeasure.ui.map
 
 import android.Manifest
 import android.content.Context
+import android.content.Intent
 import android.content.pm.PackageManager
 import android.content.res.Configuration
 import android.graphics.Point
 import android.location.LocationManager
+import android.net.Uri
 import android.os.Build
+import android.provider.Settings
+import androidx.compose.foundation.BorderStroke
+import androidx.compose.foundation.background
+import androidx.compose.foundation.layout.fillMaxWidth
+import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
+import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.filled.LocationOff
+import androidx.compose.material3.Button
+import androidx.compose.material3.ButtonDefaults
+import androidx.compose.material3.ExperimentalMaterial3Api
+import androidx.compose.material3.ModalBottomSheet
+import androidx.compose.material3.OutlinedButton
+import androidx.compose.material3.rememberModalBottomSheetState
+import androidx.compose.runtime.DisposableEffect
+import androidx.compose.ui.draw.clip
+import androidx.compose.ui.text.style.TextAlign
+import androidx.core.app.ActivityCompat
+import androidx.lifecycle.Lifecycle
+import androidx.lifecycle.LifecycleEventObserver
+import androidx.lifecycle.compose.LocalLifecycleOwner
 import com.pixxelight.satmeasure.data.notifications.PinPlotNotificationHelper
 import com.pixxelight.satmeasure.utils.GlobalToastManager
+import com.pixxelight.satmeasure.utils.findActivity
 import androidx.activity.compose.BackHandler
 import androidx.activity.compose.rememberLauncherForActivityResult
 import androidx.activity.result.contract.ActivityResultContracts
@@ -112,7 +135,7 @@ import kotlin.time.Duration.Companion.milliseconds
 
 private val DEFAULT_LOCATION = LatLng(28.5355, 77.3910)
 
-@OptIn(MapsComposeExperimentalApi::class)
+@OptIn(MapsComposeExperimentalApi::class, ExperimentalMaterial3Api::class)
 @Composable
 fun SatMapComponent(
     modifier: Modifier = Modifier,
@@ -166,6 +189,30 @@ fun SatMapComponent(
     }
     var pendingFlyToUserLocation by remember { mutableStateOf(false) }
     var isLocationPromptSettled by rememberSaveable { mutableStateOf(hasLocationPermission) }
+    var showLocationSettingsSheet by remember { mutableStateOf(false) }
+    var manualLocationPromptStartMs by remember { mutableStateOf(0L) }
+
+    val lifecycleOwner = LocalLifecycleOwner.current
+    DisposableEffect(lifecycleOwner) {
+        val observer = LifecycleEventObserver { _, event ->
+            if (event == Lifecycle.Event.ON_RESUME) {
+                val grantedNow =
+                    ContextCompat.checkSelfPermission(
+                        context, Manifest.permission.ACCESS_FINE_LOCATION
+                    ) == PackageManager.PERMISSION_GRANTED ||
+                        ContextCompat.checkSelfPermission(
+                            context, Manifest.permission.ACCESS_COARSE_LOCATION
+                        ) == PackageManager.PERMISSION_GRANTED
+                hasLocationPermission = grantedNow
+                if (grantedNow) {
+                    isLocationPromptSettled = true
+                    showLocationSettingsSheet = false
+                }
+            }
+        }
+        lifecycleOwner.lifecycle.addObserver(observer)
+        onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
+    }
 
     val notificationPermissionLauncher = rememberLauncherForActivityResult(
         contract = ActivityResultContracts.RequestPermission()
@@ -182,9 +229,25 @@ fun SatMapComponent(
     ) { permissions ->
         val granted = permissions[Manifest.permission.ACCESS_FINE_LOCATION] == true ||
             permissions[Manifest.permission.ACCESS_COARSE_LOCATION] == true
+        context.getSharedPreferences("satmeasure_ui_cache", Context.MODE_PRIVATE)
+            .edit()
+            .putBoolean("loc_perm_asked_v1", true)
+            .apply()
         hasLocationPermission = granted
         isLocationPromptSettled = true
-        if (!granted) pendingFlyToUserLocation = false
+        if (!granted) {
+            val elapsedMs = System.currentTimeMillis() - manualLocationPromptStartMs
+            val wasManualTapSuppressedByOs =
+                manualLocationPromptStartMs > 0L && elapsedMs in 0L..250L
+            manualLocationPromptStartMs = 0L
+            pendingFlyToUserLocation = false
+            if (wasManualTapSuppressedByOs) {
+                // Android permanently blocked the system prompt — show our clean Settings sheet instead
+                showLocationSettingsSheet = true
+            }
+        } else {
+            manualLocationPromptStartMs = 0L
+        }
     }
 
     // Step 1: Automatically request location permission once on first open (after home guide finishes)
@@ -686,13 +749,35 @@ fun SatMapComponent(
                 onClick = {
                     HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
                     if (!hasLocationPermission) {
-                        pendingFlyToUserLocation = true
-                        locationPermissionLauncher.launch(
-                            arrayOf(
-                                Manifest.permission.ACCESS_FINE_LOCATION,
+                        val prefs = context.getSharedPreferences(
+                            "satmeasure_ui_cache",
+                            Context.MODE_PRIVATE
+                        )
+                        val wasAskedBefore = prefs.getBoolean("loc_perm_asked_v1", false)
+                        val activity = context.findActivity()
+                        val shouldShowRationale = activity != null && (
+                            ActivityCompat.shouldShowRequestPermissionRationale(
+                                activity,
+                                Manifest.permission.ACCESS_FINE_LOCATION
+                            ) || ActivityCompat.shouldShowRequestPermissionRationale(
+                                activity,
                                 Manifest.permission.ACCESS_COARSE_LOCATION
                             )
                         )
+                        if (!wasAskedBefore || shouldShowRationale) {
+                            // Android can still display the native system permission dialog
+                            pendingFlyToUserLocation = true
+                            manualLocationPromptStartMs = System.currentTimeMillis()
+                            locationPermissionLauncher.launch(
+                                arrayOf(
+                                    Manifest.permission.ACCESS_FINE_LOCATION,
+                                    Manifest.permission.ACCESS_COARSE_LOCATION
+                                )
+                            )
+                        } else {
+                            // Permanently denied in Android — open our custom Bottom Sheet to Settings
+                            showLocationSettingsSheet = true
+                        }
                     } else {
                         val locationManager =
                             context.getSystemService(Context.LOCATION_SERVICE) as? LocationManager
@@ -797,6 +882,132 @@ fun SatMapComponent(
                     hasDrawing = drawPoints.isNotEmpty(),
                     isReadOnly = uiState.isReadOnly,
                     onDoneReadOnly = { viewModel.onAction(MapAction.ExitReadOnly) }
+                )
+            }
+        }
+
+        if (showLocationSettingsSheet) {
+            LocationPermissionBottomSheet(
+                onOpenSettings = {
+                    showLocationSettingsSheet = false
+                    pendingFlyToUserLocation = true
+                    runCatching {
+                        val intent = Intent(
+                            Settings.ACTION_APPLICATION_DETAILS_SETTINGS,
+                            Uri.fromParts("package", context.packageName, null)
+                        ).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK)
+                        context.startActivity(intent)
+                    }
+                },
+                onDismiss = { showLocationSettingsSheet = false }
+            )
+        }
+    }
+}
+
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun LocationPermissionBottomSheet(
+    onOpenSettings: () -> Unit,
+    onDismiss: () -> Unit
+) {
+    val context = LocalContext.current
+    val sheetState = rememberModalBottomSheetState(skipPartiallyExpanded = true)
+
+    ModalBottomSheet(
+        onDismissRequest = onDismiss,
+        sheetState = sheetState,
+        containerColor = MaterialTheme.colorScheme.surfaceContainerHigh,
+        shape = RoundedCornerShape(topStart = 28.dp, topEnd = 28.dp)
+    ) {
+        Column(
+            modifier = Modifier
+                .fillMaxWidth()
+                .navigationBarsPadding()
+                .padding(horizontal = 24.dp)
+                .padding(top = 4.dp, bottom = 24.dp),
+            horizontalAlignment = Alignment.CenterHorizontally
+        ) {
+            Box(
+                modifier = Modifier
+                    .size(56.dp)
+                    .clip(CircleShape)
+                    .background(MaterialTheme.colorScheme.primary.copy(alpha = 0.14f)),
+                contentAlignment = Alignment.Center
+            ) {
+                Icon(
+                    imageVector = Icons.Default.LocationOn,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary,
+                    modifier = Modifier.size(28.dp)
+                )
+            }
+
+            Spacer(modifier = Modifier.height(16.dp))
+
+            Text(
+                text = stringResource(id = R.string.sheet_title_location_permission),
+                style = MaterialTheme.typography.titleLarge,
+                fontWeight = FontWeight.Bold,
+                color = MaterialTheme.colorScheme.onSurface,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(8.dp))
+
+            Text(
+                text = stringResource(id = R.string.sheet_desc_location_permission),
+                style = MaterialTheme.typography.bodyMedium,
+                color = MaterialTheme.colorScheme.onSurfaceVariant,
+                textAlign = TextAlign.Center
+            )
+
+            Spacer(modifier = Modifier.height(22.dp))
+
+            Button(
+                onClick = {
+                    HapticHelper.trigger(context, HapticHelper.Type.MEDIUM)
+                    onOpenSettings()
+                },
+                shape = RoundedCornerShape(14.dp),
+                colors = ButtonDefaults.buttonColors(
+                    containerColor = MaterialTheme.colorScheme.primary,
+                    contentColor = MaterialTheme.colorScheme.onPrimary
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(52.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.action_open_settings),
+                    style = MaterialTheme.typography.titleSmall,
+                    fontWeight = FontWeight.Bold
+                )
+            }
+
+            Spacer(modifier = Modifier.height(10.dp))
+
+            OutlinedButton(
+                onClick = {
+                    HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                    onDismiss()
+                },
+                shape = RoundedCornerShape(14.dp),
+                border = BorderStroke(
+                    1.dp,
+                    MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.65f)
+                ),
+                colors = ButtonDefaults.outlinedButtonColors(
+                    contentColor = MaterialTheme.colorScheme.onSurfaceVariant
+                ),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .height(48.dp)
+            ) {
+                Text(
+                    text = stringResource(id = R.string.action_cancel),
+                    style = MaterialTheme.typography.labelLarge,
+                    fontWeight = FontWeight.SemiBold
                 )
             }
         }

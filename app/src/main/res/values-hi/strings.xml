@@ -442,4 +442,7 @@
     <string name="notif_pdf_refresh_body">नए महीने की शुरुआत सैटेलाइट मैप पर किसी भी प्लॉट को मापकर और A4 PDF एक्सपोर्ट करके करें।</string>
     <string name="notif_winback_title">किसी प्लॉट या खेत का क्षेत्रफल जानना है?</string>
     <string name="notif_winback_body">सैटेलाइट मैप पर सेकंडों में बीघा, एकड़, हेक्टेयर या वर्ग फुट में ज़मीन मापें।</string>
+    <string name="sheet_title_location_permission">लोकेशन अनुमति दें</string>
+    <string name="sheet_desc_location_permission">सेटिंग्स में लोकेशन अनुमति चालू करें ताकि PinPlot सैटेलाइट मैप को आपकी स्थिति पर केंद्रित कर सके।</string>
+    <string name="action_open_settings">सेटिंग्स खोलें</string>
 </resources>

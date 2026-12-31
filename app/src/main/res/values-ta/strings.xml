@@ -450,4 +450,7 @@
     <string name="notif_pdf_refresh_body">புதிய மாதத்தில் செயற்கைக்கோள் வரைபடத்தில் நிலத்தை அளந்து A4 PDF ஏற்றுமதி செய்யுங்கள்.</string>
     <string name="notif_winback_title">நிலம் அல்லது மனையின் அளவை சரிபார்க்க வேண்டுமா?</string>
     <string name="notif_winback_body">செயற்கைக்கோள் வரைபடத்தில் சென்ட், ஏக்கர் அல்லது சதுர அடியில் நொடிகளில் அளவிடுங்கள்.</string>
+    <string name="sheet_title_location_permission">இருப்பிட அனுமதி வழங்கவும்</string>
+    <string name="sheet_desc_location_permission">செயற்கைக்கோள் வரைபடத்தை உங்கள் இருப்பிடத்தில் மையப்படுத்த அமைப்புகளில் இருப்பிட அனுமதியை இயக்கவும்.</string>
+    <string name="action_open_settings">அமைப்புகளைத் திற</string>
 </resources>

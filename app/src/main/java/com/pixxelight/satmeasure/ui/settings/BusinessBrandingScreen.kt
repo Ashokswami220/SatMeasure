@@ -33,11 +33,13 @@ import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.KeyboardOptions
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.automirrored.outlined.HelpOutline
 import androidx.compose.material.icons.automirrored.rounded.ArrowBackIos
 import androidx.compose.material.icons.outlined.Business
 import androidx.compose.material.icons.outlined.Image
 import androidx.compose.material.icons.outlined.Person
 import androidx.compose.material.icons.outlined.Phone
+import androidx.compose.material3.AlertDialog
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.CircularProgressIndicator
@@ -64,7 +66,6 @@ import androidx.compose.runtime.setValue
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
-import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.asImageBitmap
 import androidx.compose.ui.layout.ContentScale
 import androidx.compose.ui.platform.LocalContext
@@ -106,6 +107,7 @@ fun BusinessBrandingScreen(
     var phone by remember(initialProfile) { mutableStateOf(initialProfile.phone) }
     var logoBase64 by remember(initialProfile) { mutableStateOf(initialProfile.logoBase64) }
     var showNoInternetDialog by remember { mutableStateOf(false) }
+    var showHelpDialog by remember { mutableStateOf(false) }
 
     val msgSaved = stringResource(id = R.string.msg_business_profile_saved)
     val msgFailed = stringResource(id = R.string.error_deletion_request_failed)
@@ -137,6 +139,44 @@ fun BusinessBrandingScreen(
         )
     }
 
+    if (showHelpDialog) {
+        AlertDialog(
+            onDismissRequest = { showHelpDialog = false },
+            icon = {
+                Icon(
+                    imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                    contentDescription = null,
+                    tint = MaterialTheme.colorScheme.primary
+                )
+            },
+            title = {
+                Text(
+                    text = stringResource(id = R.string.title_business_branding),
+                    fontWeight = FontWeight.Bold
+                )
+            },
+            text = {
+                Text(
+                    text = stringResource(id = R.string.desc_business_branding_dialog),
+                    style = MaterialTheme.typography.bodyMedium
+                )
+            },
+            confirmButton = {
+                TextButton(
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        showHelpDialog = false
+                    }
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.action_ok),
+                        fontWeight = FontWeight.SemiBold
+                    )
+                }
+            }
+        )
+    }
+
     Scaffold(
         containerColor = MaterialTheme.colorScheme.background,
         topBar = {
@@ -160,6 +200,20 @@ fun BusinessBrandingScreen(
                         Icon(
                             imageVector = Icons.AutoMirrored.Rounded.ArrowBackIos,
                             contentDescription = stringResource(id = R.string.cd_back)
+                        )
+                    }
+                },
+                actions = {
+                    IconButton(
+                        onClick = {
+                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                            showHelpDialog = true
+                        }
+                    ) {
+                        Icon(
+                            imageVector = Icons.AutoMirrored.Outlined.HelpOutline,
+                            contentDescription = stringResource(id = R.string.title_business_branding),
+                            tint = MaterialTheme.colorScheme.onSurfaceVariant
                         )
                     }
                 },
@@ -244,13 +298,7 @@ fun BusinessBrandingScreen(
                 .padding(top = 8.dp, bottom = 24.dp),
             verticalArrangement = Arrangement.spacedBy(18.dp)
         ) {
-            Text(
-                text = stringResource(id = R.string.desc_business_branding_dialog),
-                style = MaterialTheme.typography.bodyMedium,
-                color = MaterialTheme.colorScheme.onSurfaceVariant
-            )
-
-            // 1. Live A4 PDF Header Preview Card (always crisp paper white like actual PDF)
+            // 1. Live A4 PDF Header Preview Card (adapts cleanly to Light & Dark theme)
             LivePdfHeaderPreviewCard(
                 decodedLogo = decodedLogo,
                 agency = agency,
@@ -452,11 +500,12 @@ private fun LivePdfHeaderPreviewCard(
         SimpleDateFormat("hh:mm a", Locale.getDefault()).format(Date())
     }
 
-    val paperBg = Color(0xFFFFFFFF)
-    val inkPrimary = Color(0xFF0F172A)
-    val inkSecondary = Color(0xFF475569)
-    val inkMuted = Color(0xFF94A3B8)
-    val paperBorder = Color(0xFFE2E8F0)
+    val cardBg = MaterialTheme.colorScheme.surfaceContainerLow
+    val placeholderBg = MaterialTheme.colorScheme.surfaceContainerHigh
+    val inkPrimary = MaterialTheme.colorScheme.onSurface
+    val inkSecondary = MaterialTheme.colorScheme.onSurfaceVariant
+    val inkMuted = MaterialTheme.colorScheme.onSurfaceVariant.copy(alpha = 0.58f)
+    val cardBorder = MaterialTheme.colorScheme.outlineVariant.copy(alpha = 0.45f)
 
     Column(verticalArrangement = Arrangement.spacedBy(8.dp)) {
         Text(
@@ -469,9 +518,9 @@ private fun LivePdfHeaderPreviewCard(
 
         Surface(
             shape = RoundedCornerShape(16.dp),
-            color = paperBg,
-            border = BorderStroke(1.dp, paperBorder),
-            shadowElevation = 2.dp,
+            color = cardBg,
+            border = BorderStroke(1.dp, cardBorder),
+            shadowElevation = 0.dp,
             modifier = Modifier.fillMaxWidth()
         ) {
             Column(
@@ -495,8 +544,8 @@ private fun LivePdfHeaderPreviewCard(
                             modifier = Modifier
                                 .size(40.dp)
                                 .clip(RoundedCornerShape(8.dp))
-                                .background(Color(0xFFF1F5F9))
-                                .border(1.dp, paperBorder, RoundedCornerShape(8.dp)),
+                                .background(placeholderBg)
+                                .border(1.dp, cardBorder, RoundedCornerShape(8.dp)),
                             contentAlignment = Alignment.Center
                         ) {
                             if (decodedLogo != null) {
@@ -564,7 +613,7 @@ private fun LivePdfHeaderPreviewCard(
                     }
                 }
 
-                HorizontalDivider(color = paperBorder, thickness = 1.dp)
+                HorizontalDivider(color = cardBorder, thickness = 1.dp)
 
                 // Subtle mock map strip to anchor the A4 page look
                 Box(
@@ -572,7 +621,7 @@ private fun LivePdfHeaderPreviewCard(
                         .fillMaxWidth()
                         .height(18.dp)
                         .clip(RoundedCornerShape(6.dp))
-                        .background(Color(0xFFF1F5F9))
+                        .background(placeholderBg)
                 )
             }
         }

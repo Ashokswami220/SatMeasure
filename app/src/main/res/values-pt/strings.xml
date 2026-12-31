@@ -450,4 +450,7 @@
     <string name="notif_pdf_refresh_body">Comece o mês medindo qualquer terreno por satélite e exportando um PDF A4 nítido.</string>
     <string name="notif_winback_title">Precisa conferir a área de um terreno?</string>
     <string name="notif_winback_body">Meça limites de terras em hectares, acres ou m² no mapa de satélite em segundos.</string>
+    <string name="sheet_title_location_permission">Permitir acesso à localização</string>
+    <string name="sheet_desc_location_permission">Ative a permissão de localização nas Configurações para o PinPlot centralizar o mapa de satélite na sua posição.</string>
+    <string name="action_open_settings">Abrir Configurações</string>
 </resources>

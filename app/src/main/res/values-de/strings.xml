@@ -450,4 +450,7 @@
     <string name="notif_pdf_refresh_body">Starte in den neuen Monat und exportiere deine Grundstücksmessung als klares A4-PDF.</string>
     <string name="notif_winback_title">Grundstücks- oder Feldgröße prüfen?</string>
     <string name="notif_winback_body">Miss jede Fläche in Hektar, Acre oder m² in Sekunden direkt auf Satellitenkarten.</string>
+    <string name="sheet_title_location_permission">Standortzugriff erlauben</string>
+    <string name="sheet_desc_location_permission">Aktiviere die Standortberechtigung in den Einstellungen, damit PinPlot die Satellitenkarte auf deine Position zentriert.</string>
+    <string name="action_open_settings">Einstellungen öffnen</string>
 </resources>

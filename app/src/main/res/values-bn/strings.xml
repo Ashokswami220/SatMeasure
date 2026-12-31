@@ -450,4 +450,7 @@
     <string name="notif_pdf_refresh_body">নতুন মাসে স্যাটেলাইট ম্যাপে যেকোনো প্লট মাপুন এবং পরিষ্কার A4 PDF এক্সপোর্ট করুন।</string>
     <string name="notif_winback_title">কোনো প্লট বা জমির মাপ জানতে চান?</string>
     <string name="notif_winback_body">স্যাটেলাইট ম্যাপে কয়েক সেকেন্ডে বিঘা, একর বা বর্গফুটে জমি মাপুন।</string>
+    <string name="sheet_title_location_permission">লোকেশন অনুমতি দিন</string>
+    <string name="sheet_desc_location_permission">সেটিংসে লোকেশন অনুমতি চালু করুন যাতে PinPlot স্যাটেলাইট ম্যাপটি আপনার অবস্থানে কেন্দ্রীভূত করতে পারে।</string>
+    <string name="action_open_settings">সেটিংস খুলুন</string>
 </resources>

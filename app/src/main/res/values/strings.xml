@@ -241,6 +241,9 @@
     <string name="msg_deletion_request_cancelled">Deletion request cancelled.</string>
     <string name="error_deletion_request_failed">Could not process request. Please try again.</string>
     <string name="msg_enable_location_services">Please turn on Location (GPS) on your device.</string>
+    <string name="sheet_title_location_permission">Allow Location Access</string>
+    <string name="sheet_desc_location_permission">Turn on Location permission in Settings so PinPlot can center the satellite map on your position.</string>
+    <string name="action_open_settings">Open Settings</string>
     <string name="msg_loading_ad">Loading ad…</string>
     <string name="msg_ad_watch_incomplete">Please finish watching the video to unlock, or upgrade to Premium.</string>
     <string name="msg_ad_unavailable_grace">Ad unavailable right now — unlocked for you.</string>

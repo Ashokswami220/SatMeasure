@@ -450,4 +450,7 @@
     <string name="notif_pdf_refresh_body">Empieza el mes midiendo cualquier terreno en mapa satelital y exportando un PDF A4 limpio.</string>
     <string name="notif_winback_title">¿Necesitas medir un terreno o parcela?</string>
     <string name="notif_winback_body">Calcula áreas y perímetros en hectáreas, acres o metros cuadrados en segundos.</string>
+    <string name="sheet_title_location_permission">Permitir acceso a la ubicación</string>
+    <string name="sheet_desc_location_permission">Activa el permiso de ubicación en Ajustes para que PinPlot centre el mapa satelital en tu posición.</string>
+    <string name="action_open_settings">Abrir Ajustes</string>
 </resources>

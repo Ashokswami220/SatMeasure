@@ -449,4 +449,7 @@
     <string name="notif_pdf_refresh_body">नवीन महिन्यात सॅटेलाइट मॅपवर कोणताही प्लॉट मोजा आणि स्वच्छ A4 PDF एक्सपोर्ट करा.</string>
     <string name="notif_winback_title">प्लॉट किंवा शेताचे क्षेत्रफळ मोजायचे आहे का?</string>
     <string name="notif_winback_body">सॅटेलाइट मॅपवर सेकंदांत गुंठा, एकर, हेक्टर किंवा चौ. फूट मध्ये जमीन मोजा.</string>
+    <string name="sheet_title_location_permission">लोकेशन परवानगी द्या</string>
+    <string name="sheet_desc_location_permission">सेटिंग्जमध्ये लोकेशन परवानगी सुरू करा जेणेकरून PinPlot सॅटेलाइट नकाशा तुमच्या स्थानावर केंद्रित करू शकेल.</string>
+    <string name="action_open_settings">सेटिंग्ज उघडा</string>
 </resources>

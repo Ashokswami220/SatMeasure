@@ -450,4 +450,7 @@
     <string name="notif_pdf_refresh_body">Mesurez une parcelle par satellite et exportez un rapport PDF A4 net dès maintenant.</string>
     <string name="notif_winback_title">Besoin de mesurer un terrain ou une parcelle ?</string>
     <string name="notif_winback_body">Calculez surface et périmètre en hectares, acres ou m² sur carte satellite en quelques secondes.</string>
+    <string name="sheet_title_location_permission">Autoriser la localisation</string>
+    <string name="sheet_desc_location_permission">Activez la localisation dans les Paramètres pour que PinPlot centre la carte satellite sur votre position.</string>
+    <string name="action_open_settings">Ouvrir les paramètres</string>
 </resources>

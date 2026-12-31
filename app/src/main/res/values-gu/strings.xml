@@ -449,4 +449,7 @@
     <string name="notif_pdf_refresh_body">નવા મહિનામાં સેટેલાઇટ મેપ પર કોઈપણ પ્લોટ માપો અને સ્વચ્છ A4 PDF એક્સપોર્ટ કરો.</string>
     <string name="notif_winback_title">કોઈ પ્લોટ કે ખેતરનું માપ જોવું છે?</string>
     <string name="notif_winback_body">સેટેલાઇટ મેપ પર સેકન્ડોમાં વીઘા, એકર, હેક્ટર કે ચો. ફૂટમાં જમીન માપો.</string>
+    <string name="sheet_title_location_permission">લોકેશન પરવાનગી આપો</string>
+    <string name="sheet_desc_location_permission">સેટિંગ્સમાં લોકેશન પરવાનગી ચાલુ કરો જેથી PinPlot સેટેલાઇટ નકશાને તમારા સ્થાન પર કેન્દ્રિત કરી શકે.</string>
+    <string name="action_open_settings">સેટિંગ્સ ખોલો</string>
 </resources>

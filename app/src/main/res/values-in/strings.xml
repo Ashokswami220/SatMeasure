@@ -450,4 +450,7 @@
     <string name="notif_pdf_refresh_body">Mulai bulan baru dengan mengukur lahan di peta satelit dan mengekspor laporan PDF A4.</string>
     <string name="notif_winback_title">Perlu cek luas tanah atau kebun?</string>
     <string name="notif_winback_body">Ukur batas lahan dalam hektar, are, atau m² di peta satelit dalam hitungan detik.</string>
+    <string name="sheet_title_location_permission">Izinkan Akses Lokasi</string>
+    <string name="sheet_desc_location_permission">Aktifkan izin Lokasi di Setelan agar PinPlot dapat memusatkan peta satelit pada posisi Anda.</string>
+    <string name="action_open_settings">Buka Setelan</string>
 </resources>

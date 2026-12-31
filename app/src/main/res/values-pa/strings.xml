@@ -449,4 +449,7 @@
     <string name="notif_pdf_refresh_body">ਨਵੇਂ ਮਹੀਨੇ ਵਿੱਚ ਸੈਟੇਲਾਈਟ ਨਕਸ਼ੇ ਤੇ ਕੋਈ ਵੀ ਪਲਾਟ ਮਾਪੋ ਅਤੇ ਸਾਫ਼ A4 PDF ਐਕਸਪੋਰਟ ਕਰੋ।</string>
     <string name="notif_winback_title">ਕਿਸੇ ਪਲਾਟ ਜਾਂ ਖੇਤ ਦਾ ਰਕਬਾ ਮਾਪਣਾ ਹੈ?</string>
     <string name="notif_winback_body">ਸੈਟੇਲਾਈਟ ਨਕਸ਼ੇ ਤੇ ਸਕਿੰਟਾਂ ਵਿੱਚ ਕਨਾਲ, ਮਰਲਾ, ਕਿੱਲਾ ਜਾਂ ਏਕੜ ਵਿੱਚ ਜ਼ਮੀਨ ਮਾਪੋ।</string>
+    <string name="sheet_title_location_permission">ਲੋਕੇਸ਼ਨ ਇਜਾਜ਼ਤ ਦਿਓ</string>
+    <string name="sheet_desc_location_permission">ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਲੋਕੇਸ਼ਨ ਇਜਾਜ਼ਤ ਚਾਲੂ ਕਰੋ ਤਾਂ ਜੋ PinPlot ਸੈਟੇਲਾਈਟ ਨਕਸ਼ੇ ਨੂੰ ਤੁਹਾਡੇ ਸਥਾਨ \'ਤੇ ਕੇਂਦਰਿਤ ਕਰ ਸਕੇ।</string>
+    <string name="action_open_settings">ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
 </resources>
