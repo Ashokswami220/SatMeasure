@@ -81,6 +81,7 @@ class PaywallViewModel @Inject constructor(
 
     init {
         billingRepository.refreshOfferings()
+        billingRepository.syncCustomerInfo()
         analyticsLogger.logPaywallOpened("in_app")
         viewModelScope.launch {
             settingsRepository.markPaywallVisited()

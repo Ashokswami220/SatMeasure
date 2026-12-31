@@ -237,23 +237,45 @@ fun PaywallScreen(
     val useDebugPreviewPrices = BuildConfig.DEBUG && (
         debugCurrencyOverride != DebugCurrencyOverride.AUTO || isIndia
     )
-    val baseMonthlyPrice = if (useDebugPreviewPrices) {
+    // Regular ("default" offering) prices used as the original crossed-out baseline when a
+    // discounted RevenueCat offering (e.g. auto_discount_monthly/yearly/lifetime) is loaded.
+    val regularMonthlyPrice = if (useDebugPreviewPrices) {
         if (isIndia) "₹39" else "$1.99"
     } else {
-        offerings.monthlyPackage?.product?.price?.formatted
+        offerings.regularMonthlyPrice
+            ?: offerings.monthlyPackage?.product?.price?.formatted
             ?: if (isIndia) "₹39" else "$1.99"
     }
-    val baseYearlyPrice = if (useDebugPreviewPrices) {
+    val regularYearlyPrice = if (useDebugPreviewPrices) {
         if (isIndia) "₹299" else "$14.99"
     } else {
-        offerings.yearlyPackage?.product?.price?.formatted
+        offerings.regularYearlyPrice
+            ?: offerings.yearlyPackage?.product?.price?.formatted
             ?: if (isIndia) "₹299" else "$14.99"
     }
-    val baseLifetimePrice = if (useDebugPreviewPrices) {
+    val regularLifetimePrice = if (useDebugPreviewPrices) {
         if (isIndia) "₹799" else "$29.99"
     } else {
-        offerings.lifetimePackage?.product?.price?.formatted
+        offerings.regularLifetimePrice
+            ?: offerings.lifetimePackage?.product?.price?.formatted
             ?: if (isIndia) "₹799" else "$29.99"
+    }
+
+    // Active offering prices (reflects live Play Store discounted price when a promo offering is loaded)
+    val activeMonthlyPrice = if (useDebugPreviewPrices) {
+        regularMonthlyPrice
+    } else {
+        offerings.monthlyPackage?.product?.price?.formatted ?: regularMonthlyPrice
+    }
+    val activeYearlyPrice = if (useDebugPreviewPrices) {
+        regularYearlyPrice
+    } else {
+        offerings.yearlyPackage?.product?.price?.formatted ?: regularYearlyPrice
+    }
+    val activeLifetimePrice = if (useDebugPreviewPrices) {
+        regularLifetimePrice
+    } else {
+        offerings.lifetimePackage?.product?.price?.formatted ?: regularLifetimePrice
     }
 
     // Live Promo Discount overlay: Priority 1 = Super Admin remote promo, Priority 2 = Local 25% auto-discount
@@ -266,19 +288,19 @@ fun PaywallScreen(
     val promoAppliesToMonthly = isPromoActive && (promoPlanTarget == "MONTHLY" || promoPlanTarget == "ALL")
     val promoAppliesToYearly = isPromoActive && (promoPlanTarget == "YEARLY" || promoPlanTarget == "ALL")
     val promoAppliesToLifetime = isPromoActive && (promoPlanTarget == "LIFETIME" || promoPlanTarget == "ALL")
-    val promoOverridePrice = when {
+    val promoFallbackOverridePrice = when {
         isRemotePromoActive -> if (isIndia) {
             remoteAnnouncement.discountedPriceInr.takeIf { it.isNotBlank() }
         } else {
             remoteAnnouncement.discountedPriceUsd.takeIf { it.isNotBlank() }
         }
         activeLocalPromo != null && useDebugPreviewPrices -> {
-            // Compute exact 25% discounted preview price for debug / fallback display;
-            // in Release builds with RevenueCat offering configured, offerings.*Package returns the live Play Store price.
+            // Exact discounted preview price for debug / Test Store builds;
+            // in Release builds, offerings.*Package returns the live Play Store discounted price directly.
             when (activeLocalPromo.plan) {
                 PaywallPlanOption.MONTHLY -> if (isIndia) "₹29" else "$1.49"
-                PaywallPlanOption.YEARLY -> if (isIndia) "₹224" else "$11.24"
-                PaywallPlanOption.LIFETIME -> if (isIndia) "₹599" else "$22.49"
+                PaywallPlanOption.YEARLY -> if (isIndia) "₹219" else "$10.99"
+                PaywallPlanOption.LIFETIME -> if (isIndia) "₹599" else "$21.99"
             }
         }
         else -> null
@@ -300,16 +322,30 @@ fun PaywallScreen(
         else -> ""
     }
 
-    val monthlyPrice = if (promoAppliesToMonthly && promoOverridePrice != null) promoOverridePrice else baseMonthlyPrice
-    val yearlyPrice = if (promoAppliesToYearly && promoOverridePrice != null) promoOverridePrice else baseYearlyPrice
-    val lifetimePrice = if (promoAppliesToLifetime && promoOverridePrice != null) promoOverridePrice else baseLifetimePrice
+    // Prefer the real discounted Play Store price from RevenueCat when it differs from the regular
+    // default offering; otherwise fall back to any explicit remote/debug preview override.
+    val monthlyPrice = when {
+        promoAppliesToMonthly && activeMonthlyPrice != regularMonthlyPrice -> activeMonthlyPrice
+        promoAppliesToMonthly && promoFallbackOverridePrice != null -> promoFallbackOverridePrice
+        else -> activeMonthlyPrice
+    }
+    val yearlyPrice = when {
+        promoAppliesToYearly && activeYearlyPrice != regularYearlyPrice -> activeYearlyPrice
+        promoAppliesToYearly && promoFallbackOverridePrice != null -> promoFallbackOverridePrice
+        else -> activeYearlyPrice
+    }
+    val lifetimePrice = when {
+        promoAppliesToLifetime && activeLifetimePrice != regularLifetimePrice -> activeLifetimePrice
+        promoAppliesToLifetime && promoFallbackOverridePrice != null -> promoFallbackOverridePrice
+        else -> activeLifetimePrice
+    }
 
-    val monthlyStrikePrice = if (promoAppliesToMonthly && monthlyPrice != baseMonthlyPrice) baseMonthlyPrice else null
-    val lifetimeStrikePrice = if (promoAppliesToLifetime && lifetimePrice != baseLifetimePrice) baseLifetimePrice else null
+    val monthlyStrikePrice = if (promoAppliesToMonthly && monthlyPrice != regularMonthlyPrice) regularMonthlyPrice else null
+    val lifetimeStrikePrice = if (promoAppliesToLifetime && lifetimePrice != regularLifetimePrice) regularLifetimePrice else null
 
     val isInrPricing = yearlyPrice.contains("₹")
-    val yearlyStrikePrice = if (promoAppliesToYearly && yearlyPrice != baseYearlyPrice) {
-        baseYearlyPrice
+    val yearlyStrikePrice = if (promoAppliesToYearly && yearlyPrice != regularYearlyPrice) {
+        regularYearlyPrice
     } else if (isInrPricing) {
         "₹468"
     } else {

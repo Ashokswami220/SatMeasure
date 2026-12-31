@@ -10,6 +10,7 @@ import com.pixxelight.satmeasure.domain.model.SubscriptionPlan
 import com.pixxelight.satmeasure.ui.paywall.PaywallPlanOption
 import com.revenuecat.purchases.CustomerInfo
 import com.revenuecat.purchases.LogLevel
+import com.revenuecat.purchases.Offering
 import com.revenuecat.purchases.Offerings
 import com.revenuecat.purchases.Package
 import com.revenuecat.purchases.PackageType
@@ -52,6 +53,9 @@ data class BillingOfferingsState(
     val yearlyPackage: Package? = null,
     val monthlyPackage: Package? = null,
     val lifetimePackage: Package? = null,
+    val regularYearlyPrice: String? = null,
+    val regularMonthlyPrice: String? = null,
+    val regularLifetimePrice: String? = null,
     val errorMessage: String? = null
 ) {
     val hasAnyPackage: Boolean
@@ -350,36 +354,48 @@ class BillingRepository @Inject constructor(
         }
     }
 
-    private fun mapOfferings(
-        offerings: Offerings,
-        preferredOfferingId: String? = null
-    ): BillingOfferingsState {
-        val preferred = preferredOfferingId
-            ?.takeIf { it.isNotBlank() }
-            ?.let { id -> offerings.all[id] }
-        val current = preferred ?: offerings.current ?: offerings.all.values.firstOrNull()
-        val packages = current?.availablePackages.orEmpty()
+    private fun extractPackages(offering: Offering?): Triple<Package?, Package?, Package?> {
+        val packages = offering?.availablePackages.orEmpty()
 
-        val yearly = current?.annual
+        val yearly = offering?.annual
             ?: packages.firstOrNull { it.packageType == PackageType.ANNUAL }
             ?: packages.firstOrNull {
                 val id = it.product.id.lowercase()
                 id.contains("year") || id.contains("annual")
             }
 
-        val monthly = current?.monthly
+        val monthly = offering?.monthly
             ?: packages.firstOrNull { it.packageType == PackageType.MONTHLY }
             ?: packages.firstOrNull { it.product.id.lowercase().contains("month") }
 
-        val lifetime = current?.lifetime
+        val lifetime = offering?.lifetime
             ?: packages.firstOrNull { it.packageType == PackageType.LIFETIME }
             ?: packages.firstOrNull { it.product.id.lowercase().contains("lifetime") }
+
+        return Triple(yearly, monthly, lifetime)
+    }
+
+    private fun mapOfferings(
+        offerings: Offerings,
+        preferredOfferingId: String? = null
+    ): BillingOfferingsState {
+        val regularOffering = offerings.current ?: offerings.all["default"]
+        val preferred = preferredOfferingId
+            ?.takeIf { it.isNotBlank() }
+            ?.let { id -> offerings.all[id] }
+        val activeOffering = preferred ?: regularOffering ?: offerings.all.values.firstOrNull()
+
+        val (yearly, monthly, lifetime) = extractPackages(activeOffering)
+        val (regYearly, regMonthly, regLifetime) = extractPackages(regularOffering)
 
         return BillingOfferingsState(
             isLoading = false,
             yearlyPackage = yearly,
             monthlyPackage = monthly,
             lifetimePackage = lifetime,
+            regularYearlyPrice = regYearly?.product?.price?.formatted,
+            regularMonthlyPrice = regMonthly?.product?.price?.formatted,
+            regularLifetimePrice = regLifetime?.product?.price?.formatted,
             errorMessage = null
         )
     }
