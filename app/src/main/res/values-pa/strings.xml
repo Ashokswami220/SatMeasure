@@ -452,4 +452,5 @@
     <string name="sheet_title_location_permission">ਲੋਕੇਸ਼ਨ ਇਜਾਜ਼ਤ ਦਿਓ</string>
     <string name="sheet_desc_location_permission">ਸੈਟਿੰਗਾਂ ਵਿੱਚ ਲੋਕੇਸ਼ਨ ਇਜਾਜ਼ਤ ਚਾਲੂ ਕਰੋ ਤਾਂ ਜੋ PinPlot ਸੈਟੇਲਾਈਟ ਨਕਸ਼ੇ ਨੂੰ ਤੁਹਾਡੇ ਸਥਾਨ \'ਤੇ ਕੇਂਦਰਿਤ ਕਰ ਸਕੇ।</string>
     <string name="action_open_settings">ਸੈਟਿੰਗਾਂ ਖੋਲ੍ਹੋ</string>
+    <string name="action_sign_in">ਸਾਈਨ ਇਨ ਕਰੋ</string>
 </resources>

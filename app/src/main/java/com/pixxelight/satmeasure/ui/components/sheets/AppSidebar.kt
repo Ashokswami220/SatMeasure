@@ -341,12 +341,16 @@ fun AppSidebar(
                     }
                 }
 
-                // Minimal Free Credits strip (Cloud slots & Monthly PDFs remaining + 1 small info button)
+                // Minimal Free Credits strip (Cloud slots & Monthly PDFs used + 1 small info button)
                 if (!isPremium) {
-                    val cloudLeft = (entitlementState.freeCloudSaveLimit - entitlementState.savedPlotsCount)
-                        .coerceAtLeast(0)
-                    val pdfLeft = (entitlementState.freeMonthlyPdfLimit - entitlementState.monthlyPdfCount)
-                        .coerceAtLeast(0)
+                    val cloudUsed = entitlementState.savedPlotsCount.coerceAtLeast(0)
+                    val cloudLimit = entitlementState.freeCloudSaveLimit
+                    val isCloudLimitReached = cloudUsed >= cloudLimit
+
+                    val pdfUsed = entitlementState.monthlyPdfCount.coerceAtLeast(0)
+                    val pdfLimit = entitlementState.freeMonthlyPdfLimit
+                    val isPdfLimitReached = pdfUsed >= pdfLimit
+
                     var showCreditsInfo by remember { mutableStateOf(false) }
 
                     Box(
@@ -384,16 +388,16 @@ fun AppSidebar(
                                     Icon(
                                         imageVector = Icons.Outlined.Cloud,
                                         contentDescription = null,
-                                        tint = if (cloudLeft == 0) MaterialTheme.colorScheme.error
+                                        tint = if (isCloudLimitReached) MaterialTheme.colorScheme.error
                                         else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "${stringResource(id = R.string.label_credit_cloud)} $cloudLeft/${entitlementState.freeCloudSaveLimit}",
+                                        text = "${stringResource(id = R.string.label_credit_cloud)} $cloudUsed/$cloudLimit",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (cloudLeft == 0) MaterialTheme.colorScheme.error
+                                        color = if (isCloudLimitReached) MaterialTheme.colorScheme.error
                                         else MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis
@@ -413,16 +417,16 @@ fun AppSidebar(
                                     Icon(
                                         imageVector = Icons.Outlined.PictureAsPdf,
                                         contentDescription = null,
-                                        tint = if (pdfLeft == 0) MaterialTheme.colorScheme.error
+                                        tint = if (isPdfLimitReached) MaterialTheme.colorScheme.error
                                         else MaterialTheme.colorScheme.primary,
                                         modifier = Modifier.size(14.dp)
                                     )
                                     Spacer(modifier = Modifier.width(4.dp))
                                     Text(
-                                        text = "${stringResource(id = R.string.label_credit_pdf)} $pdfLeft/${entitlementState.freeMonthlyPdfLimit}",
+                                        text = "${stringResource(id = R.string.label_credit_pdf)} $pdfUsed/$pdfLimit",
                                         style = MaterialTheme.typography.labelMedium,
                                         fontWeight = FontWeight.SemiBold,
-                                        color = if (pdfLeft == 0) MaterialTheme.colorScheme.error
+                                        color = if (isPdfLimitReached) MaterialTheme.colorScheme.error
                                         else MaterialTheme.colorScheme.onSurface,
                                         maxLines = 1,
                                         overflow = TextOverflow.Ellipsis

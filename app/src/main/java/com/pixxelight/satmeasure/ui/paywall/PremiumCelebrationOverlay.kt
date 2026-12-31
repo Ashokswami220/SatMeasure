@@ -1,5 +1,6 @@
 package com.pixxelight.satmeasure.ui.paywall
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.core.Animatable
 import androidx.compose.animation.core.FastOutSlowInEasing
@@ -13,11 +14,10 @@ import androidx.compose.animation.core.spring
 import androidx.compose.animation.core.tween
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
-import androidx.compose.foundation.BorderStroke
+import androidx.compose.animation.slideInVertically
+import androidx.compose.animation.slideOutVertically
 import androidx.compose.foundation.Canvas
 import androidx.compose.foundation.background
-import androidx.compose.foundation.clickable
-import androidx.compose.foundation.interaction.MutableInteractionSource
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
 import androidx.compose.foundation.layout.Column
@@ -26,20 +26,19 @@ import androidx.compose.foundation.layout.Spacer
 import androidx.compose.foundation.layout.fillMaxSize
 import androidx.compose.foundation.layout.fillMaxWidth
 import androidx.compose.foundation.layout.height
+import androidx.compose.foundation.layout.navigationBarsPadding
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.widthIn
 import androidx.compose.foundation.shape.CircleShape
-import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.rounded.CheckCircle
 import androidx.compose.material.icons.rounded.WorkspacePremium
-import androidx.compose.material3.Button
-import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
-import androidx.compose.material3.Surface
 import androidx.compose.material3.Text
+import androidx.compose.material3.TextButton
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
 import androidx.compose.runtime.getValue
@@ -56,6 +55,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.drawscope.Stroke
 import androidx.compose.ui.graphics.drawscope.rotate
+import androidx.compose.ui.graphics.lerp
+import androidx.compose.ui.graphics.luminance
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.text.font.FontWeight
@@ -82,9 +83,8 @@ private data class ConfettiParticle(
 )
 
 /**
- * Full-screen celebratory animation shown when a user completes a Premium subscription or
- * Lifetime purchase, replacing the plain toast with a smooth confetti burst, glowing badge,
- * and unlocked perks summary.
+ * Full-screen celebratory experience shown when a user completes a Premium subscription or
+ * Lifetime purchase. Slides smoothly downward off screen on close.
  */
 @Composable
 fun PremiumCelebrationOverlay(
@@ -93,29 +93,52 @@ fun PremiumCelebrationOverlay(
 ) {
     val context = LocalContext.current
 
+    BackHandler(enabled = visible) {
+        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+        onDismiss()
+    }
+
     AnimatedVisibility(
         visible = visible,
-        enter = fadeIn(animationSpec = tween(240)),
-        exit = fadeOut(animationSpec = tween(220))
+        enter = fadeIn(animationSpec = tween(240)) +
+            slideInVertically(
+                animationSpec = tween(320, easing = FastOutSlowInEasing),
+                initialOffsetY = { it / 8 }
+            ),
+        exit = slideOutVertically(
+            animationSpec = tween(380, easing = FastOutSlowInEasing),
+            targetOffsetY = { it }
+        ) + fadeOut(animationSpec = tween(280))
     ) {
         val badgeScale = remember { Animatable(0.25f) }
-        val cardScale = remember { Animatable(0.88f) }
         val contentAlpha = remember { Animatable(0f) }
         val burstProgress = remember { Animatable(0f) }
         val ringProgress = remember { Animatable(0f) }
 
         val infiniteTransition = rememberInfiniteTransition(label = "premiumGlow")
         val haloPulse by infiniteTransition.animateFloat(
-            initialValue = 0.94f,
-            targetValue = 1.08f,
+            initialValue = 0.92f,
+            targetValue = 1.10f,
             animationSpec = infiniteRepeatable(
-                animation = tween(1400, easing = FastOutSlowInEasing),
+                animation = tween(1450, easing = FastOutSlowInEasing),
                 repeatMode = RepeatMode.Reverse
             ),
             label = "haloPulse"
         )
 
+        val baseBg = MaterialTheme.colorScheme.background
         val primaryColor = MaterialTheme.colorScheme.primary
+        val isDark = baseBg.luminance() < 0.5f
+
+        val fullScreenGradient = Brush.verticalGradient(
+            colorStops = arrayOf(
+                0.00f to lerp(baseBg, Color(0xFFF59E0B), if (isDark) 0.22f else 0.14f),
+                0.30f to lerp(baseBg, primaryColor, if (isDark) 0.18f else 0.10f),
+                0.68f to baseBg,
+                1.00f to baseBg
+            )
+        )
+
         val particles = remember(primaryColor) {
             val palette = listOf(
                 Color(0xFFF59E0B), // Gold
@@ -124,21 +147,21 @@ fun PremiumCelebrationOverlay(
                 Color(0xFF38BDF8), // Sky
                 Color(0xFFA855F7), // Violet
                 primaryColor,
-                Color(0xFFFFFFFF)
+                Color(0xFFFB7185)  // Rose
             )
-            val rng = Random(2026)
-            List(56) { index ->
-                val spreadAngle = ((index.toFloat() / 56f) * 2f * PI.toFloat()) +
+            val rng = Random(2027)
+            List(64) { index ->
+                val spreadAngle = ((index.toFloat() / 64f) * 2f * PI.toFloat()) +
                     (rng.nextFloat() - 0.5f) * 0.22f
                 ConfettiParticle(
                     angleRad = spreadAngle,
-                    speed = 0.42f + rng.nextFloat() * 0.85f,
-                    sizeDp = 5f + rng.nextFloat() * 6f,
+                    speed = 0.42f + rng.nextFloat() * 0.88f,
+                    sizeDp = 5.5f + rng.nextFloat() * 6f,
                     color = palette[index % palette.size],
                     isCircle = index % 3 == 0,
-                    spinSpeed = (rng.nextFloat() - 0.5f) * 540f,
+                    spinSpeed = (rng.nextFloat() - 0.5f) * 560f,
                     initialRotation = rng.nextFloat() * 360f,
-                    gravityFactor = 0.45f + rng.nextFloat() * 0.55f
+                    gravityFactor = 0.48f + rng.nextFloat() * 0.55f
                 )
             }
         }
@@ -146,15 +169,6 @@ fun PremiumCelebrationOverlay(
         LaunchedEffect(visible) {
             if (!visible) return@LaunchedEffect
             HapticHelper.trigger(context, HapticHelper.Type.HEAVY)
-            launch {
-                cardScale.animateTo(
-                    targetValue = 1f,
-                    animationSpec = spring(
-                        dampingRatio = Spring.DampingRatioMediumBouncy,
-                        stiffness = Spring.StiffnessMediumLow
-                    )
-                )
-            }
             launch {
                 badgeScale.animateTo(
                     targetValue = 1f,
@@ -167,20 +181,20 @@ fun PremiumCelebrationOverlay(
             launch {
                 ringProgress.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 1050, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 1100, easing = FastOutSlowInEasing)
                 )
             }
             launch {
                 burstProgress.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 2200, easing = LinearEasing)
+                    animationSpec = tween(durationMillis = 2400, easing = LinearEasing)
                 )
             }
             launch {
-                delay(140L)
+                delay(160L)
                 contentAlpha.animateTo(
                     targetValue = 1f,
-                    animationSpec = tween(durationMillis = 360, easing = FastOutSlowInEasing)
+                    animationSpec = tween(durationMillis = 380, easing = FastOutSlowInEasing)
                 )
             }
         }
@@ -188,47 +202,34 @@ fun PremiumCelebrationOverlay(
         Box(
             modifier = Modifier
                 .fillMaxSize()
-                .background(Color.Black.copy(alpha = 0.62f))
-                .clickable(
-                    interactionSource = remember { MutableInteractionSource() },
-                    indication = null,
-                    onClick = {
-                        if (contentAlpha.value > 0.8f) {
-                            HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                            onDismiss()
-                        }
-                    }
-                ),
-            contentAlignment = Alignment.Center
+                .background(fullScreenGradient)
         ) {
-            // Full-screen celebratory confetti & ripple canvas
+            // Full-screen celebratory confetti & expanding glow rings
             Canvas(modifier = Modifier.fillMaxSize()) {
-                val origin = Offset(size.width / 2f, size.height * 0.42f)
-                val maxTravel = minOf(size.width, size.height) * 0.56f
+                val origin = Offset(size.width / 2f, size.height * 0.30f)
+                val maxTravel = minOf(size.width, size.height) * 0.65f
 
-                // Expanding glow rings
                 val ringT = ringProgress.value
                 if (ringT in 0.01f..0.99f) {
-                    val alpha1 = (1f - ringT).coerceIn(0f, 1f) * 0.55f
+                    val alpha1 = (1f - ringT).coerceIn(0f, 1f) * 0.52f
                     drawCircle(
                         color = Color(0xFFFBBF24).copy(alpha = alpha1),
-                        radius = 48.dp.toPx() + (maxTravel * 0.62f * ringT),
+                        radius = 52.dp.toPx() + (maxTravel * 0.65f * ringT),
                         center = origin,
                         style = Stroke(width = (3.5f * (1f - ringT * 0.7f)).dp.toPx())
                     )
                     val delayedT = ((ringT - 0.18f) / 0.82f).coerceIn(0f, 1f)
                     if (delayedT > 0f) {
-                        val alpha2 = (1f - delayedT) * 0.42f
+                        val alpha2 = (1f - delayedT) * 0.40f
                         drawCircle(
                             color = primaryColor.copy(alpha = alpha2),
-                            radius = 38.dp.toPx() + (maxTravel * 0.50f * delayedT),
+                            radius = 40.dp.toPx() + (maxTravel * 0.52f * delayedT),
                             center = origin,
                             style = Stroke(width = (2.5f * (1f - delayedT * 0.6f)).dp.toPx())
                         )
                     }
                 }
 
-                // Confetti particles
                 val t = burstProgress.value
                 if (t in 0.001f..0.999f) {
                     val easedOut = 1f - (1f - t) * (1f - t) * (1f - t)
@@ -239,7 +240,7 @@ fun PremiumCelebrationOverlay(
                     }
                     particles.forEach { p ->
                         val distance = maxTravel * p.speed * easedOut
-                        val gravityDrop = (t * t) * 230.dp.toPx() * p.gravityFactor
+                        val gravityDrop = (t * t) * 280.dp.toPx() * p.gravityFactor
                         val x = origin.x + cos(p.angleRad) * distance
                         val y = origin.y + sin(p.angleRad) * distance + gravityDrop
                         val pxSize = p.sizeDp.dp.toPx()
@@ -268,154 +269,135 @@ fun PremiumCelebrationOverlay(
                 }
             }
 
-            // Centered Celebration Card
-            Surface(
-                shape = RoundedCornerShape(28.dp),
-                color = MaterialTheme.colorScheme.surfaceContainerHigh,
-                border = BorderStroke(
-                    1.dp,
-                    MaterialTheme.colorScheme.primary.copy(alpha = 0.28f)
-                ),
-                shadowElevation = 16.dp,
+            // Full-screen foreground content (no card outline — clean editorial layout)
+            Column(
                 modifier = Modifier
-                    .padding(horizontal = 28.dp)
-                    .widthIn(max = 360.dp)
-                    .fillMaxWidth()
-                    .scale(cardScale.value)
-                    .clickable(
-                        interactionSource = remember { MutableInteractionSource() },
-                        indication = null,
-                        onClick = {}
-                    )
+                    .fillMaxSize()
+                    .statusBarsPadding()
+                    .navigationBarsPadding()
+                    .padding(horizontal = 32.dp, vertical = 24.dp),
+                horizontalAlignment = Alignment.CenterHorizontally
             ) {
-                Column(
-                    modifier = Modifier
-                        .fillMaxWidth()
-                        .padding(horizontal = 24.dp, vertical = 28.dp),
-                    horizontalAlignment = Alignment.CenterHorizontally
+                Spacer(modifier = Modifier.weight(0.85f))
+
+                // Glowing Premium Emblem
+                Box(
+                    contentAlignment = Alignment.Center,
+                    modifier = Modifier.size(128.dp)
                 ) {
-                    // Glowing Premium Emblem
                     Box(
-                        contentAlignment = Alignment.Center,
-                        modifier = Modifier.size(104.dp)
-                    ) {
-                        Box(
-                            modifier = Modifier
-                                .size(96.dp)
-                                .scale(haloPulse)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.radialGradient(
-                                        colors = listOf(
-                                            Color(0xFFF59E0B).copy(alpha = 0.34f),
-                                            primaryColor.copy(alpha = 0.14f),
-                                            Color.Transparent
-                                        )
+                        modifier = Modifier
+                            .size(118.dp)
+                            .scale(haloPulse)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.radialGradient(
+                                    colors = listOf(
+                                        Color(0xFFF59E0B).copy(alpha = 0.36f),
+                                        primaryColor.copy(alpha = 0.14f),
+                                        Color.Transparent
                                     )
                                 )
-                        )
-                        Box(
-                            modifier = Modifier
-                                .size(76.dp)
-                                .scale(badgeScale.value)
-                                .clip(CircleShape)
-                                .background(
-                                    Brush.linearGradient(
-                                        colors = listOf(
-                                            Color(0xFFF59E0B),
-                                            Color(0xFFD97706)
-                                        )
-                                    )
-                                ),
-                            contentAlignment = Alignment.Center
-                        ) {
-                            Icon(
-                                imageVector = Icons.Rounded.WorkspacePremium,
-                                contentDescription = null,
-                                tint = Color.White,
-                                modifier = Modifier.size(40.dp)
                             )
-                        }
+                    )
+                    Box(
+                        modifier = Modifier
+                            .size(88.dp)
+                            .scale(badgeScale.value)
+                            .clip(CircleShape)
+                            .background(
+                                Brush.linearGradient(
+                                    colors = listOf(
+                                        Color(0xFFF59E0B),
+                                        Color(0xFFD97706)
+                                    )
+                                )
+                            ),
+                        contentAlignment = Alignment.Center
+                    ) {
+                        Icon(
+                            imageVector = Icons.Rounded.WorkspacePremium,
+                            contentDescription = null,
+                            tint = Color.White,
+                            modifier = Modifier.size(46.dp)
+                        )
                     }
+                }
 
-                    Spacer(modifier = Modifier.height(14.dp))
+                Spacer(modifier = Modifier.height(22.dp))
 
+                Column(
+                    modifier = Modifier
+                        .widthIn(max = 360.dp)
+                        .fillMaxWidth()
+                        .alpha(contentAlpha.value),
+                    horizontalAlignment = Alignment.CenterHorizontally
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.msg_pro_unlocked),
+                        style = MaterialTheme.typography.headlineMedium,
+                        fontWeight = FontWeight.ExtraBold,
+                        color = MaterialTheme.colorScheme.onBackground,
+                        textAlign = TextAlign.Center
+                    )
+
+                    Spacer(modifier = Modifier.height(30.dp))
+
+                    // Plain vertical feature list (no card boxes or outlines)
+                    val perks = listOf(
+                        stringResource(id = R.string.premium_point_ad_free),
+                        stringResource(id = R.string.premium_point_cloud),
+                        stringResource(id = R.string.premium_point_pdf),
+                        stringResource(id = R.string.premium_point_no_watermark),
+                        stringResource(id = R.string.premium_point_branding)
+                    )
                     Column(
+                        verticalArrangement = Arrangement.spacedBy(16.dp),
                         modifier = Modifier
                             .fillMaxWidth()
-                            .alpha(contentAlpha.value),
-                        horizontalAlignment = Alignment.CenterHorizontally
+                            .padding(horizontal = 8.dp)
                     ) {
-                        Text(
-                            text = stringResource(id = R.string.msg_pro_unlocked),
-                            style = MaterialTheme.typography.headlineSmall,
-                            fontWeight = FontWeight.ExtraBold,
-                            color = MaterialTheme.colorScheme.onSurface,
-                            textAlign = TextAlign.Center
-                        )
-
-                        Spacer(modifier = Modifier.height(18.dp))
-
-                        val perks = listOf(
-                            stringResource(id = R.string.premium_point_ad_free),
-                            stringResource(id = R.string.premium_point_cloud),
-                            stringResource(id = R.string.premium_point_no_watermark)
-                        )
-                        Column(
-                            verticalArrangement = Arrangement.spacedBy(10.dp),
-                            modifier = Modifier.fillMaxWidth()
-                        ) {
-                            perks.forEach { perk ->
-                                Row(
-                                    verticalAlignment = Alignment.CenterVertically,
-                                    horizontalArrangement = Arrangement.spacedBy(10.dp),
-                                    modifier = Modifier
-                                        .fillMaxWidth()
-                                        .clip(RoundedCornerShape(12.dp))
-                                        .background(
-                                            MaterialTheme.colorScheme.surfaceContainerLow
-                                        )
-                                        .padding(horizontal = 14.dp, vertical = 10.dp)
-                                ) {
-                                    Icon(
-                                        imageVector = Icons.Rounded.CheckCircle,
-                                        contentDescription = null,
-                                        tint = Color(0xFF10B981),
-                                        modifier = Modifier.size(18.dp)
-                                    )
-                                    Text(
-                                        text = perk,
-                                        style = MaterialTheme.typography.bodyMedium,
-                                        fontWeight = FontWeight.Medium,
-                                        color = MaterialTheme.colorScheme.onSurface
-                                    )
-                                }
+                        perks.forEach { perk ->
+                            Row(
+                                verticalAlignment = Alignment.CenterVertically,
+                                horizontalArrangement = Arrangement.spacedBy(14.dp),
+                                modifier = Modifier.fillMaxWidth()
+                            ) {
+                                Icon(
+                                    imageVector = Icons.Rounded.CheckCircle,
+                                    contentDescription = null,
+                                    tint = Color(0xFF10B981),
+                                    modifier = Modifier.size(22.dp)
+                                )
+                                Text(
+                                    text = perk,
+                                    style = MaterialTheme.typography.bodyLarge,
+                                    fontWeight = FontWeight.Medium,
+                                    color = MaterialTheme.colorScheme.onBackground
+                                )
                             }
                         }
-
-                        Spacer(modifier = Modifier.height(22.dp))
-
-                        Button(
-                            onClick = {
-                                HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
-                                onDismiss()
-                            },
-                            shape = RoundedCornerShape(14.dp),
-                            colors = ButtonDefaults.buttonColors(
-                                containerColor = MaterialTheme.colorScheme.primary,
-                                contentColor = MaterialTheme.colorScheme.onPrimary
-                            ),
-                            modifier = Modifier
-                                .fillMaxWidth()
-                                .height(50.dp)
-                        ) {
-                            Text(
-                                text = stringResource(id = R.string.action_done),
-                                style = MaterialTheme.typography.titleSmall,
-                                fontWeight = FontWeight.Bold
-                            )
-                        }
                     }
+                }
+
+                Spacer(modifier = Modifier.weight(1.15f))
+
+                // Bottom text-only Close button
+                TextButton(
+                    onClick = {
+                        HapticHelper.trigger(context, HapticHelper.Type.LIGHT)
+                        onDismiss()
+                    },
+                    modifier = Modifier
+                        .alpha(contentAlpha.value)
+                        .padding(bottom = 8.dp)
+                ) {
+                    Text(
+                        text = stringResource(id = R.string.cd_close),
+                        style = MaterialTheme.typography.titleMedium,
+                        fontWeight = FontWeight.SemiBold,
+                        color = MaterialTheme.colorScheme.onSurfaceVariant
+                    )
                 }
             }
         }

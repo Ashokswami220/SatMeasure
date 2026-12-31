@@ -453,4 +453,5 @@
     <string name="sheet_title_location_permission">இருப்பிட அனுமதி வழங்கவும்</string>
     <string name="sheet_desc_location_permission">செயற்கைக்கோள் வரைபடத்தை உங்கள் இருப்பிடத்தில் மையப்படுத்த அமைப்புகளில் இருப்பிட அனுமதியை இயக்கவும்.</string>
     <string name="action_open_settings">அமைப்புகளைத் திற</string>
+    <string name="action_sign_in">உள்நுழைக</string>
 </resources>

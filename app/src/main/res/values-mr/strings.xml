@@ -452,4 +452,5 @@
     <string name="sheet_title_location_permission">लोकेशन परवानगी द्या</string>
     <string name="sheet_desc_location_permission">सेटिंग्जमध्ये लोकेशन परवानगी सुरू करा जेणेकरून PinPlot सॅटेलाइट नकाशा तुमच्या स्थानावर केंद्रित करू शकेल.</string>
     <string name="action_open_settings">सेटिंग्ज उघडा</string>
+    <string name="action_sign_in">साइन इन करा</string>
 </resources>

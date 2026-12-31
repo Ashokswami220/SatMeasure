@@ -453,4 +453,5 @@
     <string name="sheet_title_location_permission">లొకేషన్ అనుమతి ఇవ్వండి</string>
     <string name="sheet_desc_location_permission">శాటిలైట్ మ్యాప్‌ను మీ స్థానంలో కేంద్రీకరించడానికి సెట్టింగ్స్‌లో లొకేషన్ అనుమతిని ఆన్ చేయండి.</string>
     <string name="action_open_settings">సెట్టింగ్స్ తెరవండి</string>
+    <string name="action_sign_in">సైన్ ఇన్ చేయండి</string>
 </resources>

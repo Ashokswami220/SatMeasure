@@ -453,4 +453,5 @@
     <string name="sheet_title_location_permission">Permitir acceso a la ubicación</string>
     <string name="sheet_desc_location_permission">Activa el permiso de ubicación en Ajustes para que PinPlot centre el mapa satelital en tu posición.</string>
     <string name="action_open_settings">Abrir Ajustes</string>
+    <string name="action_sign_in">Iniciar sesión</string>
 </resources>

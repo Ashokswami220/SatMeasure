@@ -453,4 +453,5 @@
     <string name="sheet_title_location_permission">Permitir acesso à localização</string>
     <string name="sheet_desc_location_permission">Ative a permissão de localização nas Configurações para o PinPlot centralizar o mapa de satélite na sua posição.</string>
     <string name="action_open_settings">Abrir Configurações</string>
+    <string name="action_sign_in">Entrar</string>
 </resources>
