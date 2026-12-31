@@ -181,6 +181,7 @@ fun PaywallScreen(
     val entitlement by viewModel.entitlementState.collectAsState()
     val billingEntitlement by viewModel.billingEntitlementState.collectAsState()
     val offerings by viewModel.offeringsState.collectAsState()
+    val remoteDiscounts by viewModel.remoteDiscountsState.collectAsState()
     val remoteAnnouncement by viewModel.remoteAnnouncementState.collectAsState()
     val debugPlanOverride by viewModel.debugPlanOverrideState.collectAsState()
     val debugCurrencyOverride by viewModel.debugCurrencyOverrideState.collectAsState()
@@ -202,23 +203,21 @@ fun PaywallScreen(
         }
     }
 
-    // Load discounted RevenueCat Offering automatically when either Super Admin promo or
-    // Local 25% Auto-Discount specifies an offeringId
-    val isRemotePromoActive = remoteAnnouncement.active && remoteAnnouncement.discountEnabled
-    val activeLocalPromo = if (!isRemotePromoActive) localAutoDiscount else null
-    LaunchedEffect(
-        isRemotePromoActive,
-        remoteAnnouncement.offeringId,
-        activeLocalPromo?.offeringId
-    ) {
-        val targetOffering = when {
-            isRemotePromoActive && remoteAnnouncement.offeringId.isNotBlank() ->
-                remoteAnnouncement.offeringId
-            activeLocalPromo != null && activeLocalPromo.offeringId.isNotBlank() ->
-                activeLocalPromo.offeringId
-            else -> null
-        }
-        viewModel.refreshOfferings(targetOffering)
+    // Resolve strict per-plan discounts: Priority 1 = Super Admin `appConfig/discounts`,
+    // Priority 2 = Local 25% auto-discount (only its single target plan).
+    val resolvedDiscounts = remember(remoteDiscounts, localAutoDiscount, remoteAnnouncement) {
+        PaywallDiscountResolver.resolve(
+            remoteDiscounts = remoteDiscounts,
+            localAutoDiscount = localAutoDiscount,
+            remoteAnnouncement = remoteAnnouncement
+        )
+    }
+
+    LaunchedEffect(resolvedDiscounts.flags, resolvedDiscounts.preferredOfferingId) {
+        viewModel.refreshOfferings(
+            discountFlags = resolvedDiscounts.flags,
+            preferredOfferingId = resolvedDiscounts.preferredOfferingId
+        )
     }
 
     var pendingActionAfterSignIn by remember { mutableStateOf<PendingBillingAction?>(null) }
@@ -239,7 +238,7 @@ fun PaywallScreen(
         debugCurrencyOverride != DebugCurrencyOverride.AUTO || isIndia
     )
     // Regular ("default" offering) prices used as the original crossed-out baseline when a
-    // discounted RevenueCat offering (e.g. auto_discount_monthly/yearly/lifetime) is loaded.
+    // plan has a 25% OFF discount active.
     val regularMonthlyPrice = if (useDebugPreviewPrices) {
         if (isIndia) "₹39" else "$1.99"
     } else {
@@ -262,7 +261,7 @@ fun PaywallScreen(
             ?: if (isIndia) "₹799" else "$29.99"
     }
 
-    // Active offering prices (reflects live Play Store discounted price when a promo offering is loaded)
+    // Active per-plan Play Store prices (reflects live Play Store discounted SKU ONLY for enabled plans)
     val activeMonthlyPrice = if (useDebugPreviewPrices) {
         regularMonthlyPrice
     } else {
@@ -279,65 +278,35 @@ fun PaywallScreen(
         offerings.lifetimePackage?.product?.price?.formatted ?: regularLifetimePrice
     }
 
-    // Live Promo Discount overlay: Priority 1 = Super Admin remote promo, Priority 2 = Local 25% auto-discount
-    val isPromoActive = isRemotePromoActive || activeLocalPromo != null
-    val promoPlanTarget = when {
-        isRemotePromoActive -> remoteAnnouncement.discountPlan.uppercase(Locale.US)
-        activeLocalPromo != null -> activeLocalPromo.plan.name
-        else -> ""
-    }
-    val promoAppliesToMonthly = isPromoActive && (promoPlanTarget == "MONTHLY" || promoPlanTarget == "ALL")
-    val promoAppliesToYearly = isPromoActive && (promoPlanTarget == "YEARLY" || promoPlanTarget == "ALL")
-    val promoAppliesToLifetime = isPromoActive && (promoPlanTarget == "LIFETIME" || promoPlanTarget == "ALL")
-    val promoFallbackOverridePrice = when {
-        isRemotePromoActive -> if (isIndia) {
-            remoteAnnouncement.discountedPriceInr.takeIf { it.isNotBlank() }
-        } else {
-            remoteAnnouncement.discountedPriceUsd.takeIf { it.isNotBlank() }
-        }
-        activeLocalPromo != null && useDebugPreviewPrices -> {
-            // Exact discounted preview price for debug / Test Store builds;
-            // in Release builds, offerings.*Package returns the live Play Store discounted price directly.
-            when (activeLocalPromo.plan) {
-                PaywallPlanOption.MONTHLY -> if (isIndia) "₹29" else "$1.49"
-                PaywallPlanOption.YEARLY -> if (isIndia) "₹219" else "$10.99"
-                PaywallPlanOption.LIFETIME -> if (isIndia) "₹599" else "$21.99"
-            }
-        }
-        else -> null
-    }
-    val promoBadgeText = when {
-        isRemotePromoActive -> remoteAnnouncement.promoBadge.takeIf { it.isNotBlank() }
-            ?: if (remoteAnnouncement.discountPercent > 0) "${remoteAnnouncement.discountPercent}% OFF" else null
-        activeLocalPromo != null -> "${activeLocalPromo.discountPercent}% OFF"
-        else -> null
-    }
-    val promoBannerTitle = when {
-        isRemotePromoActive -> remoteAnnouncement.title.ifBlank { "Special Premium Offer" }
-        activeLocalPromo != null -> activeLocalPromo.title
-        else -> ""
-    }
-    val promoBannerSubtitle = when {
-        isRemotePromoActive -> remoteAnnouncement.subtitle
-        activeLocalPromo != null -> activeLocalPromo.subtitle
-        else -> ""
-    }
+    val isPromoActive = resolvedDiscounts.isAnyActive
+    val promoAppliesToMonthly = resolvedDiscounts.flags.monthly
+    val promoAppliesToYearly = resolvedDiscounts.flags.yearly
+    val promoAppliesToLifetime = resolvedDiscounts.flags.lifetime
+    val promoBadgeText = resolvedDiscounts.badgeText
+    val promoBannerTitle = resolvedDiscounts.bannerTitle
+    val promoBannerSubtitle = resolvedDiscounts.bannerSubtitle
 
-    // Prefer the real discounted Play Store price from RevenueCat when it differs from the regular
-    // default offering; otherwise fall back to any explicit remote/debug preview override.
+    // Debug preview fallback prices (Release uses live Google Play Billing formatted prices directly)
+    val debugDiscountMonthly = if (isIndia) "₹29" else "$1.49"
+    val debugDiscountYearly = if (isIndia) "₹219" else "$10.99"
+    val debugDiscountLifetime = if (isIndia) "₹599" else "$21.99"
+
     val monthlyPrice = when {
-        promoAppliesToMonthly && activeMonthlyPrice != regularMonthlyPrice -> activeMonthlyPrice
-        promoAppliesToMonthly && promoFallbackOverridePrice != null -> promoFallbackOverridePrice
+        !promoAppliesToMonthly -> regularMonthlyPrice
+        useDebugPreviewPrices -> debugDiscountMonthly
+        activeMonthlyPrice != regularMonthlyPrice -> activeMonthlyPrice
         else -> activeMonthlyPrice
     }
     val yearlyPrice = when {
-        promoAppliesToYearly && activeYearlyPrice != regularYearlyPrice -> activeYearlyPrice
-        promoAppliesToYearly && promoFallbackOverridePrice != null -> promoFallbackOverridePrice
+        !promoAppliesToYearly -> regularYearlyPrice
+        useDebugPreviewPrices -> debugDiscountYearly
+        activeYearlyPrice != regularYearlyPrice -> activeYearlyPrice
         else -> activeYearlyPrice
     }
     val lifetimePrice = when {
-        promoAppliesToLifetime && activeLifetimePrice != regularLifetimePrice -> activeLifetimePrice
-        promoAppliesToLifetime && promoFallbackOverridePrice != null -> promoFallbackOverridePrice
+        !promoAppliesToLifetime -> regularLifetimePrice
+        useDebugPreviewPrices -> debugDiscountLifetime
+        activeLifetimePrice != regularLifetimePrice -> activeLifetimePrice
         else -> activeLifetimePrice
     }
 
@@ -1025,8 +994,8 @@ fun PaywallScreen(
                                     price = yearlyPrice,
                                     period = stringResource(id = R.string.period_short_year),
                                     strikePrice = yearlyStrikePrice,
-                                    perMonthLabel = yearlyPerMonth,
-                                    saveBadge = stringResource(id = R.string.plan_save_percent, yearlySavePercent),
+                                    perMonthLabel = if (promoAppliesToYearly && promoBadgeText != null) null else yearlyPerMonth,
+                                    saveBadge = yearlyEffectiveBadge,
                                     isPopular = true,
                                     selected = uiState.selectedPlan == PaywallPlanOption.YEARLY,
                                     isDark = isDark,
@@ -1041,9 +1010,9 @@ fun PaywallScreen(
                                     title = stringResource(id = R.string.plan_pro_lifetime),
                                     price = lifetimePrice,
                                     period = stringResource(id = R.string.period_short_once),
-                                    strikePrice = null,
+                                    strikePrice = lifetimeStrikePrice,
                                     perMonthLabel = null,
-                                    saveBadge = null,
+                                    saveBadge = if (promoAppliesToLifetime) promoBadgeText else null,
                                     isPopular = false,
                                     selected = uiState.selectedPlan == PaywallPlanOption.LIFETIME,
                                     isDark = isDark,

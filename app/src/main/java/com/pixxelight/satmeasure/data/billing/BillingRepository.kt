@@ -48,6 +48,21 @@ data class BillingEntitlementState(
     val managementUrl: String? = null
 )
 
+data class PlanDiscountFlags(
+    val monthly: Boolean = false,
+    val yearly: Boolean = false,
+    val lifetime: Boolean = false
+) {
+    val anyActive: Boolean
+        get() = monthly || yearly || lifetime
+
+    fun isDiscounted(plan: PaywallPlanOption): Boolean = when (plan) {
+        PaywallPlanOption.MONTHLY -> monthly
+        PaywallPlanOption.YEARLY -> yearly
+        PaywallPlanOption.LIFETIME -> lifetime
+    }
+}
+
 data class BillingOfferingsState(
     val isLoading: Boolean = false,
     val yearlyPackage: Package? = null,
@@ -212,9 +227,16 @@ class BillingRepository @Inject constructor(
     }
 
     @Volatile
+    private var activeDiscountFlags: PlanDiscountFlags = PlanDiscountFlags()
+
+    @Volatile
     private var activePreferredOfferingId: String? = null
 
-    fun refreshOfferings(preferredOfferingId: String? = activePreferredOfferingId) {
+    fun refreshOfferings(
+        discountFlags: PlanDiscountFlags = activeDiscountFlags,
+        preferredOfferingId: String? = activePreferredOfferingId
+    ) {
+        activeDiscountFlags = discountFlags
         activePreferredOfferingId = preferredOfferingId?.trim()?.takeIf { it.isNotEmpty() }
         if (!isConfigured.get()) initialize()
         if (!isConfigured.get()) return
@@ -230,7 +252,11 @@ class BillingRepository @Inject constructor(
                     )
                 },
                 onSuccess = { offerings ->
-                    _offerings.value = mapOfferings(offerings, activePreferredOfferingId)
+                    _offerings.value = mapOfferings(
+                        offerings = offerings,
+                        discountFlags = activeDiscountFlags,
+                        preferredOfferingId = activePreferredOfferingId
+                    )
                 }
             )
         } catch (e: Exception) {
@@ -245,12 +271,14 @@ class BillingRepository @Inject constructor(
     suspend fun purchase(
         activity: Activity,
         planOption: PaywallPlanOption,
+        discountFlags: PlanDiscountFlags = activeDiscountFlags,
         preferredOfferingId: String? = activePreferredOfferingId
     ): BillingActionResult {
         val targetOffering = preferredOfferingId?.trim()?.takeIf { it.isNotEmpty() }
-        if (targetOffering != activePreferredOfferingId) {
-            activePreferredOfferingId = targetOffering
-        }
+        val configChanged =
+            discountFlags != activeDiscountFlags || targetOffering != activePreferredOfferingId
+        activeDiscountFlags = discountFlags
+        activePreferredOfferingId = targetOffering
         if (!isConfigured.get()) initialize()
         if (!isConfigured.get()) {
             return BillingActionResult.Error("Billing is not configured yet.")
@@ -259,12 +287,16 @@ class BillingRepository @Inject constructor(
         // Ensure RevenueCat has the current Google account attached before starting checkout
         ensureUserSynced()
 
-        // Ensure offerings are loaded
-        var pkg = findPackage(planOption)
+        // Ensure offerings are loaded & reflect the latest per-plan discount flags
+        var pkg = if (configChanged) null else findPackage(planOption)
         if (pkg == null) {
             val loaded = fetchOfferingsSync()
             if (loaded != null) {
-                _offerings.value = mapOfferings(loaded, activePreferredOfferingId)
+                _offerings.value = mapOfferings(
+                    offerings = loaded,
+                    discountFlags = activeDiscountFlags,
+                    preferredOfferingId = activePreferredOfferingId
+                )
                 pkg = findPackage(planOption)
             }
         }
@@ -375,24 +407,55 @@ class BillingRepository @Inject constructor(
         return Triple(yearly, monthly, lifetime)
     }
 
+    /**
+     * Resolves each plan's Play Store package independently so ANY combination of discounted
+     * plans (Monthly, Yearly, Lifetime — 0, 1, 2, or all 3) uses the exact matching RevenueCat
+     * offering (`auto_discount_monthly`, `auto_discount_yearly`, `auto_discount_lifetime`) while
+     * non-discounted plans always stay on the regular `default` offering.
+     */
     private fun mapOfferings(
         offerings: Offerings,
+        discountFlags: PlanDiscountFlags = PlanDiscountFlags(),
         preferredOfferingId: String? = null
     ): BillingOfferingsState {
-        val regularOffering = offerings.current ?: offerings.all["default"]
-        val preferred = preferredOfferingId
+        val regularOffering = offerings.current
+            ?: offerings.all["default"]
+            ?: offerings.all.values.firstOrNull()
+        val (regYearly, regMonthly, regLifetime) = extractPackages(regularOffering)
+
+        val preferredOffering = preferredOfferingId
             ?.takeIf { it.isNotBlank() }
             ?.let { id -> offerings.all[id] }
-        val activeOffering = preferred ?: regularOffering ?: offerings.all.values.firstOrNull()
 
-        val (yearly, monthly, lifetime) = extractPackages(activeOffering)
-        val (regYearly, regMonthly, regLifetime) = extractPackages(regularOffering)
+        val monthlyPkg = if (discountFlags.monthly) {
+            extractPackages(offerings.all["auto_discount_monthly"]).second
+                ?: extractPackages(preferredOffering).second
+                ?: regMonthly
+        } else {
+            regMonthly
+        }
+
+        val yearlyPkg = if (discountFlags.yearly) {
+            extractPackages(offerings.all["auto_discount_yearly"]).first
+                ?: extractPackages(preferredOffering).first
+                ?: regYearly
+        } else {
+            regYearly
+        }
+
+        val lifetimePkg = if (discountFlags.lifetime) {
+            extractPackages(offerings.all["auto_discount_lifetime"]).third
+                ?: extractPackages(preferredOffering).third
+                ?: regLifetime
+        } else {
+            regLifetime
+        }
 
         return BillingOfferingsState(
             isLoading = false,
-            yearlyPackage = yearly,
-            monthlyPackage = monthly,
-            lifetimePackage = lifetime,
+            yearlyPackage = yearlyPkg,
+            monthlyPackage = monthlyPkg,
+            lifetimePackage = lifetimePkg,
             regularYearlyPrice = regYearly?.product?.price?.formatted,
             regularMonthlyPrice = regMonthly?.product?.price?.formatted,
             regularLifetimePrice = regLifetime?.product?.price?.formatted,

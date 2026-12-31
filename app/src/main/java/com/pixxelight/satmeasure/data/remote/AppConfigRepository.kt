@@ -36,6 +36,16 @@ data class AppLegalConfig(
     }
 }
 
+data class RemoteDiscountsConfig(
+    val monthly: Boolean = false,
+    val yearly: Boolean = false,
+    val lifetime: Boolean = false,
+    val discountPercent: Int = 25
+) {
+    val anyActive: Boolean
+        get() = monthly || yearly || lifetime
+}
+
 data class RemoteAnnouncementConfig(
     val active: Boolean = false,
     val bannerId: String = "",
@@ -100,6 +110,38 @@ class AppConfigRepository @Inject constructor(
             promoBadge = promoBadge,
             offeringId = offeringId
         )
+    }
+
+    private fun parseDiscounts(snapshot: DocumentSnapshot): RemoteDiscountsConfig {
+        if (!snapshot.exists()) return RemoteDiscountsConfig()
+        val monthly = snapshot.getBoolean("monthly") == true
+        val yearly = snapshot.getBoolean("yearly") == true
+        val lifetime = snapshot.getBoolean("lifetime") == true
+        val pct = ((snapshot.get("discountPercent") as? Number)?.toInt() ?: 25).coerceIn(1, 95)
+        return RemoteDiscountsConfig(
+            monthly = monthly,
+            yearly = yearly,
+            lifetime = lifetime,
+            discountPercent = pct
+        )
+    }
+
+    fun observeDiscountsConfig(): Flow<RemoteDiscountsConfig> = callbackFlow {
+        trySend(RemoteDiscountsConfig())
+        val registration = firestore
+            .collection("appConfig")
+            .document("discounts")
+            .addSnapshotListener { snapshot, error ->
+                if (error != null) {
+                    Log.w("AppConfigRepository", "Discounts snapshot error: ${error.message}")
+                    return@addSnapshotListener
+                }
+                if (snapshot == null) return@addSnapshotListener
+                runCatching { parseDiscounts(snapshot) }
+                    .onSuccess { trySend(it) }
+                    .onFailure { Log.w("AppConfigRepository", "Discounts parse error: ${it.message}") }
+            }
+        awaitClose { registration.remove() }
     }
 
     fun observeAnnouncementConfig(): Flow<RemoteAnnouncementConfig> = callbackFlow {
