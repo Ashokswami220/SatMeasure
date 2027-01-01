@@ -132,8 +132,16 @@ class EntitlementManager @Inject constructor(
             plan = effectivePlan.name.lowercase()
         )
 
+        val isEntitlementLoaded = when {
+            effectiveOverride != DebugPlanOverride.NONE -> true
+            user == null -> true
+            isPro -> true
+            else -> profile != null && billing.hasLoaded
+        }
+
         EntitlementState(
             isSignedIn = user != null,
+            isEntitlementLoaded = isEntitlementLoaded,
             isPro = isPro,
             plan = effectivePlan,
             proExpiresAtMillis = effectiveExpiry,

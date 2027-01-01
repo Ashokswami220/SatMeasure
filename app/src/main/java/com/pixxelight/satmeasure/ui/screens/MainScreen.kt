@@ -599,24 +599,47 @@ fun MainScreen(
                     onDispose { lifecycleOwner.lifecycle.removeObserver(observer) }
                 }
 
+                // Immediately clear any Free-only upgrade/discount upper banner the instant user is Pro
+                LaunchedEffect(entitlementState.isPro) {
+                    if (entitlementState.isPro) {
+                        activeFirstRunStep = null
+                        GlobalToastManager.dismissFreeOnlyTopBanner()
+                    }
+                }
+
                 // Priority 1: Live Super Admin Remote Announcement (`appConfig/announcement`)
                 val currentLocaleKey = configuration.locales.toLanguageTags()
                 LaunchedEffect(
                     remoteAnnouncement,
                     dismissedBannerId,
                     entitlementState.isPro,
+                    entitlementState.isEntitlementLoaded,
                     currentLocaleKey,
                     showHomeGuide
                 ) {
                     if (showHomeGuide) return@LaunchedEffect
                     val loadedDismissedId = dismissedBannerId ?: return@LaunchedEffect
                     val audience = TopBannerAudience.fromKey(remoteAnnouncement.audience)
-                    val matchesAudience = when (audience) {
-                        TopBannerAudience.ALL -> true
-                        TopBannerAudience.FREE_ONLY -> !entitlementState.isPro
-                        TopBannerAudience.PRO_ONLY -> entitlementState.isPro
-                    }
                     val actionType = TopBannerActionType.fromKey(remoteAnnouncement.actionType)
+                    val isPremiumUpgradeOrDiscount =
+                        actionType == TopBannerActionType.PREMIUM_MONTHLY ||
+                            actionType == TopBannerActionType.PREMIUM_YEARLY ||
+                            actionType == TopBannerActionType.PREMIUM_LIFETIME ||
+                            remoteAnnouncement.discountEnabled ||
+                            audience == TopBannerAudience.FREE_ONLY
+
+                    // Never flash a Free-only / Premium-upgrade banner on cold start before Pro status resolves
+                    if (isPremiumUpgradeOrDiscount && !entitlementState.isEntitlementLoaded) {
+                        return@LaunchedEffect
+                    }
+
+                    val matchesAudience = when {
+                        entitlementState.isPro && isPremiumUpgradeOrDiscount -> false
+                        audience == TopBannerAudience.ALL -> true
+                        audience == TopBannerAudience.FREE_ONLY -> !entitlementState.isPro
+                        audience == TopBannerAudience.PRO_ONLY -> entitlementState.isPro
+                        else -> false
+                    }
                     val localizedPair = if (remoteAnnouncement.useLocalizedPresetText) {
                         TopBannerCatalog.resolveLocalizedText(context, actionType)
                     } else {
@@ -640,6 +663,7 @@ fun MainScreen(
                             title = displayTitle,
                             subtitle = displaySubtitle,
                             icon = icon,
+                            isFreeOnlyPromo = isPremiumUpgradeOrDiscount,
                             onClick = {
                                 mapViewModel.dismissRemoteBanner(bannerId)
                                 activeRemoteBannerId = null
@@ -658,11 +682,14 @@ fun MainScreen(
                     autoBannerSignals,
                     remoteAnnouncement.active,
                     entitlementState.isPro,
+                    entitlementState.isEntitlementLoaded,
                     currentLocaleKey,
                     showHomeGuide,
                     currentRoute
                 ) {
-                    if (currentRoute != SatMesRoutes.MAP) return@LaunchedEffect
+                    if (currentRoute != SatMesRoutes.MAP || !entitlementState.isEntitlementLoaded) {
+                        return@LaunchedEffect
+                    }
                     val signals = autoBannerSignals ?: return@LaunchedEffect
 
                     when (
@@ -684,7 +711,8 @@ fun MainScreen(
                                 return@LaunchedEffect
                             }
                             delay(1000.milliseconds)
-                            if (remoteAnnouncement.active ||
+                            if (entitlementState.isPro ||
+                                remoteAnnouncement.active ||
                                 activeRemoteBannerId != null ||
                                 GlobalToastManager.topBannerState.value.isVisible ||
                                 currentRoute != SatMesRoutes.MAP
@@ -704,6 +732,7 @@ fun MainScreen(
                                 title = localized.first,
                                 subtitle = localized.second,
                                 icon = preset.iconKey.toImageVector(),
+                                isFreeOnlyPromo = true,
                                 onClick = {
                                     val nextStep = decision.step + 1
                                     activeFirstRunStep = null
@@ -728,11 +757,15 @@ fun MainScreen(
                     autoBannerSignals,
                     remoteAnnouncement.active,
                     entitlementState.isPro,
+                    entitlementState.isEntitlementLoaded,
                     currentLocaleKey,
                     showHomeGuide,
                     currentRoute
                 ) {
-                    if (currentRoute != SatMesRoutes.MAP || hasEvaluatedDailyBannerThisSession) {
+                    if (currentRoute != SatMesRoutes.MAP ||
+                        hasEvaluatedDailyBannerThisSession ||
+                        !entitlementState.isEntitlementLoaded
+                    ) {
                         return@LaunchedEffect
                     }
                     val signals = autoBannerSignals ?: return@LaunchedEffect
@@ -760,10 +793,10 @@ fun MainScreen(
                         return@LaunchedEffect
                     }
 
-                    hasEvaluatedDailyBannerThisSession = true
-
                     when (decision) {
                         is AutoBannerDecision.DailyAutoDiscount -> {
+                            if (entitlementState.isPro) return@LaunchedEffect
+                            hasEvaluatedDailyBannerThisSession = true
                             val offer = TopBannerCatalog.resolveAutoDiscountOffer(
                                 context = context,
                                 plan = decision.plan,
@@ -774,6 +807,7 @@ fun MainScreen(
                                 title = offer.title,
                                 subtitle = offer.subtitle,
                                 icon = TopBannerIconKey.OFFER.toImageVector(),
+                                isFreeOnlyPromo = true,
                                 onClick = {
                                     PendingDeepOpenBus.setLocalAutoDiscount(offer)
                                     PendingDeepOpenBus.requestPaywallPlan(offer.plan)
@@ -783,6 +817,8 @@ fun MainScreen(
                         }
 
                         is AutoBannerDecision.DailyFreeUpgrade -> {
+                            if (entitlementState.isPro) return@LaunchedEffect
+                            hasEvaluatedDailyBannerThisSession = true
                             val preset = TopBannerCatalog.presetFor(decision.actionType)
                                 ?: return@LaunchedEffect
                             val localized = TopBannerCatalog.resolveLocalizedText(
@@ -794,11 +830,13 @@ fun MainScreen(
                                 title = localized.first,
                                 subtitle = localized.second,
                                 icon = preset.iconKey.toImageVector(),
+                                isFreeOnlyPromo = true,
                                 onClick = { executeTopBannerAction(decision.actionType) }
                             )
                         }
 
                         is AutoBannerDecision.DailyProFeature -> {
+                            hasEvaluatedDailyBannerThisSession = true
                             val preset = TopBannerCatalog.presetFor(decision.actionType)
                                 ?: return@LaunchedEffect
                             val localized = TopBannerCatalog.resolveLocalizedText(
@@ -810,6 +848,7 @@ fun MainScreen(
                                 title = localized.first,
                                 subtitle = localized.second,
                                 icon = preset.iconKey.toImageVector(),
+                                isFreeOnlyPromo = false,
                                 onClick = { executeTopBannerAction(decision.actionType) }
                             )
                         }

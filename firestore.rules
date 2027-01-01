@@ -82,7 +82,8 @@ service cloud.firestore {
     match /sharedPlots/{shareToken} {
       allow get: if true;
       allow list: if false;
-      allow create, update: if isOwner(request.resource.data.ownerKey);
+      allow create: if isOwner(request.resource.data.ownerKey);
+      allow update: if isOwner(resource.data.ownerKey) && isOwner(request.resource.data.ownerKey);
       allow delete: if isOwner(resource.data.ownerKey);
     }
 

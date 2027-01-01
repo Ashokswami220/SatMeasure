@@ -60,6 +60,7 @@ object GlobalToastManager {
         subtitle: String? = null,
         icon: ImageVector = Icons.Default.Notifications,
         durationMillis: Long? = null,
+        isFreeOnlyPromo: Boolean = false,
         onClick: () -> Unit = {}
     ) {
         if (title.isBlank()) return
@@ -68,6 +69,7 @@ object GlobalToastManager {
             title = title,
             subtitle = subtitle,
             icon = icon,
+            isFreeOnlyPromo = isFreeOnlyPromo,
             onClick = onClick
         )
         topBannerJob?.cancel()
@@ -76,6 +78,13 @@ object GlobalToastManager {
                 delay(durationMillis.milliseconds)
                 dismissTopBanner()
             }
+        }
+    }
+
+    fun dismissFreeOnlyTopBanner() {
+        val current = _topBannerState.value
+        if (current.isVisible && current.isFreeOnlyPromo) {
+            dismissTopBanner()
         }
     }
 
@@ -98,5 +107,6 @@ data class TopBannerState(
     val title: String = "",
     val subtitle: String? = null,
     val icon: ImageVector = Icons.Default.Notifications,
+    val isFreeOnlyPromo: Boolean = false,
     val onClick: () -> Unit = {}
 )

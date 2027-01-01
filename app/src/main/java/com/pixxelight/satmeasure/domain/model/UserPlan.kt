@@ -42,6 +42,7 @@ sealed class QuotaDecision {
 
 data class EntitlementState(
     val isSignedIn: Boolean = false,
+    val isEntitlementLoaded: Boolean = false,
     val isPro: Boolean = false,
     val plan: SubscriptionPlan = SubscriptionPlan.FREE,
     val proExpiresAtMillis: Long? = null,

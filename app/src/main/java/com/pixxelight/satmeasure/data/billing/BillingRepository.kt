@@ -45,7 +45,8 @@ data class BillingEntitlementState(
     val expiresAtMillis: Long? = null,
     val activeProductId: String? = null,
     val willRenew: Boolean = false,
-    val managementUrl: String? = null
+    val managementUrl: String? = null,
+    val hasLoaded: Boolean = false
 )
 
 data class PlanDiscountFlags(
@@ -181,6 +182,7 @@ class BillingRepository @Inject constructor(
                 appUserID = userKey,
                 onError = { error ->
                     Log.w(TAG, "RevenueCat logIn failed: ${error.message}")
+                    _billingEntitlement.value = _billingEntitlement.value.copy(hasLoaded = true)
                     if (cont.isActive) cont.resume(false)
                 },
                 onSuccess = { customerInfo, _ ->
@@ -218,11 +220,15 @@ class BillingRepository @Inject constructor(
         if (!isConfigured.get()) return
         try {
             Purchases.sharedInstance.getCustomerInfoWith(
-                onError = { err -> Log.w(TAG, "getCustomerInfo error: ${err.message}") },
+                onError = { err ->
+                    Log.w(TAG, "getCustomerInfo error: ${err.message}")
+                    _billingEntitlement.value = _billingEntitlement.value.copy(hasLoaded = true)
+                },
                 onSuccess = { info -> updateEntitlementFromCustomerInfo(info) }
             )
         } catch (e: Exception) {
             Log.w(TAG, "getCustomerInfo exception: ${e.message}")
+            _billingEntitlement.value = _billingEntitlement.value.copy(hasLoaded = true)
         }
     }
 
@@ -487,7 +493,8 @@ class BillingRepository @Inject constructor(
             expiresAtMillis = expiresAtMillis,
             activeProductId = productId,
             willRenew = willRenew,
-            managementUrl = managementUrl
+            managementUrl = managementUrl,
+            hasLoaded = true
         )
         return isActive
     }
