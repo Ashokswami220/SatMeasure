@@ -94,7 +94,7 @@ fun GoogleSignInGateDialog(
             Column(
                 modifier = Modifier
                     .fillMaxWidth()
-                    .padding(horizontal = 22.dp, vertical = 22.dp)
+                    .padding(horizontal = 24.dp, vertical = 28.dp)
             ) {
                 // Google G logo on the left, sized to match the heading text
                 Row(
@@ -105,7 +105,7 @@ fun GoogleSignInGateDialog(
                     Image(
                         painter = painterResource(id = R.drawable.ic_google_g),
                         contentDescription = null,
-                        modifier = Modifier.size(22.dp)
+                        modifier = Modifier.size(24.dp)
                     )
                     Text(
                         text = stringResource(id = R.string.dialog_title_sign_in_required),
@@ -117,7 +117,7 @@ fun GoogleSignInGateDialog(
                     )
                 }
 
-                Spacer(modifier = Modifier.height(22.dp))
+                Spacer(modifier = Modifier.height(30.dp))
 
                 // Horizontal buttons: Cancel (30%) + Sign in (70%, text only)
                 Row(
@@ -142,7 +142,7 @@ fun GoogleSignInGateDialog(
                         contentPadding = PaddingValues(horizontal = 6.dp),
                         modifier = Modifier
                             .weight(0.30f)
-                            .height(48.dp)
+                            .height(52.dp)
                     ) {
                         Text(
                             text = stringResource(id = R.string.action_cancel),
@@ -167,7 +167,7 @@ fun GoogleSignInGateDialog(
                         contentPadding = PaddingValues(horizontal = 12.dp),
                         modifier = Modifier
                             .weight(0.70f)
-                            .height(48.dp)
+                            .height(52.dp)
                     ) {
                         if (isLoading) {
                             CircularProgressIndicator(
