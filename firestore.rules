@@ -50,20 +50,20 @@ service cloud.firestore {
     }
 
     function allowedUserClientKeys() {
-      return ['uid', 'usage', 'businessProfile', 'email', 'displayName', 'photoUrl', 'updatedAt'];
+      return ['uid', 'usage', 'businessProfile', 'email', 'displayName', 'photoUrl', 'fcmToken', 'updatedAt'];
     }
 
     match /users/{userKey} {
       allow read: if isOwner(userKey) || isSuperAdmin();
 
-      // Clients may initialize profile identity, usage, or businessProfile — never plan or proExpiresAt.
+      // Clients may initialize profile identity, usage, or businessProfile — never plan, proExpiresAt, or referral fields.
       allow create: if isOwner(userKey)
         && request.resource.data.keys().hasOnly(allowedUserClientKeys())
         && (!('usage' in request.resource.data)
             || (isValidUsageMap(request.resource.data.usage)
                 && request.resource.data.usage.pdfCount <= 1));
 
-      // Clients may never modify plan or proExpiresAt (server / webhook only).
+      // Clients may never modify plan, proExpiresAt, or server-managed referral fields.
       allow update: if isOwner(userKey)
         && request.resource.data.diff(resource.data).affectedKeys().hasOnly(allowedUserClientKeys())
         && (!request.resource.data.diff(resource.data).affectedKeys().hasAny(['usage'])
@@ -74,6 +74,18 @@ service cloud.firestore {
 
       match /plots/{plotId} {
         allow read, create, update, delete: if isOwner(userKey);
+      }
+
+      // Pixxel Coins wallet summary (server Cloud Functions write only)
+      match /wallet/{docId} {
+        allow read: if isOwner(userKey) || isSuperAdmin();
+        allow write: if false;
+      }
+
+      // Append-only Pixxel Coins transaction ledger (server Cloud Functions write only)
+      match /coinLedger/{entryId} {
+        allow read: if isOwner(userKey) || isSuperAdmin();
+        allow write: if false;
       }
     }
 
@@ -87,11 +99,45 @@ service cloud.firestore {
       allow delete: if isOwner(resource.data.ownerKey);
     }
 
-    // Public remote app & legal links (Privacy Policy, Terms, Support email),
+    // Public remote app, referral, announcement, discount & legal config,
     // readable by everyone and editable exclusively by Super Admin from Web Admin.
     match /appConfig/{docId} {
       allow read: if true;
       allow write: if isSuperAdmin();
+    }
+
+    // Referral code registry (server Cloud Functions write only)
+    match /referralCodes/{code} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // Hashed device uniqueness registry for anti-fraud (server write, Super Admin read only)
+    match /referralDevices/{deviceHash} {
+      allow read: if isSuperAdmin();
+      allow write: if false;
+    }
+
+    // Per-invitee referral records with step timestamps (server write only)
+    match /referrals/{referralId} {
+      allow read: if isSuperAdmin()
+        || (isSignedIn() && (
+            isOwner(resource.data.referrerKey) ||
+            isOwner(resource.data.inviteeKey) ||
+            resource.data.referrerUid == request.auth.uid ||
+            resource.data.inviteeUid == request.auth.uid
+        ));
+      allow write: if false;
+    }
+
+    // Manual UPI/bank withdrawal requests (server write only; owner & Super Admin read)
+    match /payoutRequests/{requestId} {
+      allow read: if isSuperAdmin()
+        || (isSignedIn() && (
+            isOwner(resource.data.userKey) ||
+            resource.data.uid == request.auth.uid
+        ));
+      allow write: if false;
     }
 
     match /deletionRequests/{requestId} {

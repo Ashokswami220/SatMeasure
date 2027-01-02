@@ -30,6 +30,7 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.filled.ExitToApp
 import androidx.compose.material.icons.automirrored.filled.List
 import androidx.compose.material.icons.automirrored.rounded.KeyboardArrowRight
+import androidx.compose.material.icons.filled.CardGiftcard
 import androidx.compose.material.icons.filled.Info
 import androidx.compose.material.icons.filled.Person
 import androidx.compose.material.icons.filled.PlayArrow
@@ -572,6 +573,22 @@ fun AppSidebar(
                     icon = { Icon(Icons.Default.WorkspacePremium, contentDescription = null) },
                     selected = currentRoute == SatMesRoutes.PAYWALL,
                     onClick = { onMenuSelect(SatMesRoutes.PAYWALL) },
+                    colors = itemColors,
+                    modifier = itemPadding
+                )
+
+                NavigationDrawerItem(
+                    label = {
+                        Text(
+                            stringResource(id = R.string.menu_invite_and_earn),
+                            modifier = Modifier.padding(
+                                start = dimensionResource(id = R.dimen.text_sm)
+                            )
+                        )
+                    },
+                    icon = { Icon(Icons.Default.CardGiftcard, contentDescription = null) },
+                    selected = currentRoute == SatMesRoutes.REFERRAL,
+                    onClick = { onMenuSelect(SatMesRoutes.REFERRAL) },
                     colors = itemColors,
                     modifier = itemPadding
                 )

@@ -128,8 +128,9 @@ dependencies {
     implementation(libs.play.services.ads)
     implementation(libs.user.messaging.platform)
 
-    // RevenueCat + Google Play Billing
+    // RevenueCat + Google Play Billing + Play Install Referrer
     implementation(libs.revenuecat.purchases)
+    implementation(libs.install.referrer)
 
     implementation("com.google.android.gms:play-services-location:21.3.0")
     implementation("org.jetbrains.kotlinx:kotlinx-coroutines-android:1.10.1")

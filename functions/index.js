@@ -9,6 +9,8 @@ admin.initializeApp();
 // Deployed in Delhi (asia-south2) to match Firestore location for lowest India latency.
 setGlobalOptions({ region: "asia-south2" });
 
+const referralFunctions = require("./referral");
+
 const SUPER_ADMIN_EMAILS = new Set(["swamiashok2228@gmail.com"]);
 const SEVEN_DAYS_MS = 7 * 24 * 60 * 60 * 1000;
 
@@ -68,6 +70,7 @@ async function executeDeletion(uid, userKey, type) {
       await db.recursiveDelete(db.collection("users").doc(key).collection("plots"));
     }
   } else if (type === "ACCOUNT") {
+    await referralFunctions.cleanupReferralDataOnAccountDeletion(db, userKey, uid);
     for (const key of keysToDelete) {
       await db.recursiveDelete(db.collection("users").doc(key));
     }
@@ -399,6 +402,7 @@ const VALID_PUSH_ACTIONS = new Set([
   "OPEN_HOME",
   "OPEN_PAYWALL",
   "OPEN_SAVED",
+  "OPEN_REFERRAL",
   "OPEN_URL",
 ]);
 
@@ -484,3 +488,17 @@ exports.adminSendPushNotification = onCall(async (request) => {
 
   return { success: true, messageId, topic };
 });
+
+// Pixxel Coins & Referral Program Cloud Functions
+exports.getOrCreateReferralProfile = referralFunctions.getOrCreateReferralProfile;
+exports.claimReferral = referralFunctions.claimReferral;
+exports.onPlotCreatedForReferral = referralFunctions.onPlotCreatedForReferral;
+exports.confirmPendingReferrals = referralFunctions.confirmPendingReferrals;
+exports.redeemCoinsForPro = referralFunctions.redeemCoinsForPro;
+exports.requestCoinWithdrawal = referralFunctions.requestCoinWithdrawal;
+exports.adminReviewPayoutRequest = referralFunctions.adminReviewPayoutRequest;
+exports.adminAdjustUserCoins = referralFunctions.adminAdjustUserCoins;
+exports.adminRevokeReferral = referralFunctions.adminRevokeReferral;
+exports.adminConfirmDueReferrals = referralFunctions.adminConfirmDueReferrals;
+exports.adminGetReferralOverview = referralFunctions.adminGetReferralOverview;
+exports.adminLookupReferralUser = referralFunctions.adminLookupReferralUser;

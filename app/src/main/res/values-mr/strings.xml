@@ -453,4 +453,44 @@
     <string name="sheet_desc_location_permission">सेटिंग्जमध्ये लोकेशन परवानगी सुरू करा जेणेकरून PinPlot सॅटेलाइट नकाशा तुमच्या स्थानावर केंद्रित करू शकेल.</string>
     <string name="action_open_settings">सेटिंग्ज उघडा</string>
     <string name="action_sign_in">साइन इन करा</string>
+
+    <!-- Pixxel Coins & Referrals -->
+    <string name="menu_invite_and_earn">आमंत्रित करा आणि कमवा</string>
+    <string name="title_invite_and_earn">आमंत्रित करा आणि कमवा</string>
+    <string name="referral_hero_title">मित्रांना आमंत्रित करा, Pixxel Coins कमवा</string>
+    <string name="referral_reward_summary">You get %1$d coins (%2$s) · Your friend gets %3$d coins (%4$s) · %5$d coins = ₹1</string>
+    <string name="referral_wallet_balance">उपलब्ध शिल्लक</string>
+    <string name="referral_sign_in_prompt">Sign in with Google to get your invite link, earn Pixxel Coins, and unlock PinPlot Pro or rewards.</string>
+    <string name="referral_how_it_works">हे कसे कार्य करते</string>
+    <string name="referral_step_1">Share your personal invite link or code with a friend.</string>
+    <string name="referral_step_2">Your friend installs PinPlot, signs in with Google, and saves their first plot.</string>
+    <string name="referral_step_3">You both get %1$d Pixxel Coins (%2$s) after a %3$dh verification hold.</string>
+    <string name="referral_your_code">तुमचा रेफरल कोड</string>
+    <string name="referral_copy_code">कॉपी</string>
+    <string name="referral_copy_link">लिंक कॉपी करा</string>
+    <string name="referral_share_link">लिंक शेअर करा</string>
+    <string name="referral_share_text">Measure any land plot on satellite maps with PinPlot! Install using my link and save your first plot to get %1$d Pixxel Coins: %2$s (Code: %3$s)</string>
+    <string name="referral_own_save_plot">Save your first plot to unlock %1$d Pixxel Coins.</string>
+    <string name="referral_own_pending_hold">%1$d Pixxel Coins pending verification hold (unlocks %2$s).</string>
+    <string name="referral_own_credited">%1$d Pixxel Coins welcome bonus credited to your wallet!</string>
+    <string name="referral_have_code_title">रेफरल कोड आहे का?</string>
+    <string name="referral_apply">लागू करा</string>
+    <string name="referral_redeem_pro_title">कॉइन्सने PinPlot Pro मिळवा</string>
+    <string name="referral_redeem_pro_subtitle">Available worldwide — fixed coin prices, no currency conversion.</string>
+    <string name="referral_redeem_btn">रिडीम</string>
+    <string name="referral_withdraw_title">रोख काढा (फक्त भारत)</string>
+    <string name="referral_withdraw_subtitle">Min %1$d coins (₹%2$d) via UPI or Bank · Paid %3$s.</string>
+    <string name="referral_cashout_india_only">Cash-out is available in India only. Use your Pixxel Coins for PinPlot Pro!</string>
+    <string name="referral_cashout_coming_soon">Cash withdrawals are currently paused. Redeem your Pixxel Coins for PinPlot Pro anytime!</string>
+    <string name="referral_withdraw_pending_exists">Withdrawal request already in progress</string>
+    <string name="referral_withdraw_need_more">Earn %1$d more coins to withdraw</string>
+    <string name="referral_withdraw_open_form">Withdraw to UPI or Bank</string>
+    <string name="referral_withdraw_submit">Request Withdrawal</string>
+    <string name="referral_tab_referrals">Referrals</string>
+    <string name="referral_tab_ledger">Coin History</string>
+    <string name="referral_empty_referrals">No referrals yet. Share your link to start earning Pixxel Coins!</string>
+    <string name="referral_empty_ledger">No coin transactions yet.</string>
+    <string name="referral_view_rules">View Pixxel Coins &amp; Referral Rules</string>
+    <string name="referral_rules_title">Referral Program Rules</string>
+    <string name="referral_rules_body">• Inviter gets %1$d coins and new user gets %2$d coins after sign-in, 1 saved plot, and a %3$d-hour hold.\n• One welcome reward per physical device (extra Google accounts on the same device do not qualify).\n• Self-referrals are not eligible.\n• Monthly cap: up to %4$d confirmed referrals per user.\n• Cash withdrawal (India only) requires account age of at least %5$d days and minimum %6$d coins (₹%7$d).\n• Pixxel Coins do not expire, have no cash value outside the withdrawal flow, and may be revoked for fraud or abuse.</string>
 </resources>

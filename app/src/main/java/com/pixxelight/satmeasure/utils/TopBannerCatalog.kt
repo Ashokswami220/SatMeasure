@@ -77,6 +77,7 @@ enum class TopBannerActionType {
     THEME_MODE,
     LANGUAGE,
     PDF_BRANDING,
+    REFERRAL_INVITE,
     CUSTOM;
 
     companion object {

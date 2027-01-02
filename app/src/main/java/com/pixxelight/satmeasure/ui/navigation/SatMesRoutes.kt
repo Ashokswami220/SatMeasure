@@ -9,6 +9,7 @@ object SatMesRoutes {
     const val SEARCH = "search"
     const val HOW_TO = "how_to"
     const val PAYWALL = "paywall"
+    const val REFERRAL = "referral"
     const val DEBUG_TOOLS = "debug_tools"
     const val BUSINESS_BRANDING = "business_branding"
 }

@@ -576,6 +576,9 @@ fun MainScreen(
                                 onNavigate(SatMesRoutes.PAYWALL)
                             }
                         }
+                        TopBannerActionType.REFERRAL_INVITE -> {
+                            onNavigate(SatMesRoutes.REFERRAL)
+                        }
                         TopBannerActionType.CUSTOM -> {
                             val trimmed = externalUrl.trim()
                             if (trimmed.startsWith("http://") || trimmed.startsWith("https://")) {

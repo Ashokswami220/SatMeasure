@@ -31,6 +31,7 @@ import com.pixxelight.satmeasure.ui.map.MapAction
 import com.pixxelight.satmeasure.ui.map.MapViewModel
 import com.pixxelight.satmeasure.ui.map.SearchedPlace
 import com.pixxelight.satmeasure.ui.paywall.PaywallScreen
+import com.pixxelight.satmeasure.ui.referral.ReferralScreen
 import com.pixxelight.satmeasure.ui.saved.SavedScreen
 import com.pixxelight.satmeasure.ui.screens.AboutUsScreen
 import com.pixxelight.satmeasure.ui.screens.HowToCoordinatesScreen
@@ -232,6 +233,14 @@ fun SatMesNavApp(
                 PaywallScreen(
                     onBackClick = { navController.popBackStack() },
                     onOpenBusinessBranding = { navController.navigate(SatMesRoutes.BUSINESS_BRANDING) },
+                    authViewModel = authViewModel
+                )
+            }
+
+            // 4b. INVITE & EARN (PIXXEL COINS REFERRALS)
+            composable(route = SatMesRoutes.REFERRAL) {
+                ReferralScreen(
+                    onBackClick = { navController.popBackStack() },
                     authViewModel = authViewModel
                 )
             }

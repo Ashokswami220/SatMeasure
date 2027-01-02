@@ -32,6 +32,7 @@ object PinPlotNotificationHelper {
     const val ACTION_OPEN_HOME = "OPEN_HOME"
     const val ACTION_OPEN_PAYWALL = "OPEN_PAYWALL"
     const val ACTION_OPEN_SAVED = "OPEN_SAVED"
+    const val ACTION_OPEN_REFERRAL = "OPEN_REFERRAL"
     const val ACTION_OPEN_URL = "OPEN_URL"
 
     const val NOTIF_ID_EXPIRY_7D = 2001

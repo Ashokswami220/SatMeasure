@@ -58,6 +58,8 @@ import com.pixxelight.satmeasure.data.auth.AuthRepository
 import com.pixxelight.satmeasure.data.billing.BillingRepository
 import com.pixxelight.satmeasure.data.notifications.NotificationScheduler
 import com.pixxelight.satmeasure.data.notifications.PinPlotNotificationHelper
+import com.pixxelight.satmeasure.data.referral.InstallReferrerCapture
+import com.pixxelight.satmeasure.data.referral.ReferralRepository
 import com.pixxelight.satmeasure.data.settings.SettingsRepository
 import com.pixxelight.satmeasure.data.settings.ThemeMode
 import com.pixxelight.satmeasure.ui.components.CustomToast
@@ -119,6 +121,12 @@ class MainActivity : AppCompatActivity() {
 
     @Inject
     lateinit var notificationScheduler: NotificationScheduler
+
+    @Inject
+    lateinit var installReferrerCapture: InstallReferrerCapture
+
+    @Inject
+    lateinit var referralRepository: ReferralRepository
 
     private val deepLinkParams = MutableStateFlow<Pair<String?, String?>>(null to null)
     private val deepLinkShareToken = MutableStateFlow<String?>(null)
@@ -381,6 +389,7 @@ class MainActivity : AppCompatActivity() {
         notificationScheduler.scheduleGentleWinBack()
         lifecycleScope.launch {
             authRepository.validateSession(emitRevokedNotice = true)
+            referralRepository.tryAutoClaimPendingIfSignedIn()
         }
     }
 
@@ -451,6 +460,10 @@ class MainActivity : AppCompatActivity() {
                 PendingDeepOpenBus.requestNotificationRoute(SatMesRoutes.HISTORY)
             }
 
+            PinPlotNotificationHelper.ACTION_OPEN_REFERRAL -> {
+                PendingDeepOpenBus.requestNotificationRoute(SatMesRoutes.REFERRAL)
+            }
+
             PinPlotNotificationHelper.ACTION_OPEN_URL -> {
                 if (externalUrl.startsWith("http://") || externalUrl.startsWith("https://")) {
                     runCatching {
@@ -465,6 +478,13 @@ class MainActivity : AppCompatActivity() {
         if (Intent.ACTION_VIEW == incomingIntent?.action) {
             val uri = incomingIntent.data
             if (uri != null) {
+                if (installReferrerCapture.acceptDeepLink(uri)) {
+                    PendingDeepOpenBus.requestNotificationRoute(SatMesRoutes.REFERRAL)
+                    lifecycleScope.launch {
+                        referralRepository.tryAutoClaimPendingIfSignedIn()
+                    }
+                    return
+                }
                 val shareToken = uri.getQueryParameter("id")?.trim()
                 if (!shareToken.isNullOrEmpty()) {
                     deepLinkShareToken.value = shareToken
